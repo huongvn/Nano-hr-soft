@@ -33,14 +33,16 @@ from employee.methods.methods import (
 )
 from employee.models import Employee, EmployeeBankDetails, EmployeeWorkInformation
 from horilla_auth.models import HorillaUser
-from payroll.models.models import SalaryStructure
 
 from .base import Checked, Context, Dataset, Field
 from .salary_structure import (
+    PAYROLL_INSTALLED,
     get_or_create_structure,
     pick_structure,
     put_on_contract,
+    structure_count,
     structure_table,
+    structures_by_pk,
 )
 from .scoping import managers_by_name, pick, pick_manager
 
@@ -137,8 +139,11 @@ class EmployeesDataset(Dataset):
         "companies": Company,
         "departments": Department,
         "job_positions": JobPosition,
-        "salary_structures": SalaryStructure,
     }
+    if PAYROLL_INSTALLED:
+        from payroll.models.models import SalaryStructure
+
+        created_models["salary_structures"] = SalaryStructure
 
     fields = [
         Field(
@@ -368,6 +373,9 @@ class EmployeesDataset(Dataset):
         Field("Bank City", group="Bank", sample=""),
         Field("Bank Address", group="Bank", sample=""),
     ]
+    if not PAYROLL_INSTALLED:
+        # Pay is kept on the payroll contract, so the Pay columns go with it.
+        fields = [f for f in fields if f.group != "Pay"]
 
     def suggestions(self):
         def names(model, column):
@@ -500,7 +508,7 @@ class EmployeesDataset(Dataset):
             too_long = self._too_long(row)
             too_long.update(self._login_problems(row, taken))
             problem = self._bank_problem(row)
-            if row.get("Salary Structure"):
+            if PAYROLL_INSTALLED and row.get("Salary Structure"):
                 found, why = pick_structure(
                     row["Salary Structure"], row.get("Company"), structures
                 )
@@ -649,7 +657,7 @@ class EmployeesDataset(Dataset):
             "work_types": WorkType.objects.entire().count(),
             "shifts": EmployeeShift.objects.entire().count(),
             "employee_types": EmployeeType.objects.entire().count(),
-            "salary_structures": SalaryStructure.objects.entire().count(),
+            "salary_structures": structure_count(),
         }
         companies_created = 0
         banks_created = 0
@@ -704,8 +712,7 @@ class EmployeesDataset(Dataset):
             "shifts": EmployeeShift.objects.entire().count() - counts_before["shifts"],
             "employee_types": EmployeeType.objects.entire().count()
             - counts_before["employee_types"],
-            "salary_structures": SalaryStructure.objects.entire().count()
-            - counts_before["salary_structures"],
+            "salary_structures": structure_count() - counts_before["salary_structures"],
         }
 
     def _commit_both(self, rows, ctx, progress):
@@ -833,7 +840,7 @@ class EmployeesDataset(Dataset):
     def _apply_structures(rows):
         """Each new person's contract (made by the work-information step) gets its structure."""
         wanted = [r for r in rows if r.get("__structure") or r.get("__structure_new")]
-        if not wanted:
+        if not wanted or not PAYROLL_INSTALLED:
             return 0
         employees = {
             e.badge_id: e
@@ -841,14 +848,9 @@ class EmployeesDataset(Dataset):
                 badge_id__in=[r["Badge ID"] for r in wanted]
             )
         }
-        from payroll.models.models import SalaryStructure
-
-        structures = {
-            s.pk: s
-            for s in SalaryStructure.objects.entire().filter(
-                pk__in={r["__structure"] for r in wanted if r.get("__structure")}
-            )
-        }
+        structures = structures_by_pk(
+            {r["__structure"] for r in wanted if r.get("__structure")}
+        )
         made = {}
         done = 0
         for row in wanted:

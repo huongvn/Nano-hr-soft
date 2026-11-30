@@ -3,6 +3,7 @@ import json
 from datetime import datetime
 
 import requests
+from django.apps import apps
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.middleware import SessionMiddleware
@@ -13,11 +14,14 @@ from django.middleware.csrf import get_token
 from django.test import RequestFactory
 from django.utils.datastructures import MultiValueDict
 
-from asset.models import AssetCategory
 from base.models import Company, EmployeeShift, WorkType
 from employee.models import Employee
 from horilla.horilla_middlewares import _thread_locals
 from whatsapp.models import WhatsappCredientials, WhatsappFlowDetails
+
+# Asset is an optional app; the asset flow has no categories without it.
+if apps.is_installed("asset"):
+    from asset.models import AssetCategory
 
 
 class CustomRequestFactory(RequestFactory):
@@ -470,10 +474,14 @@ def flow_message_details(template_name, employee):
         {"id": str(work_type.id), "title": work_type.work_type}
         for work_type in WorkType.objects.all()
     ]
-    asset_data = [
-        {"id": str(asset.id), "title": asset.asset_category_name}
-        for asset in AssetCategory.objects.all()
-    ]
+    asset_data = (
+        [
+            {"id": str(asset.id), "title": asset.asset_category_name}
+            for asset in AssetCategory.objects.all()
+        ]
+        if apps.is_installed("asset")
+        else []
+    )
 
     details = {
         "leave": {

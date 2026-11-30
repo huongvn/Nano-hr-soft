@@ -9,9 +9,10 @@ import json
 from datetime import timedelta
 from urllib.parse import parse_qs
 
+from django.apps import apps
 from django.contrib import messages
 from django.db.models import Q
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -100,6 +101,8 @@ def policies_discipline_faq_tab(request):
     the standalone helpdesk FAQ URLs surface it, the feature itself
     still lives in helpdesk.
     """
+    if not apps.is_installed("helpdesk"):
+        raise Http404
     from helpdesk.models import FAQ, FAQCategory
 
     faq_categories = FAQCategory.objects.all()
@@ -125,6 +128,8 @@ def policies_discipline_faq_view(request, obj_id):
     standalone FAQ page (helpdesk.views.faq_view), which always renders a
     full index.html page.
     """
+    if not apps.is_installed("helpdesk"):
+        raise Http404
     from helpdesk.filter import FAQFilter
     from helpdesk.models import FAQ, FAQCategory
 

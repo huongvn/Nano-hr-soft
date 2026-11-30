@@ -78,6 +78,7 @@ class Command(BaseCommand):
         # scheduler must use the project timezone rather than the container's.
         scheduler = BlockingScheduler(timezone=pytz.timezone(settings.TIME_ZONE))
         scheduler.add_jobstore(DjangoJobStore(), "default")
+        self._drop_jobs_of_disabled_apps()
 
         for job in jobs:
             scheduler.add_job(
@@ -122,6 +123,27 @@ class Command(BaseCommand):
             scheduler.start()
         except (KeyboardInterrupt, SystemExit):
             scheduler.shutdown(wait=True)
+
+    def _drop_jobs_of_disabled_apps(self):
+        """
+        Remove stored jobs of optional apps that are switched off.
+
+        The jobstore keeps every job it was given, and only registered jobs are
+        re-added, so a job saved while its app was installed would otherwise go
+        on firing -- and failing -- after HORILLA_DISABLED_APPS removed the app.
+        Job ids are ``<module>.<name>`` (horilla.scheduling), so an app's jobs
+        are the ids under its package.
+        """
+        from django.apps import apps
+        from django_apscheduler.models import DjangoJob
+
+        for app in sorted(getattr(settings, "OPTIONAL_APPS", ())):
+            if apps.is_installed(app):
+                continue
+            stale = DjangoJob.objects.filter(id__startswith=f"{app}.")
+            for job_id in stale.values_list("id", flat=True):
+                logger.info("Removing job %s: %s is disabled", job_id, app)
+            stale.delete()
 
     def _load_job_modules(self):
         """Import every installed app's scheduler module to populate the registry."""

@@ -1,5 +1,5 @@
 ﻿{% extends "index.html" %}
-{% load static i18n %}
+{% load static i18n horillafilters %}
 
 {% block content %}
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@7.8.0/dist/apexcharts.min.js"></script>
@@ -2088,7 +2088,7 @@
                     {% endif %}
 
 
-                    {% if perms.recruitment.view_recruitment or request.user.is_superuser %}
+                    {% if "recruitment"|app_installed and perms.recruitment.view_recruitment or "recruitment"|app_installed and request.user.is_superuser %}
                         <!-- Recruitment Pipeline -->
                         <div
                             class="md-chart-card md-chart-card--wide"
@@ -2168,7 +2168,7 @@
                         </div>
                     {% endif %}
 
-                    {% if perms.helpdesk.view_ticket or request.user.is_superuser %}
+                    {% if "helpdesk"|app_installed and perms.helpdesk.view_ticket or "helpdesk"|app_installed and request.user.is_superuser %}
                         <!-- Ticket Priority (open tickets) -->
                         <div
                             class="md-chart-card"
@@ -2372,7 +2372,7 @@
                 employee:    {% if perms.employee.view_employee    or request.user.is_superuser %}true{% else %}false{% endif %},
                 attendance:  {% if perms.attendance.view_attendance or request.user.is_superuser %}true{% else %}false{% endif %},
                 leave:       {% if perms.leave.view_leaverequest   or request.user.is_superuser %}true{% else %}false{% endif %},
-                candidate:   {% if perms.recruitment.view_candidate or request.user.is_superuser %}true{% else %}false{% endif %},
+                candidate:   {% if "recruitment"|app_installed and perms.recruitment.view_candidate or "recruitment"|app_installed and request.user.is_superuser %}true{% else %}false{% endif %},
             };
 
             const emptyHtml = (msg) => `<div class="md-empty"><img src="/static/images/ui/no_records.svg" alt="">${msg}</div>`;
@@ -2988,7 +2988,7 @@
 
             // ─── DEPARTMENT HEADCOUNT ───
             // ─── TICKETS (open tickets only) ───
-            {% if perms.helpdesk.view_ticket or request.user.is_superuser %}
+            {% if "helpdesk"|app_installed and perms.helpdesk.view_ticket or "helpdesk"|app_installed and request.user.is_superuser %}
             const TICKET_STATUS_COLORS = { new: '#3b82f6', in_progress: '#f59e0b', on_hold: '#94a3b8' };
             const ticketListUrl = (extra) => {
                 const p = new URLSearchParams(extra);
@@ -3555,7 +3555,7 @@
             loadLeaveOverPeriod();
             {% endif %}
 
-            {% if perms.recruitment.view_recruitment or request.user.is_superuser %}
+            {% if "recruitment"|app_installed and perms.recruitment.view_recruitment or "recruitment"|app_installed and request.user.is_superuser %}
             // ─── RECRUITMENT PIPELINE ───
             let pipelineData = null;
             let pipelineHoverIndex = -1;
@@ -3830,10 +3830,12 @@
                         <div class="md-pending-card__count">${p.attendance_requests}</div>
                         <div class="md-pending-card__label">{% trans "Attendance"|escapejs %}</div>
                     </a>
+                    {% if "asset"|app_installed %}
                     <a href="{% url 'asset-request-allocation-view' %}?open_tab=2&asset_request_status=Requested&filter_applied=1" class="md-pending-card md-pending-card--green">
                         <div class="md-pending-card__count">${p.asset_requests}</div>
                         <div class="md-pending-card__label">{% trans "Assets"|escapejs %}</div>
                     </a>
+                    {% endif %}
                     <a href="{% url 'shift-request-view' %}?open_tab=1&status=requested&filter_applied=1" class="md-pending-card md-pending-card--teal">
                         <div class="md-pending-card__count" style="color:#0d9488;">${p.shift_requests}</div>
                         <div class="md-pending-card__label">{% trans "Shift"|escapejs %}</div>
@@ -3842,10 +3844,12 @@
                         <div class="md-pending-card__count" style="color:#4f46e5;">${p.work_type_requests}</div>
                         <div class="md-pending-card__label">{% trans "Work Type"|escapejs %}</div>
                     </a>
+                    {% if "payroll"|app_installed %}
                     <a href="{% url 'view-reimbursement' %}?open_tab=1&status=requested&type=reimbursement&filter_applied=1" class="md-pending-card md-pending-card--purple">
                         <div class="md-pending-card__count">${p.reimbursements}</div>
                         <div class="md-pending-card__label">{% trans "Reimbursements"|escapejs %}</div>
                     </a>
+                    {% endif %}
                 </div>`;
             }
             function loadPendingApprovals() {
@@ -3867,7 +3871,7 @@
             }
             loadPendingApprovals();
 
-            {% if perms.recruitment.view_recruitment or request.user.is_superuser %}
+            {% if "recruitment"|app_installed and perms.recruitment.view_recruitment or "recruitment"|app_installed and request.user.is_superuser %}
             // ─── RECRUITMENT FUNNEL (HTML stage funnel — share of candidates) ───
             {% endif %}
 

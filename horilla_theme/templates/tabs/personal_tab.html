@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n horillafilters %}
 
 <div class="grid gap-4 lg:grid-cols-12">
     <!-- Personal Information -->
@@ -344,6 +344,7 @@
                                     {% endif %}
                                 </dd>
                             </div>
+                            {% if "payroll"|app_installed %}
                             <div class="flex items-baseline justify-between gap-3 py-2">
                                 <dt class="text-sm font-medium text-color-600">{% trans "Salary" %}</dt>
                                 {% with pay=employee.get_pay_summary %}
@@ -368,6 +369,7 @@
                                 </dd>
                                 {% endwith %}
                             </div>
+                            {% endif %}
                             <div class="flex items-baseline justify-between gap-3 py-2">
                                 <dt class="text-sm font-medium text-color-600">{% trans "Company" %}</dt>
                                 <dd class="text-right {% if work_info.company_id %}{% if not perms.base.view_company %}text-sm font-medium text-dark-500{% endif %}{% else %}text-sm italic text-dark-100{% endif %}">

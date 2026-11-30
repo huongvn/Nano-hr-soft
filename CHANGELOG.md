@@ -32,6 +32,16 @@ date and open a fresh Unreleased above it.
 ### Security      — vulnerabilities fixed; link the advisory and credit the reporter
 -->
 
+### Added
+
+- Optional modules can be switched off per install with `HORILLA_DISABLED_APPS`, a
+  comma-separated list of app labels: `asset`, `helpdesk`, `horilla_meet`, `offboarding`,
+  `onboarding`, `payroll`, `pms`, `project`, `recruitment`. Their menus, dashboard cards,
+  API endpoints, import templates and scheduled jobs go with them; their tables and data
+  stay in the database, so removing a name brings the module back. `onboarding` needs
+  `recruitment`, and `horilla_meet` needs `recruitment` and `pms`: settings refuse a list
+  that switches one off without the other. See `.env.dist`.
+
 ## [2.4.0] — 2026-11-10
 
 Payroll and recruitment release. It adds Arrears & Recovery entries, a much faster payslip

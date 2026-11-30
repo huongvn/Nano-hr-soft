@@ -1197,10 +1197,14 @@
                             '<span class="ess-badge ess-badge--green">' + '{% trans "to do & in progress"|escapejs %}' + '</span>',
                             d.assigned_tasks_url)
                         : '') +
+                    {% if "pms"|app_installed %}
                     kpiCard('purple', iconGoals, '{% trans "Open Goals"|escapejs %}',
                             d.open_objectives,
                             '<span class="ess-badge ess-badge--purple">' + '{% trans "active objectives"|escapejs %}' + '</span>',
                             '{% url "objective-list-view" %}?open_tab=1&archive=false');
+                    {% else %}
+                    '';
+                    {% endif %}
                 })
                 .catch(function () {});
             }

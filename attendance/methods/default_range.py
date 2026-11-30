@@ -10,6 +10,8 @@ calendar and are not fixed. The choice is the user's own, kept in cookies like t
 import calendar
 import datetime
 
+from django.apps import apps
+
 COOKIE = "ms_range"
 START_DAY_COOKIE = "ms_range_day"
 MONTH, PREVIOUS_MONTH, PAY_PERIOD, CUSTOM = (
@@ -44,10 +46,49 @@ def parse_start_day(value):
     return day if 1 <= day <= LAST_DAY else None
 
 
-def _cycle(day, today):
-    from payroll.models.payroll_batch import PayPeriodSettings
+def _payroll_installed():
+    """Payroll is optional; without it there is no pay period to read."""
+    return apps.is_installed("payroll")
 
-    return PayPeriodSettings(cycle_start_day=day).period_for(today)
+
+def _ordinal(day):
+    """1st, 2nd, 3rd, 4th ... 11th, 12th, 13th, 21st ..."""
+    if _payroll_installed():
+        from payroll.models.payroll_batch import _ordinal as payroll_ordinal
+
+        return payroll_ordinal(day)
+    suffix = (
+        "th"
+        if 10 <= day % 100 <= 20
+        else {1: "st", 2: "nd", 3: "rd"}.get(day % 10, "th")
+    )
+    return f"{day}{suffix}"
+
+
+def _start_in(day, year, month):
+    """The cycle's first day in that month: the chosen day, or the month's last day."""
+    return datetime.date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
+def _cycle(day, today):
+    if _payroll_installed():
+        from payroll.models.payroll_batch import PayPeriodSettings
+
+        return PayPeriodSettings(cycle_start_day=day).period_for(today)
+    # The same rule as PayPeriodSettings.period_for: a cycle ends the day
+    # before the next one begins.
+    this = _start_in(day, today.year, today.month)
+    if today >= this:
+        start = this
+    else:
+        year, month = (
+            (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+        )
+        start = _start_in(day, year, month)
+    year, month = (
+        (start.year, start.month + 1) if start.month < 12 else (start.year + 1, 1)
+    )
+    return start, _start_in(day, year, month) - datetime.timedelta(days=1)
 
 
 def range_for(mode, today, company=None, start_day=None):
@@ -55,7 +96,7 @@ def range_for(mode, today, company=None, start_day=None):
     if mode == PREVIOUS_MONTH:
         last = today.replace(day=1) - datetime.timedelta(days=1)
         return _month(last.year, last.month)
-    if mode == PAY_PERIOD:
+    if mode == PAY_PERIOD and _payroll_installed():
         from payroll.models.payroll_batch import PayPeriodSettings
 
         return PayPeriodSettings.for_company(company).period_for(today)
@@ -86,8 +127,6 @@ def rule_text(day):
     """A start day as a rule, not as dates: the dates move with the month."""
     from django.utils.translation import gettext as _
 
-    from payroll.models.payroll_batch import _ordinal
-
     if day == 1:
         return _("Calendar Month (1st To Last Day)")
     if day == LAST_DAY:
@@ -115,8 +154,6 @@ def start_day_choices():
     """``(day, label, rule, note)`` for the cycle's start day select."""
     from django.utils.translation import gettext as _
 
-    from payroll.models.payroll_batch import _ordinal
-
     return [
         (
             day,
@@ -132,20 +169,24 @@ def choices(request):
     """The options and the rule each follows, for the chooser."""
     from django.utils.translation import gettext as _
 
-    from payroll.models.payroll_batch import PayPeriodSettings
-
-    pay_day = PayPeriodSettings.for_company(user_company(request)).start_day
-    return [
+    options = [
         {"key": MONTH, "label": _("This Month"), "text": rule_text(1)},
         {
             "key": PREVIOUS_MONTH,
             "label": _("Previous Month"),
             "text": _("The Whole Of Last Month"),
         },
-        {
-            "key": PAY_PERIOD,
-            "label": _("Pay Period (From Payroll)"),
-            "text": rule_text(pay_day),
-        },
-        {"key": CUSTOM, "label": _("Month Cycle"), "text": ""},
     ]
+    if _payroll_installed():
+        from payroll.models.payroll_batch import PayPeriodSettings
+
+        pay_day = PayPeriodSettings.for_company(user_company(request)).start_day
+        options.append(
+            {
+                "key": PAY_PERIOD,
+                "label": _("Pay Period (From Payroll)"),
+                "text": rule_text(pay_day),
+            }
+        )
+    options.append({"key": CUSTOM, "label": _("Month Cycle"), "text": ""})
+    return options

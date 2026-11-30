@@ -85,9 +85,11 @@ def generate_choices(model_path):
         model_class, Employee
     )
 
-    # Get relations to Candidate
-    candidate_fk_paths, candidate_m2m_paths = get_forward_relation_paths_separated(
-        model_class, Candidate
+    # Get relations to Candidate (only while recruitment is installed)
+    candidate_fk_paths, candidate_m2m_paths = (
+        get_forward_relation_paths_separated(model_class, Candidate)
+        if recruitment_installed
+        else ([], [])
     )
 
     all_fields = (
@@ -140,7 +142,7 @@ def generate_choices(model_path):
             )
         )
         mail_details_choice.append(("pk", "Employee"))
-    if model_class == Candidate:
+    if recruitment_installed and model_class == Candidate:
         mail_details_choice.append(("pk", "Candidate"))
 
     if model_path == "employee.models.Employee":

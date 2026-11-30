@@ -8,6 +8,7 @@ All data is scoped to request.user.employee_get; no cross-employee access.
 import calendar
 from datetime import date, timedelta
 
+from django.apps import apps
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -157,24 +158,24 @@ def ess_kpi_data(request):
     except Exception:
         pass
 
-    # Open objectives
+    # Open objectives (pms app is optional; the card is left off without it)
     open_objectives = 0
-    try:
-        from pms.models import EmployeeObjective
+    if apps.is_installed("pms"):
+        try:
+            from pms.models import EmployeeObjective
 
-        open_objectives = EmployeeObjective.objects.filter(
-            employee_id=employee,
-            archive=False,
-            status__in=["Not Started", "On Track", "Behind", "At Risk"],
-        ).count()
-    except Exception:
-        pass
+            open_objectives = EmployeeObjective.objects.filter(
+                employee_id=employee,
+                archive=False,
+                status__in=["Not Started", "On Track", "Behind", "At Risk"],
+            ).count()
+        except Exception:
+            pass
 
     # Open tasks assigned to the employee (project app is optional)
     assigned_tasks = None
     assigned_tasks_url = ""
     try:
-        from django.apps import apps
         from django.urls import reverse
 
         if apps.is_installed("project"):
@@ -831,6 +832,8 @@ def ess_upcoming(request):
 def ess_interviews(request):
     """GET /my-dashboard/api/interviews/ — pending interviews (today onwards) where the
     logged-in employee is an interviewer."""
+    if not apps.is_installed("recruitment"):
+        return JsonResponse({"interviews": []})
     from recruitment.models import InterviewSchedule
 
     employee = _get_employee(request)

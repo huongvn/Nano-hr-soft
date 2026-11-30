@@ -637,6 +637,8 @@ class Employee(models.Model):
 
     def get_pay_contracts_list_url(self):
         """The contracts list showing just this employee's contracts."""
+        if not apps.is_installed("payroll"):
+            return ""
         return f"{reverse('view-contract')}?employee_id={self.pk}&filter_applied=true"
 
     def get_pay_contract_url(self):
@@ -644,6 +646,8 @@ class Employee(models.Model):
         Where the pay is changed: the edit form of the active contract, or, with
         no active contract, the contracts list showing just this employee's.
         """
+        if not apps.is_installed("payroll"):
+            return ""
         contract = self.get_pay_contract()
         if contract is not None:
             return reverse("update-contract", kwargs={"contract_id": contract.pk})

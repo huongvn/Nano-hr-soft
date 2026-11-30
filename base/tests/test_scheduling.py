@@ -9,9 +9,10 @@ times per interval.
 """
 
 from io import StringIO
+from unittest import mock
 
 from django.core.management import call_command
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 from django.utils.module_loading import module_has_submodule
 
 from horilla.scheduling import (
@@ -252,3 +253,49 @@ class DeploymentWiringTests(SimpleTestCase):
             "biometric/views.py starts a scheduler outside a function",
         )
         self.assertIn("register_job(", source)
+
+
+class DisabledAppJobsTests(TestCase):
+    """Jobs an app stored while installed must not keep firing once it is disabled."""
+
+    def _store(self, *ids):
+        from django_apscheduler.models import DjangoJob
+
+        for job_id in ids:
+            DjangoJob.objects.create(id=job_id, next_run_time=None, job_state=b"")
+
+    def test_jobs_of_disabled_apps_are_removed_and_others_kept(self):
+        from django.apps import apps
+        from django_apscheduler.models import DjangoJob
+
+        from base.management.commands.run_scheduler import Command
+
+        self._store(
+            "recruitment.scheduler.candidate_convert",
+            "payroll.scheduler.expire_contract",
+            "leave.scheduler.leave_reset",
+            "auto_punch_out",
+        )
+        installed = apps.is_installed
+        with mock.patch.object(
+            apps,
+            "is_installed",
+            side_effect=lambda app: app not in {"recruitment", "payroll"}
+            and installed(app),
+        ):
+            Command()._drop_jobs_of_disabled_apps()
+
+        self.assertEqual(
+            sorted(DjangoJob.objects.values_list("id", flat=True)),
+            ["auto_punch_out", "leave.scheduler.leave_reset"],
+        )
+
+    def test_nothing_is_removed_while_every_app_is_installed(self):
+        from django_apscheduler.models import DjangoJob
+
+        from base.management.commands.run_scheduler import Command
+
+        self._store("recruitment.scheduler.candidate_convert", "auto_punch_out")
+        with mock.patch("django.apps.apps.is_installed", side_effect=lambda app: True):
+            Command()._drop_jobs_of_disabled_apps()
+        self.assertEqual(DjangoJob.objects.count(), 2)

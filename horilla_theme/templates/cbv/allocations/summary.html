@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n horillafilters %}
 
 <div class="border-b border-dark-50 p-3 mb-3 shadow-card rounded-md">
     <div class="flex flex-wrap items-center justify-between mb-5">
@@ -79,6 +79,7 @@
     </div>
 </div>
 
+{% if "asset"|app_installed %}
 <div class="border-b border-dark-50 p-3 mb-3 shadow-card rounded-md">
     <h2 class="text-sm font-semibold mb-4">{% trans "Assets" %}</h2>
 
@@ -89,7 +90,9 @@
     >
     </div>
 </div>
+{% endif %}
 
+{% if "payroll"|app_installed %}
 <div class="border-b border-dark-50 p-3 mb-3 shadow-card rounded-md">
     <h2 class="text-sm font-semibold mb-4">{% trans "Allowance" %}</h2>
 
@@ -111,6 +114,7 @@
     >
     </div>
 </div>
+{% endif %}
 <div class="flex gap-1 justify-end pt-0">
     <button
         class="px-4 py-2 bg-brand-600 text-white rounded-md text-xs flex items-center gap-2 hover:bg-brand-800 transition duration-300"

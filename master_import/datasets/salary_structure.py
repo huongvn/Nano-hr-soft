@@ -1,10 +1,35 @@
 """Putting a salary structure on an employee's contract, found by its title."""
 
-from payroll.models.models import Contract, SalaryStructure
+from django.apps import apps
+
+# Payroll is an optional app. Without it there are no structures or contracts:
+# the "Salary Structure" column is left off the employee import and every
+# helper below reports nothing to do.
+PAYROLL_INSTALLED = apps.is_installed("payroll")
+
+if PAYROLL_INSTALLED:
+    from payroll.models.models import Contract, SalaryStructure
+
+
+def structure_count():
+    """How many salary structures exist; 0 without payroll."""
+    if not PAYROLL_INSTALLED:
+        return 0
+    return SalaryStructure.objects.entire().count()
+
+
+def structure_by_pk(pk):
+    return SalaryStructure.objects.entire().get(pk=pk)
+
+
+def structures_by_pk(pks):
+    return {s.pk: s for s in SalaryStructure.objects.entire().filter(pk__in=pks)}
 
 
 def structure_table():
     """{title: [structures]}: titles can repeat across companies."""
+    if not PAYROLL_INSTALLED:
+        return {}
     table = {}
     for structure in SalaryStructure.objects.entire().select_related("company_id"):
         table.setdefault(structure.title, []).append(structure)
@@ -35,6 +60,8 @@ def pick_structure(title, company_name, table):
 
 def contract_of(employee):
     """The active contract, or the latest one when none is active."""
+    if not PAYROLL_INSTALLED:
+        return None
     contracts = Contract.objects.entire().filter(employee_id=employee)
     return (
         contracts.filter(contract_status="active")

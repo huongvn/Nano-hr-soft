@@ -103,6 +103,53 @@ INSTALLED_APPS = [
     "master_import",
 ]
 
+# Optional modules can be switched off per install, without editing the list
+# above: HORILLA_DISABLED_APPS=payroll,recruitment,... (comma-separated app
+# labels). Only apps the rest of the code is known to run without are allowed.
+# Switching one off hides it; its tables and data stay in the database.
+OPTIONAL_APPS = {
+    "asset",
+    "helpdesk",
+    "horilla_meet",
+    "offboarding",
+    "onboarding",
+    "payroll",
+    "pms",
+    "project",
+    "recruitment",
+}
+# An app must go when one it is built on goes: its models or migrations
+# reference that app directly.
+OPTIONAL_APP_REQUIRES = {
+    "onboarding": {"recruitment"},
+    "horilla_meet": {"recruitment", "pms"},
+}
+HORILLA_DISABLED_APPS = [
+    app.strip() for app in env.list("HORILLA_DISABLED_APPS", default=[]) if app.strip()
+]
+
+
+def _check_disabled_apps(disabled):
+    from django.core.exceptions import ImproperlyConfigured
+
+    unknown = sorted(set(disabled) - OPTIONAL_APPS)
+    if unknown:
+        raise ImproperlyConfigured(
+            f"HORILLA_DISABLED_APPS: {', '.join(unknown)} cannot be disabled. "
+            f"Optional apps: {', '.join(sorted(OPTIONAL_APPS))}."
+        )
+    for app, needs in OPTIONAL_APP_REQUIRES.items():
+        missing = sorted(needs & set(disabled))
+        if missing and app not in disabled:
+            raise ImproperlyConfigured(
+                f"HORILLA_DISABLED_APPS: {app} needs {', '.join(missing)}; "
+                f"disable {app} as well."
+            )
+
+
+_check_disabled_apps(HORILLA_DISABLED_APPS)
+INSTALLED_APPS = [app for app in INSTALLED_APPS if app not in HORILLA_DISABLED_APPS]
+
 # ========================================
 # REST FRAMEWORK CONFIGURATION
 # ========================================

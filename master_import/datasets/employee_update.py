@@ -24,14 +24,16 @@ from employee.methods.methods import (
 )
 from employee.models import Employee, EmployeeBankDetails, EmployeeWorkInformation
 from horilla_auth.models import HorillaUser
-from payroll.models.models import SalaryStructure
 
 from .base import Checked
 from .salary_structure import (
+    PAYROLL_INSTALLED,
     contract_of,
     get_or_create_structure,
     pick_structure,
     put_on_contract,
+    structure_by_pk,
+    structure_count,
     structure_table,
 )
 from .scoping import managers_by_name, pick, pick_manager
@@ -392,7 +394,7 @@ class EmployeeUpdater:
                 note(label, getattr(info, column, None), parsed)
 
         # ---- salary structure, on the employee's contract
-        title = row.get("Salary Structure")
+        title = row.get("Salary Structure") if PAYROLL_INSTALLED else None
         if title:
             company_name = _name(getattr(info, "company_id", None), "company")
             found, why = pick_structure(title, company_name, self.structures)
@@ -494,7 +496,7 @@ class EmployeeUpdater:
     # -------------------------------------------------------------- commit
     def commit(self, rows, ctx) -> dict:
         updated = banks = 0
-        structures_before = SalaryStructure.objects.entire().count()
+        structures_before = structure_count()
         made_structures = {}
         with transaction.atomic():
             caches = {}
@@ -571,9 +573,7 @@ class EmployeeUpdater:
                     )
 
                 if apply.get("structure"):
-                    put_on_contract(
-                        emp, SalaryStructure.objects.entire().get(pk=apply["structure"])
-                    )
+                    put_on_contract(emp, structure_by_pk(apply["structure"]))
                 elif apply.get("structure_new"):
                     title, company_name = apply["structure_new"]
                     put_on_contract(
@@ -595,8 +595,7 @@ class EmployeeUpdater:
         return {
             "updated": updated,
             "banks": banks,
-            "salary_structures": SalaryStructure.objects.entire().count()
-            - structures_before,
+            "salary_structures": structure_count() - structures_before,
         }
 
 

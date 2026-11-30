@@ -64,16 +64,6 @@ DETAILED_FLOW = [
         "flow_json": get_shift_request_json(),
     },
     {
-        "template_name": "bonus_point",
-        "flow_name": "bonus_point_flow",
-        "flow_json": get_bonus_point_json(),
-    },
-    {
-        "template_name": "reimbursement",
-        "flow_name": "reimbursement_flow",
-        "flow_json": get_reimbursement_request_json(),
-    },
-    {
         "template_name": "work_type",
         "flow_name": "work_type_flow",
         "flow_json": get_work_type_request_json(),
@@ -83,12 +73,30 @@ DETAILED_FLOW = [
         "flow_name": "attendance_flow",
         "flow_json": get_attendance_request_json(),
     },
-    {
-        "template_name": "asset",
-        "flow_name": "asset_flow",
-        "flow_json": get_asset_category_flow_json(),
-    },
 ]
+
+# Flows whose requests belong to an optional app are only created while it is installed.
+if apps.is_installed("payroll"):
+    DETAILED_FLOW += [
+        {
+            "template_name": "bonus_point",
+            "flow_name": "bonus_point_flow",
+            "flow_json": get_bonus_point_json(),
+        },
+        {
+            "template_name": "reimbursement",
+            "flow_name": "reimbursement_flow",
+            "flow_json": get_reimbursement_request_json(),
+        },
+    ]
+if apps.is_installed("asset"):
+    DETAILED_FLOW.append(
+        {
+            "template_name": "asset",
+            "flow_name": "asset_flow",
+            "flow_json": get_asset_category_flow_json(),
+        }
+    )
 
 processed_messages = set()
 logger = logging.getLogger(__name__)

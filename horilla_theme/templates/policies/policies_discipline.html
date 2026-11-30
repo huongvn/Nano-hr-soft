@@ -45,6 +45,7 @@
             >
                 {% trans "Policies" %}
             </button>
+            {% if "helpdesk"|app_installed %}
             <button
                 type="button"
                 class="oh-tabs__tab policies-discipline-tab-btn"
@@ -53,6 +54,7 @@
             >
                 {% trans "FAQ" %}
             </button>
+            {% endif %}
             <button
                 type="button"
                 class="oh-tabs__tab policies-discipline-tab-btn"

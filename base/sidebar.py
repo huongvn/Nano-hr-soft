@@ -144,7 +144,9 @@ def gdrive_accessibility(request, submenu, user_perms, *args, **kwargs):
 
 
 def linkedin_accessibility(request, submenu, user_perms, *args, **kwargs):
-    return request.user.has_perm("recruitment.view_linkedinaccount")
+    return apps.is_installed("recruitment") and request.user.has_perm(
+        "recruitment.view_linkedinaccount"
+    )
 
 
 def ldap_accessibility(request, submenu, user_perms, *args, **kwargs):

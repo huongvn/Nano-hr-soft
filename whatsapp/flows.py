@@ -1,10 +1,16 @@
 import json
 
-from asset.models import AssetCategory
+from django.apps import apps
+
 from base.models import Department, EmployeeShift, JobPosition, Tags, WorkType
 from employee.models import Employee
-from helpdesk.models import TicketType
 from leave.models import LeaveType
+
+# Asset and Helpdesk are optional apps; their flows are only built while installed.
+if apps.is_installed("asset"):
+    from asset.models import AssetCategory
+if apps.is_installed("helpdesk"):
+    from helpdesk.models import TicketType
 
 
 def get_asset_category_flow_json():

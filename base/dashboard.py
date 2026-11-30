@@ -8,6 +8,7 @@ import calendar
 import json
 from datetime import date, timedelta
 
+from django.apps import apps
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
@@ -1381,7 +1382,9 @@ def _open_tickets_in_range(request):
 def dashboard_ticket_priority(request):
     """Open tickets by priority (high first), split by status, with overdue counts."""
     user = request.user
-    if not (user.is_superuser or user.has_perm("helpdesk.view_ticket")):
+    if not apps.is_installed("helpdesk") or not (
+        user.is_superuser or user.has_perm("helpdesk.view_ticket")
+    ):
         return JsonResponse({"no_permission": True})
 
     from helpdesk.models import PRIORITY, TICKET_STATUS
@@ -1433,7 +1436,9 @@ def dashboard_ticket_priority(request):
 def dashboard_overdue_tickets(request):
     """Open tickets past their deadline, most overdue first (top 10 plus the full count)."""
     user = request.user
-    if not (user.is_superuser or user.has_perm("helpdesk.view_ticket")):
+    if not apps.is_installed("helpdesk") or not (
+        user.is_superuser or user.has_perm("helpdesk.view_ticket")
+    ):
         return JsonResponse({"no_permission": True})
 
     today = date.today()
@@ -1512,6 +1517,8 @@ def dashboard_leave_trends(request):
 
 @login_required
 def dashboard_hiring_timeline(request):
+    if not apps.is_installed("recruitment"):
+        return JsonResponse({"no_permission": True})
     from recruitment.views.dashboard import dashboard_hiring
 
     _, to_date = _parse_period(request)
@@ -1522,6 +1529,8 @@ def dashboard_hiring_timeline(request):
 @login_required
 def dashboard_recruitment_by_stage(request):
     """Stacked-by-recruitment pipeline chart (legacy recruitment-pipeline JSON)."""
+    if not apps.is_installed("recruitment"):
+        return JsonResponse({"no_permission": True})
     from recruitment.views.dashboard import dashboard_pipeline
 
     return _call_module_json(dashboard_pipeline, request)

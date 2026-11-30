@@ -6915,6 +6915,8 @@ def helpdesk_tag_view(request):
     """
     This method is used to show Help desk tags
     """
+    if not apps.is_installed("helpdesk"):
+        raise Http404
     tags = Tags.objects.all()
     return render(
         request,
