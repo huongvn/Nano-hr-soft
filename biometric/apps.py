@@ -29,6 +29,14 @@ class BiometricConfig(AppConfig):
             path("biometric/", include("biometric.urls")),
         )
 
-        from biometric import sidebar
+        from biometric import sidebar  # noqa: F401
+        from biometric import media_rules, signals  # noqa: F401
+
+        media_rules.register()
+
+        from django.apps import apps
+
+        if apps.is_installed("attendance"):
+            from biometric import attendance_ext  # noqa: F401
 
         super().ready()

@@ -17,7 +17,8 @@
     #id_is_live_parent_div,
     #id_last_fetch_date_parent_div,
     #id_last_fetch_time_parent_div,
-    #id_cosec_password_parent_div {
+    #id_cosec_password_parent_div,
+    #id_ebkn_serial_no_parent_div {
         display: none;
     }
 </style>
@@ -35,6 +36,7 @@
             "#id_api_key_parent_div",
             "#id_api_secret_parent_div",
             "#id_anviz_request_id_parent_div",
+            "#id_ebkn_serial_no_parent_div",
         ]
 
         // Hide all elements initially
@@ -58,6 +60,10 @@
                 if (!$("input[name='api_url']").val()) {
                     $("input[name='api_url']").val("https://api.etimeoffice.com/api/");
                 }
+                break;
+            case "ebkn":
+                // The terminal dials in: only its serial number is needed.
+                $("#id_ebkn_serial_no_parent_div").show();
                 break;
             default:
                 // No elements need to be shown for unknown machine types

@@ -8,6 +8,9 @@
     </style>
 {% endif %}
 
+{% if device.machine_type == "ebkn" %}
+{% include "biometric/ebkn/terminal_actions.html" %}
+{% else %}
 <div
     class="d-block oh-kanban-card__biometric-actions"
     style="display: flex !important; justify-content: space-between"
@@ -64,3 +67,4 @@
         hx-on:click="this.closest('.oh-kanban-card--biometric').classList.toggle('highlight-selected')"
     >
 </div>
+{% endif %}

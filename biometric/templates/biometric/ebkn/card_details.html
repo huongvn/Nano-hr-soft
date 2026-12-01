@@ -1,0 +1,9 @@
+{% load i18n %}{% if terminal %}
+{% trans "Serial number" %} : {{ terminal.serial_no }}<br>
+{% trans "Status" %} :
+<span class="oh-badge {% if terminal.status == 'online' %}oh-badge--success{% elif terminal.status == 'blocked' %}oh-badge--danger{% elif terminal.status == 'pending' %}oh-badge--warning{% else %}oh-badge--secondary{% endif %}">{{ terminal.get_status_display }}</span><br>
+{% if terminal.state_reason %}<span class="text-danger">{{ terminal.state_reason }}</span><br>{% endif %}
+{% trans "Last seen" %} : {% if terminal.last_seen %}{{ terminal.last_seen|date:"Y-m-d H:i:s" }}{% else %}-{% endif %}{% if terminal.last_ip %} ({{ terminal.last_ip }}){% endif %}<br>
+{% trans "Clock" %} : {% if terminal.device_clock %}{{ terminal.device_clock|date:"Y-m-d H:i:s" }} ({% if terminal.clock_drift_seconds >= 0 %}+{% endif %}{{ terminal.clock_drift_seconds }}s){% if terminal.clock_drift_flagged %} <span class="text-danger">{% trans "more than 5 minutes off" %}</span>{% endif %}{% else %}-{% endif %}<br>
+{% trans "Changes waiting" %} : {{ terminal.queued_changes }}
+{% else %}{% trans "Serial number missing: edit the device." %}{% endif %}

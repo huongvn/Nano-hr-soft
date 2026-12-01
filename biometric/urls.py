@@ -15,7 +15,7 @@ from django.urls import path
 
 from biometric.cbv import biometric
 
-from . import views
+from . import ebkn_views, views
 from .models import BiometricDevices
 
 urlpatterns = [
@@ -179,5 +179,81 @@ urlpatterns = [
         "cosec-users-bulk-delete/",
         views.cosec_users_bulk_delete,
         name="cosec-users-bulk-delete",
+    ),
+    # EBKN FaceID terminals (specs/002-ebkn-faceid/contracts/ui.md)
+    path(
+        "ebkn/<uuid:device_id>/state/<str:action>/",
+        ebkn_views.ebkn_set_state,
+        name="ebkn-set-state",
+    ),
+    path(
+        "ebkn/<uuid:device_id>/sync-time/",
+        ebkn_views.ebkn_sync_time,
+        name="ebkn-sync-time",
+    ),
+    path(
+        "ebkn/<uuid:device_id>/fetch-logs/",
+        ebkn_views.ebkn_fetch_logs,
+        name="ebkn-fetch-logs",
+    ),
+    path(
+        "ebkn/command/<int:pk>/",
+        ebkn_views.ebkn_command_status,
+        name="ebkn-command-status",
+    ),
+    path(
+        "ebkn/unknown-terminals/",
+        ebkn_views.ebkn_unknown_terminals,
+        name="ebkn-unknown-terminals",
+    ),
+    path(
+        "ebkn/unknown-terminals/<int:pk>/dismiss/",
+        ebkn_views.ebkn_unknown_dismiss,
+        name="ebkn-unknown-dismiss",
+    ),
+    path(
+        "ebkn/unmatched-logs/",
+        ebkn_views.ebkn_unmatched_logs,
+        name="ebkn-unmatched-logs",
+    ),
+    path(
+        "ebkn/map-user/",
+        ebkn_views.ebkn_map_user,
+        name="ebkn-map-user",
+    ),
+    path(
+        "ebkn/face-photo/<int:employee_id>/",
+        ebkn_views.ebkn_face_photo,
+        name="ebkn-face-photo",
+    ),
+    path(
+        "ebkn/<uuid:device_id>/employees/",
+        ebkn_views.ebkn_terminal_employees,
+        name="ebkn-terminal-employees",
+    ),
+    path(
+        "ebkn/<uuid:device_id>/assign/",
+        ebkn_views.ebkn_assign,
+        name="ebkn-assign",
+    ),
+    path(
+        "ebkn/<uuid:device_id>/resend/<uuid:mapping_id>/",
+        ebkn_views.ebkn_resend,
+        name="ebkn-resend",
+    ),
+    path(
+        "ebkn/<uuid:device_id>/unassign/<uuid:mapping_id>/",
+        ebkn_views.ebkn_unassign,
+        name="ebkn-unassign",
+    ),
+    path(
+        "ebkn/<uuid:device_id>/import-users/",
+        ebkn_views.ebkn_import_users,
+        name="ebkn-import-users",
+    ),
+    path(
+        "ebkn/import/<int:pk>/",
+        ebkn_views.ebkn_import_review,
+        name="ebkn-import-review",
     ),
 ]

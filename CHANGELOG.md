@@ -34,6 +34,50 @@ date and open a fresh Unreleased above it.
 
 ### Added
 
+- **EBKN FaceID terminals** (FID M50/F500, "WebSocket SDK Protocol") as a new
+  Biometric device type. The terminals connect to the app themselves; nothing polls
+  them.
+  - **Trust**: a terminal is added by its serial number and must be approved before
+    its recognitions count. A terminal that registers again goes back to waiting
+    for approval. Terminals can be blocked and unblocked. Serials that try to
+    connect without being added are listed, with an **Add** button.
+  - **Attendance**: each recognition is stored, acknowledged, then applied through
+    the existing check-in/check-out rules and the four direction options. Repeated
+    deliveries count once, and logs buffered while offline arrive on reconnect.
+    Logs of unmapped terminal users wait in an "Unmatched EBKN logs" list until the
+    user is mapped.
+  - **Device card**: online/offline/pending/blocked status, last seen and address,
+    the terminal clock and its drift, and the number of changes waiting. Actions:
+    **Sync time** and **Fetch logs** for a date range. Every terminal action is
+    recorded with who did it.
+  - **Employees and faces**: employees are assigned one by one or by department or
+    company, with a numeric terminal user ID proposed (the badge ID when numeric).
+    Renames, deactivation and removal follow automatically, and are queued while a
+    terminal is offline. A new **Attendance face photo** on the employee profile,
+    separate from the profile photo, is resized to the terminal's 32 KB limit and
+    enrolled. A rejected face shows the terminal's reason. Users already on a
+    terminal can be imported and linked after confirmation.
+  - **Snapshots**: the photo a terminal takes at each recognition is shown on the
+    attendance activity detail, only to people who may see that employee's
+    attendance. Snapshots are deleted after `HORILLA_EBKN_SNAPSHOT_DAYS` (default
+    90) by a daily job; the logs and attendance stay.
+  - **New permission**: `biometric.manage_face_enrolment`. Face photos are visible
+    to its holders and to the employee themselves.
+  - **New settings** (see `.env.dist`): `HORILLA_EBKN_SNAPSHOT_DAYS`,
+    `HORILLA_EBKN_PORT`, `HORILLA_EBKN_MAX_MESSAGE_BYTES`,
+    `HORILLA_EBKN_REQUEST_TIMEOUT`.
+  - **New dependencies**: `websockets` (BSD-3-Clause) and `defusedxml` (PSF).
+  - **Upgrade**:
+    1. Rebuild the image (new dependencies).
+    2. Run `migrate`. Migration `biometric 0003` adds a unique (device, user ID) rule
+       to device mappings and stops with a list if existing mappings repeat a user
+       ID on one device. Remove the extras, then migrate again.
+    3. Start the new single-replica `ebkn` service (`python manage.py
+       run_ebkn_gateway`).
+    4. In production, reload nginx: it now proxies `wss://<domain>/ebkn/` to the
+       gateway. Point each terminal's server address there, or at
+       `ws://<host>:8770/` on a LAN development stack.
+
 - Optional modules can be switched off per install with `HORILLA_DISABLED_APPS`, a
   comma-separated list of app labels: `asset`, `helpdesk`, `horilla_meet`, `offboarding`,
   `onboarding`, `payroll`, `pms`, `project`, `recruitment`. Their menus, dashboard cards,

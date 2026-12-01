@@ -67,6 +67,16 @@ class BiometricNavBar(HorillaNavView):
                     style="cursor: pointer;"
                     """,
             },
+            {
+                "action": _("Unmatched EBKN logs"),
+                "attrs": f"""
+                    hx-get="{reverse('ebkn-unmatched-logs')}"
+                    hx-target="#BiometricDeviceTestFormTarget"
+                    data-toggle="oh-modal-toggle"
+                    data-target="#BiometricDeviceTestModal"
+                    style="cursor: pointer;"
+                    """,
+            },
         ]
 
     nav_title = _("Biometric Devices")

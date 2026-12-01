@@ -97,6 +97,12 @@ geopy==2.5.0
 # Sdist-only (no wheel published), but pure Python, so the "build" needs
 # only setuptools -- no compiler. Exact pin is safe.
 pyzk==0.9
+# EBKN FaceID terminals connect over WebSocket (run_ebkn_gateway). Ships an
+# optional C speedups extension per interpreter, so a range, not a pin. BSD-3.
+websockets>=15.0.1,<16
+# Terminal XML is untrusted input: parse it with entity expansion and DTDs
+# refused. Pure Python. PSF licence.
+defusedxml==0.7.1
 
 # Image handling
 pillow>=13.0.0,<14

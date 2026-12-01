@@ -1,0 +1,97 @@
+{% extends 'index.html' %}
+{% load i18n static %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <a href="{% url 'view-biometric-devices' %}" class="oh-btn oh-btn--light mr-2">{% trans "Back" %}</a>
+            <div class="oh-main__titlebar-title fw-bold mb-0">{{ device.name }} · {% trans "Employees on terminal" %}</div>
+        </div>
+        <div class="oh-main__titlebar oh-main__titlebar--right">
+            {% if perms.biometric.change_biometricdevices and terminal.status == "online" %}
+            <button class="oh-btn oh-btn--secondary" hx-post="{% url 'ebkn-import-users' device.id %}"
+                hx-target="#BiometricDeviceTestFormTarget" data-toggle="oh-modal-toggle"
+                data-target="#BiometricDeviceTestModal">{% trans "Import users from terminal" %}</button>
+            {% endif %}
+        </div>
+    </section>
+
+    {% for message in messages %}<div class="oh-alert oh-alert--{{ message.tags }} mb-2">{{ message }}</div>{% endfor %}
+
+    {% if perms.biometric.change_biometricdevices %}
+    <form method="post" action="{% url 'ebkn-assign' device.id %}" class="oh-card p-3 mb-3">
+        {% csrf_token %}
+        <strong>{% trans "Assign employees" %}</strong>
+        <p class="mb-2">{% trans "Each gets a numeric terminal user ID: the badge ID when it is a number, otherwise the next free number." %}</p>
+        <div class="row">
+            <div class="col-md-5">
+                <label class="oh-label">{% trans "Employees" %}</label>
+                <select name="employee_ids" multiple class="oh-select w-100" size="6">
+                    {% for employee in employees %}<option value="{{ employee.pk }}">{{ employee }}{% if employee.badge_id %} ({{ employee.badge_id }}){% endif %}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="oh-label">{% trans "or a whole department" %}</label>
+                <select name="department_id" class="oh-select w-100">
+                    <option value="">---</option>
+                    {% for department in departments %}<option value="{{ department.pk }}">{{ department }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="oh-label">{% trans "or a whole company" %}</label>
+                <select name="company_id" class="oh-select w-100">
+                    <option value="">---</option>
+                    {% for company in companies %}<option value="{{ company.pk }}">{{ company }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="oh-btn oh-btn--secondary mt-2">{% trans "Assign" %}</button>
+    </form>
+    {% endif %}
+
+    <table class="oh-table">
+        <thead><tr>
+            <th>{% trans "Employee" %}</th><th>{% trans "Terminal user ID" %}</th><th>{% trans "Sync" %}</th>
+            <th>{% trans "Face" %}</th><th></th>
+        </tr></thead>
+        <tbody>
+        {% for row in rows %}
+            <tr>
+                <td>{{ row.mapping.employee_id }}</td>
+                <td>{{ row.mapping.user_id }}</td>
+                <td>
+                    {% if row.queued %}
+                        <span class="oh-badge oh-badge--warning">{% trans "Waiting" %}</span>
+                        {% if row.error %}<div class="text-danger">{{ row.error }}</div>{% endif %}
+                    {% elif row.state %}
+                        <span class="oh-badge {% if row.state.result == 'failed' %}oh-badge--danger{% else %}oh-badge--success{% endif %}">{{ row.state.get_result_display }}</span>
+                        {% if row.state.synced_at %}<div>{{ row.state.synced_at|date:"Y-m-d H:i" }}</div>{% endif %}
+                    {% else %}-{% endif %}
+                </td>
+                <td>
+                    {% if row.state %}
+                        <span class="{% if row.state.face == 'rejected' %}text-danger{% endif %}">{{ row.state.get_face_display }}</span>
+                        {% if row.state.face_reason %}<div class="text-danger">{{ row.state.face_reason }}</div>{% endif %}
+                    {% else %}-{% endif %}
+                </td>
+                <td>
+                    {% if perms.biometric.change_biometricdevices %}
+                    <form method="post" action="{% url 'ebkn-resend' device.id row.mapping.pk %}" class="d-inline">{% csrf_token %}
+                        <button class="oh-btn oh-btn--light oh-btn--small">{% trans "Re-send" %}</button></form>
+                    <form method="post" action="{% url 'ebkn-unassign' device.id row.mapping.pk %}" class="d-inline"
+                        onsubmit="return confirm('{% trans "Remove this employee from the terminal?" %}')">{% csrf_token %}
+                        <button class="oh-btn oh-btn--light oh-btn--small text-danger">{% trans "Remove" %}</button></form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">{% trans "No employees assigned yet." %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="oh-modal" id="BiometricDeviceTestModal" role="dialog" aria-hidden="true">
+        <div class="oh-modal__dialog" style="max-width: 550px" id="BiometricDeviceTestFormTarget"></div>
+    </div>
+</div>
+{% endblock %}

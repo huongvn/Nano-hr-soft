@@ -80,6 +80,44 @@ services:
       disable: true
     restart: unless-stopped
 
+  # EBKN FaceID terminals connect here (WebSocket, terminal-initiated).
+  # Keep this at exactly one replica: the gateway owns every terminal's socket
+  # and its one-request-at-a-time slot; a second copy would split terminals
+  # between processes. Terminals on the LAN use ws://<host-ip>:8770/.
+  ebkn:
+    build: .
+    command: python manage.py run_ebkn_gateway
+    ports:
+      - "8770:8770"
+    volumes:
+      - .:/app
+      - media:/app/media
+    environment:
+      - DEBUG=1
+      - DB_HOST=db
+      - HORILLA_TRUSTED_PROXIES=nginx
+      - SECRET_KEY=dev-secret-key-change-in-production
+      - ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
+      - DATABASE_URL=postgres://horilla_user:horilla_pass@db:5432/horilla_db
+      - DB_INIT_PASSWORD=dev-init-password-change-in-production
+      - REDIS_URL=redis://:horilla_pass@redis:6379/0
+      # web owns migrate/collectstatic (see scheduler)
+      - HORILLA_SKIP_RELEASE_TASKS=1
+      - HORILLA_DISABLED_APPS=${HORILLA_DISABLED_APPS:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # The image's HEALTHCHECK curls :8000, which this service does not serve.
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "run_ebkn_gateway", "--check"]
+      interval: 30s
+      timeout: 20s
+      start_period: 2m
+      retries: 3
+    restart: unless-stopped
+
   db:
     image: postgres:16-alpine
     environment:

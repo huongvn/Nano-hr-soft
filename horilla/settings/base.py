@@ -504,6 +504,18 @@ HORILLA_REQUIRE_SCHEDULER = env.bool("HORILLA_REQUIRE_SCHEDULER", default=False)
 # Days of scheduler job-run history (django_apscheduler's DjangoJobExecution)
 # kept by the daily trim_scheduler_history job; older rows are deleted.
 HORILLA_SCHEDULER_HISTORY_DAYS = env.int("HORILLA_SCHEDULER_HISTORY_DAYS", default=7)
+# EBKN FaceID terminals (biometric/ebkn, the run_ebkn_gateway service).
+# Days a recognition snapshot is kept; the daily trim_ebkn_snapshots job deletes
+# older files and keeps the log and the attendance.
+HORILLA_EBKN_SNAPSHOT_DAYS = env.int("HORILLA_EBKN_SNAPSHOT_DAYS", default=90)
+# Port the gateway listens on inside its container.
+HORILLA_EBKN_PORT = env.int("HORILLA_EBKN_PORT", default=8770)
+# Largest message a terminal may send (a base64 snapshot fits); bigger closes it.
+HORILLA_EBKN_MAX_MESSAGE_BYTES = env.int(
+    "HORILLA_EBKN_MAX_MESSAGE_BYTES", default=2 * 1024 * 1024
+)
+# Seconds to wait for a terminal's reply to one request.
+HORILLA_EBKN_REQUEST_TIMEOUT = env.int("HORILLA_EBKN_REQUEST_TIMEOUT", default=10)
 
 SIDEBARS = [
     "employee",
