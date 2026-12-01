@@ -113,7 +113,8 @@ def model_choices():
     for m in _eligible_models():
         app_label = m._meta.app_label
         model_name = m._meta.model_name
-        label = f"{app_label} — {m._meta.verbose_name.title()}"
+        # Show the app's display name, not its internal label (horilla_audit, ...).
+        label = f"{m._meta.app_config.verbose_name} — {m._meta.verbose_name.title()}"
         if (app_label.lower(), model_name.lower()) in defaults:
             label = f"{label} ({_('default')})"
         choices.append((f"{app_label}.{model_name}", label))

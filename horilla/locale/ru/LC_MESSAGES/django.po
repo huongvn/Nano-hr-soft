@@ -64,7 +64,8 @@ msgstr "Группы"
 msgid "Default Accessibility"
 msgstr "Доступность по умолчанию"
 
-msgid "Limit default view access to horilla feature"
+#, fuzzy
+msgid "Limit default view access to this feature"
 msgstr "Ограничить доступ к функции Canopi по умолчанию"
 
 msgid "Actions"
@@ -6092,7 +6093,7 @@ msgid "Enable this to trigger automatic check out."
 msgstr "Включите, чтобы запускать автоматический уход."
 
 msgid ""
-"Time at which the horilla will automatically check out the employee "
+"Time at which Canopi will automatically check out the employee "
 "attendance if they forget."
 msgstr ""
 "Время, в которое Canopi автоматически отметит уход сотрудника, если он "
@@ -33256,7 +33257,7 @@ msgstr ""
 msgid "Document Expiry Aging"
 msgstr "Срок действия объявления"
 
-msgid "Overdue and upcoming horilla_documents expiry buckets (90-day horizon)."
+msgid "Overdue and upcoming document expiry buckets (90-day horizon)."
 msgstr ""
 
 msgid "Headcount Bridge"

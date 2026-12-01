@@ -58,7 +58,8 @@ class HorillaAutomationConfig(AppConfig):
 
                 for model in related_models:
                     path = f"{model.__module__}.{model.__name__}"
-                    MODEL_CHOICES.append((path, model.__name__))
+                    # The label is shown; the class name (e.g. HorillaUser) is internal.
+                    MODEL_CHOICES.append((path, str(model._meta.verbose_name).title()))
             MODEL_CHOICES.append(("employee.models.Employee", "Employee"))
             MODEL_CHOICES.append(
                 ("pms.models.EmployeeKeyResult", "Employee Key Results")

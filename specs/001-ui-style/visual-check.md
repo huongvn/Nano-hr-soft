@@ -51,3 +51,27 @@ visibility, colour not the only signal, brand consistency.
   in a browser.
 - Emails and PDF exports. Their colour tokens changed (`report/export.py`, mail
   templates). The text content is covered by tests, but the files were not opened.
+
+## SC-001 sweep (T049)
+
+**Method**: a rolled-back crawl as a throwaway superuser, with every module installed.
+It took about 4,000 pages per run: every argument-free URL plus the links found on
+them; destructive URLs skipped. It scans visible text, `<title>`, and the
+`alt`/`title`/`placeholder`/`aria-label` attributes for "horilla" in any case.
+Setting names `HORILLA_*` are excluded (FR-017).
+
+| Run | Matching | Pages with hits | What was found → fix |
+|---|---|---|---|
+| 1 | `\bhorilla\b` | 36 | (a) Auto-generated "horilla mail template" permission labels → `Meta.verbose_name` plus migration `base/0023`, which renames the stored permission names. (b) Lower-case "horilla" in help text → reworded. (c) Default FAQs, mail templates and automations in `load_data/*.json` that the UI offers to load → rebranded, with sample e-mails moved to `@example.com`. |
+| 2 | `horilla` anywhere | 6 | (d) Six apps' auto display names such as "Horilla_Audit" → explicit `verbose_name`. (e) The Audit & History model picker showed internal app labels → shows app display names. (f) The automation model picker showed class names ("HorillaUser") → shows the model's display name. (g) A dead `_("horilla-theme")` breadcrumb key and a report description → fixed. |
+| 3 | `horilla` anywhere | 4 | Only `/admin/auditlog/logentry/<id>/change/` remains: raw stored audit payloads, accepted below. **SC-001 met.** 3,995 pages visited (3,796 × 2xx). |
+
+**Accepted** under FR-017 ("stored data keeps its names"):
+
+- `/admin/auditlog/logentry/<id>/change/`, Django's raw audit-log viewer, prints
+  stored change payloads such as `horilla_views.ColumnOrder`. That is technical stored
+  data in the developer admin, not product text.
+
+All findings from runs 1–2 have guard tests: `TranslatableAndLabelTests`,
+`ModelPickerLabelTests`, `test_seeded_guided_tours_say_canopi` and
+`test_default_content_offered_to_users`.

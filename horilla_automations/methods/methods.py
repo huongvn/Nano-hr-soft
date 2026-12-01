@@ -106,7 +106,7 @@ def generate_choices(model_path):
             all_mail_to_field.append(
                 (
                     f"{field_tuple[0]}__get_email",
-                    f"({field_tuple[1].model.__name__}) {field_tuple[1].verbose_name.capitalize().replace(' id','')}'s mail ",
+                    f"({str(field_tuple[1].model._meta.verbose_name).title()}) {field_tuple[1].verbose_name.capitalize().replace(' id','')}'s mail ",
                 )
             )
             if not field_tuple[1].many_to_many:

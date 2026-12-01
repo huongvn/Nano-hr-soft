@@ -991,7 +991,7 @@ class EmployeeShiftSchedule(HorillaModel):
         blank=True,
         verbose_name=_("Automatic Check Out Time"),
         help_text=_(
-            "Time at which the horilla will automatically check out the employee attendance if they forget."
+            "Time at which Canopi will automatically check out the employee attendance if they forget."
         ),
     )
 
@@ -2106,6 +2106,12 @@ class HorillaMailTemplate(HorillaModel):
         verbose_name=_("Company"),
     )
     objects = HorillaCompanyManager(related_company_field="company_id")
+
+    class Meta:
+        # Without this Django derives "horilla mail template" from the class name,
+        # and that label shows in the permission screens (spec 001-ui-style FR-001).
+        verbose_name = _("Mail Template")
+        verbose_name_plural = _("Mail Templates")
 
     def __str__(self) -> str:
         return f"{self.title}"

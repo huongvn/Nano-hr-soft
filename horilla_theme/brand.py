@@ -1,6 +1,9 @@
 """
 The Canopi brand: product name and colour palette, in one importable place.
 
+Human-readable reference (which colour or logo for which job): horilla_theme/BRAND.md.
+Keep the two in step; horilla_theme/tests/test_brand_doc.py checks them.
+
 Imported by settings-free code (context processors, report exports, tests, the theme
 data and its migration), so it must not import Django models.
 

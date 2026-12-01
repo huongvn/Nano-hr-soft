@@ -437,12 +437,12 @@ light and dark themes match `palette.md`.
 **Independent Test**: someone new styles a primary button and a status badge from the
 reference alone, and the result matches existing screens.
 
-- [ ] T044 [US3] Promote `specs/001-ui-style/palette.md` to the maintained reference at
+- [X] T044 [US3] Promote `specs/001-ui-style/palette.md` to the maintained reference at
   `horilla_theme/BRAND.md`. It covers the brand name, logo usage (light/dark), the
   scales, the light and dark role tables with ratios, the chart order, and the
   "never use" rules. State that `horilla_theme/brand.py` is the machine-readable source
   and must match it.
-- [ ] T045 [P] [US3] Point readers at `horilla_theme/BRAND.md` from:
+- [X] T045 [P] [US3] Point readers at `horilla_theme/BRAND.md` from:
   - the `HorillaColorTheme` docstring;
   - the top of `horilla_theme/brand.py`;
   - the local `CLAUDE.md` "Useful facts". `CLAUDE.md` is gitignored, so this is a local
@@ -452,7 +452,7 @@ reference alone, and the result matches existing screens.
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T046 Add to `CHANGELOG.md` under `## [Unreleased]` → `### Changed`:
+- [X] T046 Add to `CHANGELOG.md` under `## [Unreleased]` → `### Changed`:
   - the product shows as Canopi, with a new logo and favicon;
   - the default colour theme is Canopi; companies that picked a theme keep it, and
     Coral Red stays selectable;
@@ -461,25 +461,28 @@ reference alone, and the result matches existing screens.
   - the API docs title is "Canopi API".
 
   Upgrading: run `migrate` (`horilla_theme` 0003).
-- [ ] T047 Run the formatting gates on every changed `.py` file:
+- [X] T047 Run the formatting gates on every changed `.py` file:
   - `uvx ruff@0.16.5 check .`;
   - `uvx --from black==24.4.2 black --check <files>`;
   - `uvx --from isort==5.13.2 isort --check-only --profile black <files>`.
 
   Fix and re-run until clean.
-- [ ] T048 Run the full suites for every touched app with all modules installed:
+- [X] T048 Run the full suites for every touched app with all modules installed:
   `horilla_theme report horilla_audit horilla_views base employee attendance leave master_import horilla_api horilla`.
   Also run a startup check with `HORILLA_DISABLED_APPS` set
   (constitution Principle I).
-- [ ] T049 Run the SC-001 sweep from quickstart §4: the rolled-back admin crawl with all
+  **Outcome**: 2,725 tests (US2 run: 21 apps) plus 802 tests (apps changed in US3/Polish) pass with all modules installed; startup check with `HORILLA_DISABLED_APPS` set: `manage.py check` clean, no pending migrations.
+- [X] T049 Run the SC-001 sweep from quickstart §4: the rolled-back admin crawl with all
   modules installed, grepping visible text and `<title>` for `(?i)horilla`, excluding
   the machine contracts. Record the result in `specs/001-ui-style/visual-check.md`.
-- [ ] T050 Run every step of `quickstart.md`. Commit on `001-ui-style` with
+  **Outcome**: three runs (see visual-check.md). Runs 1–2 found brand text the source scan had missed: permission labels, lower-case help text, `load_data` defaults, app display names, model pickers. All fixed with guard tests. Run 3: only raw admin audit-log payloads remain (FR-017).
+- [X] T050 Run every step of `quickstart.md`. Commit on `001-ui-style` with
   `[UPDT] HORILLA_THEME: Rebrand to Canopi with a logo-derived palette`.
 
   Only when the owner asks: push and open the PR with `--base develops`, never `main`.
   Paste the T047–T049 outputs into the PR, because CI does not run on `develops` yet.
 
+  **Outcome**: quickstart §1, §2 and §4 were run. §3 was done in T043 plus the live check of `/api/swagger/?format=openapi` (title "Canopi API", no terms or contact). §5 (theme picker) is covered by the existing `horilla_theme` view tests and `test_canopi_theme_migration`; it was not clicked by hand. Not pushed; no PR (owner has not asked).
 ---
 
 ## Dependencies & Execution Order

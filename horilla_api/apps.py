@@ -5,6 +5,7 @@ from django.conf import settings
 class HorillaApiConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "horilla_api"
+    verbose_name = "API"
 
     def ready(self):
         """

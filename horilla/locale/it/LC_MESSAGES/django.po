@@ -66,7 +66,8 @@ msgstr "Gruppi"
 msgid "Default Accessibility"
 msgstr "Accessibilità Predefinita"
 
-msgid "Limit default view access to horilla feature"
+#, fuzzy
+msgid "Limit default view access to this feature"
 msgstr ""
 "Limita l'accesso alla visualizzazione predefinita alla funzione horilla"
 
@@ -5797,7 +5798,7 @@ msgid "Enable this to trigger automatic check out."
 msgstr "Abilita questa opzione per attivare il check out automatico."
 
 msgid ""
-"Time at which the horilla will automatically check out the employee "
+"Time at which Canopi will automatically check out the employee "
 "attendance if they forget."
 msgstr ""
 "Il tempo in cui l'horilla controllerà automaticamente la presenza dei "
@@ -31631,7 +31632,7 @@ msgstr ""
 msgid "Document Expiry Aging"
 msgstr "Anzianità scadenza documenti"
 
-msgid "Overdue and upcoming horilla_documents expiry buckets (90-day horizon)."
+msgid "Overdue and upcoming document expiry buckets (90-day horizon)."
 msgstr ""
 "Fasce di scadenza scadute e imminenti di horilla_documents (orizzonte di 90 "
 "giorni)."

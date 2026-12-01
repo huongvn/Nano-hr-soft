@@ -271,3 +271,107 @@ class RenderedBrandTests(TestCase):
                             **{f"{field}__contains": "Horilla"}
                         ).exists()
                     )
+
+
+_GETTEXT_FUNCS = {
+    "_",
+    "gettext",
+    "gettext_lazy",
+    "gettext_noop",
+    "ngettext",
+    "ngettext_lazy",
+    "pgettext",
+    "pgettext_lazy",
+    "ugettext",
+    "ugettext_lazy",
+}
+_TRANS_TAG = re.compile(
+    r"""{%\s*(?:trans|translate)\s+(["'])(.*?)\1|{%\s*blocktrans[^%]*%}(.*?){%\s*endblocktrans""",
+    re.S,
+)
+ANY_CASE = re.compile(r"(?i)horilla")
+# Setting and environment-variable names (HORILLA_DISABLED_APPS, ...) are operator
+# configuration and keep their names (FR-017).
+SETTING_NAME = re.compile(r"\bHORILLA_[A-Z_]+\b")
+
+
+def _names_brand(value):
+    return bool(ANY_CASE.search(SETTING_NAME.sub("", value)))
+
+
+def translatable_hits():
+    """Every translatable string, any case: these are always shown to people."""
+    hits = []
+    for path, rel in _iter_files({".py"}):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+            if name not in _GETTEXT_FUNCS:
+                continue
+            for arg in node.args:
+                if (
+                    isinstance(arg, ast.Constant)
+                    and isinstance(arg.value, str)
+                    and _names_brand(arg.value)
+                ):
+                    hits.append(f"{rel}:{node.lineno}: {arg.value[:80]!r}")
+    for path, rel in _iter_files({".html"}):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for match in _TRANS_TAG.finditer(text):
+            value = match.group(2) or match.group(3) or ""
+            if _names_brand(value):
+                lineno = text.count("\n", 0, match.start()) + 1
+                hits.append(f"{rel}:{lineno}: {value.strip()[:80]}")
+    return hits
+
+
+class TranslatableAndLabelTests(SimpleTestCase):
+    def test_translatable_strings_any_case(self):
+        hits = translatable_hits()
+        self.assertEqual(hits, [], "Translatable 'horilla':\n" + "\n".join(hits))
+
+    def test_model_and_app_display_names(self):
+        from django.apps import apps
+
+        names = [
+            f"{m._meta.label}: {m._meta.verbose_name} / {m._meta.verbose_name_plural}"
+            for m in apps.get_models()
+            if ANY_CASE.search(f"{m._meta.verbose_name} {m._meta.verbose_name_plural}")
+        ]
+        names += [
+            f"app {a.label}: {a.verbose_name}"
+            for a in apps.get_app_configs()
+            if ANY_CASE.search(str(a.verbose_name))
+        ]
+        self.assertEqual(names, [])
+
+    def test_default_content_offered_to_users(self):
+        """FAQs, mail templates and automations loaded from load_data/ by the UI."""
+        for name in ("faq.json", "mail_templates.json", "mail_automations.json"):
+            with self.subTest(file=name):
+                text = (ROOT / "load_data" / name).read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"\bHorilla\b")
+                self.assertNotIn("@horilla.com", text)
+
+
+class ModelPickerLabelTests(SimpleTestCase):
+    """Pickers that list models show display names, never internal labels."""
+
+    def test_audit_history_model_choices(self):
+        from horilla_audit.forms import model_choices
+
+        labels = [label for _value, label in model_choices()]
+        self.assertTrue(labels)
+        self.assertEqual([label for label in labels if ANY_CASE.search(str(label))], [])
+
+    def test_automation_model_choices(self):
+        from horilla_automations.models import MODEL_CHOICES
+
+        labels = [str(label) for _value, label in MODEL_CHOICES]
+        self.assertTrue(labels)
+        self.assertEqual([label for label in labels if ANY_CASE.search(label)], [])
