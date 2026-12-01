@@ -15,7 +15,7 @@
     {% csrf_token %}
 
     {% if rules_form.non_field_errors %}
-      <div class="p-3 mb-3" style="background:#fdecea;border-radius:8px;color:#b00020;">
+      <div class="p-3 mb-3" style="background:#eaeeff;border-radius:8px;color:#b00020;">
         {% for error in rules_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
       </div>
     {% endif %}
@@ -35,7 +35,7 @@
 
           {{ bracket_formset.management_form }}
           {% if bracket_formset.non_form_errors %}
-            <div class="p-2 mb-2 text-sm" style="background:#fdecea;border-radius:6px;color:#b00020;">
+            <div class="p-2 mb-2 text-sm" style="background:#eaeeff;border-radius:6px;color:#b00020;">
               {% for error in bracket_formset.non_form_errors %}<div>{{ error }}</div>{% endfor %}
             </div>
           {% endif %}
@@ -218,7 +218,7 @@
       .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, data: d}; }); })
       .then(function (res) {
         if (!res.ok || !res.data.ok) {
-          out.innerHTML = '<div style="background:#fdecea;color:#b00020;border-radius:6px;padding:8px;">' +
+          out.innerHTML = '<div style="background:#eaeeff;color:#b00020;border-radius:6px;padding:8px;">' +
             (res.data.error || "{% trans 'Could not work it out.'|escapejs %}") + "</div>";
           return;
         }

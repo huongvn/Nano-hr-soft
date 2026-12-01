@@ -54,7 +54,7 @@
                                 id="username"
                                 name="username"
                                 class="oh-input w-100"
-                                placeholder="{% trans 'e.g. adam.luis@horilla.com' %}"
+                                placeholder="{% trans 'e.g. adam.luis@example.com' %}"
                             >
                         </div>
                         <div class="oh-input-group">
@@ -107,7 +107,7 @@
                                     href="{% url 'initialize-database' %}"
                                     class="oh-btn oh-onboarding-card__button mt-4 oh-btn--secondary oh-btn--shadow w-100 mb-4"
                                     role="button"
-                                    style="background-color: rgba(229, 79, 56, 0.1); color: hsl(8, 77%, 56%)"
+                                    style="background-color: rgba(70, 97, 221, 0.1); color: hsl(229, 69%, 57%)"
                                 >
                                     {% trans "Initialize Database" %}
                                     <ion-icon class="ms-2" name="arrow-forward-outline"></ion-icon>
@@ -144,7 +144,7 @@
                         alt="{{white_label_company_name}}"
                         style=" opacity:.90; 200px; height: 140px;"
                     {% else %}
-                        "{% static 'images/ui/auth-logo.png' %}" alt="{% trans 'Horilla' %}"
+                        "{% static 'images/ui/auth-logo.png' %}" alt="{% trans 'Canopi' %}"
                     {% endif %}"
                     >
                     {% if white_label_company %}

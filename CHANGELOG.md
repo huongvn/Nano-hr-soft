@@ -42,6 +42,29 @@ date and open a fresh Unreleased above it.
   `recruitment`, and `horilla_meet` needs `recruitment` and `pms`: settings refuse a list
   that switches one off without the other. See `.env.dist`.
 
+### Changed
+
+- The product is now **Canopi**. Users see the Canopi name and logo everywhere the
+  product names itself:
+  - page titles, the login and first-run pages, the header and the favicon;
+  - the web-app manifest and home-screen icon;
+  - e-mails and report exports;
+  - the API docs title ("Canopi API");
+  - guided tours and all 13 translations.
+
+  Internal names are unchanged (module paths, `X-Horilla-*` headers, `"product":
+  "horilla"` in `/health/`, settings names), so integrations and the mobile app keep
+  working. Documentation links to horilla.com were removed; the help tooltips stay.
+- The default colour theme is **Canopi**, derived from the logo (navy, blue, mint) and
+  checked against WCAG AA in light and dark mode. Companies that picked a theme keep
+  it, and "Coral Red Theme" stays selectable. Dark mode uses the navy palette instead
+  of black and grey. Dashboard charts use colour series that stay distinguishable in
+  both modes. The brand reference is `horilla_theme/BRAND.md`.
+
+**Upgrading:** run `python manage.py migrate`. The migrations `horilla_theme` 0003
+(Canopi default theme) and `horilla_tour` 0089 (tour text) are data-only and
+reversible.
+
 ## [2.4.0] — 2026-11-10
 
 Payroll and recruitment release. It adds Arrears & Recovery entries, a much faster payslip

@@ -10,13 +10,13 @@
   .dv-table thead th.dv-emp { z-index: 4; background: #f9fafb; cursor: default; }
   .dv-emp-name { display: block; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dv-emp-badge { display: block; font-size: .68rem; color: #9ca3af; }
-  .dv-emp:hover .dv-emp-name { color: hsl(8, 77%, 56%); }
+  .dv-emp:hover .dv-emp-name { color: hsl(229, 69%, 57%); }
   /* Every day is the same square, header and cells alike, so the split days' diagonal is a true corner-to-corner one. */
   /* Sized so 31 days fill the box; a longer range scrolls sideways. */
   .dv-day { width: max(30px, calc((100cqw - 170px) / 31)); box-sizing: border-box; }
   .dv-day small { display: block; font-size: .62rem; font-weight: 500; color: #9ca3af; text-transform: uppercase; }
   .dv-day.weekend { background: #f3f4f6 !important; }
-  .dv-day.today { box-shadow: inset 0 -3px 0 hsl(8, 77%, 56%); }
+  .dv-day.today { box-shadow: inset 0 -3px 0 hsl(229, 69%, 57%); }
   /* One size for every code, split days included. */
   /* A cell is a white square with a rounded chip in it: the chip carries the status colour and
      a white letter code; a split day's chip is cut corner to corner. */
@@ -42,9 +42,9 @@
   .dv-none { background: transparent; }
   /* Hover: the row and the column of the day under the pointer, marked by accent lines along
      their edges. Lines, not a tint over the cells: a tint dulls every colour it covers. */
-  .dv-table tr.dv-hover-row > td { box-shadow: inset 0 1px 0 #ee7a66, inset 0 -1px 0 #ee7a66; }
-  .dv-table td.dv-hover-col, .dv-table th.dv-hover-col { box-shadow: inset 1px 0 0 #ee7a66, inset -1px 0 0 #ee7a66; }
-  .dv-table tr.dv-hover-row > td.dv-hover-col { box-shadow: inset 0 1px 0 #ee7a66, inset 0 -1px 0 #ee7a66, inset 1px 0 0 #ee7a66, inset -1px 0 0 #ee7a66; }
+  .dv-table tr.dv-hover-row > td { box-shadow: inset 0 1px 0 #5271ff, inset 0 -1px 0 #5271ff; }
+  .dv-table td.dv-hover-col, .dv-table th.dv-hover-col { box-shadow: inset 1px 0 0 #5271ff, inset -1px 0 0 #5271ff; }
+  .dv-table tr.dv-hover-row > td.dv-hover-col { box-shadow: inset 0 1px 0 #5271ff, inset 0 -1px 0 #5271ff, inset 1px 0 0 #5271ff, inset -1px 0 0 #5271ff; }
   /* The hovered row and column also get a tinted background: on the white cell behind each chip,
      so the chips keep their own colours. Where they cross, a little stronger. */
   .dv-table tr.dv-hover-row > td.dv-cell, .dv-table td.dv-cell.dv-hover-col { background: #fdeee8; }
@@ -63,8 +63,8 @@
   #cal-resolve-panel.panel-conflict { border-color: #e85d04; }
   #cal-resolve-panel.panel-resolved { border-color: #10b981; }
   #cal-resolve-panel.panel-ot { border-color: #0f766e; }
-  body.dark #cal-resolve-panel { background: #242424; box-shadow: 0 14px 36px rgba(0,0,0,.6); }
-  body.dark #cal-resolve-panel:not(.panel-conflict):not(.panel-resolved):not(.panel-ot) { border-color: #444444; }
+  body.dark #cal-resolve-panel { background: #151d3b; box-shadow: 0 14px 36px rgba(0,0,0,.6); }
+  body.dark #cal-resolve-panel:not(.panel-conflict):not(.panel-resolved):not(.panel-ot) { border-color: #2e3658; }
   /* A half-day leave still ahead: the leave half in its colour, the rest in the upcoming colour.
      After the status colours above, so it is not overridden by them. */
   .dv-split.dv-ahead { background: linear-gradient(to bottom right, var(--h1) 50%, var(--h2) 50%); color: #0f2a5c; }
@@ -73,14 +73,14 @@
   .dv-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .dv-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
   .dv-note { padding: 28px; text-align: center; color: #6b7280; border: 1px dashed #d1d5db; border-radius: 8px; }
-  body.dark .dv-wrap, body.dark .dv-emp { background: #1a1a1a; }
-  body.dark .dv-table thead th, body.dark .dv-table thead th.dv-emp { background: #222; color: #dfdfdf; }
-  body.dark .dv-emp-name { color: #dfdfdf; }
-  body.dark .dv-day.weekend { background: #2a2a2a !important; }
-  body.dark .dv-future { background: #2a2a2a; color: #6b7280; }
-  body.dark .dv-cell { background: #1a1a1a; }
+  body.dark .dv-wrap, body.dark .dv-emp { background: #0a1128; }
+  body.dark .dv-table thead th, body.dark .dv-table thead th.dv-emp { background: #222; color: #e7eaf4; }
+  body.dark .dv-emp-name { color: #e7eaf4; }
+  body.dark .dv-day.weekend { background: #0f1631 !important; }
+  body.dark .dv-future { background: #0f1631; color: #6b7280; }
+  body.dark .dv-cell { background: #0a1128; }
   body.dark .dv-dot { border-color: #1a1a1a; }
-  body.dark .dv-table th, body.dark .dv-table td { border-color: #333; }
+  body.dark .dv-table th, body.dark .dv-table td { border-color: #262d4a; }
 </style>
 
 {% if too_long %}

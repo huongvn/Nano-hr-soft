@@ -12,7 +12,7 @@
             cursor: default;
         }
         :root {
-            --am-indigo: var(--primary-600, #e54f38);
+            --am-indigo: var(--primary-600, #4661dd);
             --md-indigo: var(--am-indigo);
             --am-green: #22c55e;
             --am-amber: #f59e0b;
@@ -32,7 +32,7 @@
             font-family: inherit;
         }
         .dark .am-dashboard {
-            background: #000000;
+            background: #01071d;
         }
 
         /* ── Header ── */
@@ -131,7 +131,7 @@
         }
         .dark .am-kpi-card {
             border-color: rgba(255, 255, 255, 0.07);
-            background: #242424;
+            background: #151d3b;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         }
 
@@ -269,7 +269,7 @@
         }
         .dark .am-chart-card {
             border-color: rgba(255, 255, 255, 0.07);
-            background: #242424;
+            background: #151d3b;
             box-shadow:
                 0 2px 8px rgba(0, 0, 0, 0.3),
                 0 4px 20px rgba(0, 0, 0, 0.25);
@@ -288,7 +288,7 @@
             content: "";
         }
         .am-chart-card[data-chart-section="overview"]::before {
-            background: linear-gradient(90deg, #e54f38, #a855f7);
+            background: linear-gradient(90deg, #4661dd, #a855f7);
         }
         .am-chart-card[data-chart-section="attendance"]::before {
             background: linear-gradient(90deg, #22c55e, #06b6d4);
@@ -297,7 +297,7 @@
             background: linear-gradient(90deg, #f59e0b, #ef4444);
         }
         .am-chart-card[data-chart-section="hours"]::before {
-            background: linear-gradient(90deg, #3b82f6, #e54f38);
+            background: linear-gradient(90deg, #3b82f6, #4661dd);
         }
 
         .am-chart-card--wide {
@@ -359,7 +359,7 @@
         .am-dimension-select:focus {
             outline: none;
             border-color: var(--am-indigo);
-            box-shadow: 0 0 0 2px rgba(229, 79, 56, 0.15);
+            box-shadow: 0 0 0 2px rgba(70, 97, 221, 0.15);
         }
         .dark .am-dimension-select {
             background-color: rgba(255, 255, 255, 0.04);
@@ -422,7 +422,7 @@
         }
         .dark .am-info-panel {
             border-color: rgba(255, 255, 255, 0.08);
-            background: #242424;
+            background: #151d3b;
         }
         .am-info-panel__header {
             display: flex;
@@ -650,7 +650,7 @@
             transition: right 0.25s ease;
         }
         .dark .am-customize-panel {
-            background: #242424;
+            background: #151d3b;
         }
         .am-customize-panel--open {
             right: 0;
@@ -963,7 +963,7 @@
             z-index: 50;
         }
         .md-pie-chip[data-tip]:hover::after { opacity: 1; visibility: visible; }
-        .dark .md-pie-chip[data-tip]::after { background: #242424; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
+        .dark .md-pie-chip[data-tip]::after { background: #151d3b; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
         .md-pie-chip.is-off {
             opacity: 0.45;
         }
@@ -1009,7 +1009,7 @@
             padding: 8px 4px 6px;
         }
         .dark .md-pie-pop__box {
-            background: #242424;
+            background: #151d3b;
         }
         .md-pie-pop__title {
             padding: 0 10px 6px;
@@ -1515,23 +1515,12 @@
                 document.documentElement.classList.contains("dark") ||
                 document.body.classList.contains("dark");
             const textColor = isDark ? "#cbd5e1" : "#334155";
-            const subTextColor = isDark ? "#64748b" : "#94a3b8";
+            const subTextColor = isDark ? "#a3aac2" : "#5b6483";
             const gridColor = isDark
                 ? "rgba(255,255,255,0.05)"
                 : "rgba(0,0,0,0.05)";
-            const cardBg = isDark ? "#242424" : "#ffffff";
-            const COLORS = [
-                "#E54F38",
-                "#22c55e",
-                "#f59e0b",
-                "#ef4444",
-                "#3b82f6",
-                "#a855f7",
-                "#06b6d4",
-                "#ec4899",
-                "#14b8a6",
-                "#f97316",
-            ];
+            const cardBg = isDark ? "#151d3b" : "#ffffff";
+            const COLORS = CANOPI_CHART.series;
             const ANIM = {
                 enabled: true,
                 easing: "easeinout",
@@ -2162,7 +2151,7 @@
                                         },
                                     },
                                 },
-                                colors: ["#f59e0b", "#ef4444"],
+                                colors: [CANOPI_CHART.status.warning, CANOPI_CHART.status.danger],
                                 fill: {
                                     type: "gradient",
                                     gradient: {
@@ -2307,7 +2296,7 @@
                                         },
                                     },
                                 },
-                                colors: ["#22c55e", "#f59e0b"],
+                                colors: [CANOPI_CHART.status.success, CANOPI_CHART.status.warning],
                                 plotOptions: {
                                     bar: {
                                         borderRadius: 5,
@@ -2417,7 +2406,7 @@
                                     fontFamily: "inherit",
                                     animations: ANIM,
                                 },
-                                colors: ["#f59e0b"],
+                                colors: [CANOPI_CHART.status.warning],
                                 fill: {
                                     type: "gradient",
                                     gradient: {
@@ -2708,7 +2697,7 @@
             }
             // One colour per department, never reused: ten well-separated base colours,
             // then golden-angle hues so any number of departments stays distinct.
-            const DEPT_PALETTE = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#06b6d4','#ec4899','#84cc16','#f97316','#14b8a6'];
+            const DEPT_PALETTE = CANOPI_CHART.series;
             const deptColor = (i) => i < DEPT_PALETTE.length ? DEPT_PALETTE[i] : `hsl(${Math.round((i * 137.508) % 360)}, 65%, ${i % 2 ? 45 : 58}%)`;
                         // ─── ATTENDANCE % (SHIFT / DEPARTMENT / WORK TYPE) ───
             // Shared horizontal-bar renderer: one row per group, coloured by

@@ -51,8 +51,8 @@ body {
 .oh-onboarding-card select:focus,
 .oh-onboarding-card textarea:focus {
   outline: none;
-  border-color: #e54f38 !important;
-  box-shadow: 0 0 0 3px rgba(229, 79, 56, 0.12);
+  border-color: #4661dd !important;
+  box-shadow: 0 0 0 3px rgba(70, 97, 221, 0.12);
 }
 
 .oh-onboarding-card .oh-password-input-container {
@@ -89,7 +89,7 @@ body {
 
 .oh-onboarding-card .select2-container--default.select2-container--focus .select2-selection--single,
 .oh-onboarding-card .select2-container--default.select2-container--open .select2-selection--single {
-  border-color: #e54f38;
+  border-color: #4661dd;
 }
 
 .oh-onboarding-card ul.errorlist {
@@ -134,7 +134,7 @@ textarea.oh-input,
 .required-star::after {
   content: "*";
   padding-left: 4px;
-  color: #e54f38 !important;
+  color: #4661dd !important;
 }
 
 /* Section card: grey header band like the other Horilla forms */

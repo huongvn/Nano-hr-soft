@@ -15,7 +15,7 @@
   transition: border-color .12s, box-shadow .12s;
 }
 .crp-dd-btn:hover { border-color: #cbd5e1; }
-.crp-dd.open .crp-dd-btn, .crp-dd-btn:focus { outline: none; border-color: #e54f38; box-shadow: 0 0 0 3px rgba(229,79,56,.15); }
+.crp-dd.open .crp-dd-btn, .crp-dd-btn:focus { outline: none; border-color: #4661dd; box-shadow: 0 0 0 3px rgba(70,97,221,.15); }
 .crp-split .crp-dd-btn { height: 34px; font-size: .78rem; padding-left: 10px; }
 .crp-dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crp-dd-dot { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); background: #e5e7eb; }
@@ -28,7 +28,7 @@
 .crp-dd-group { padding: 6px 8px 2px; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #9ca3af; }
 .crp-dd-item { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 7px; font-size: .82rem; font-weight: 600; color: #1f2937; cursor: pointer; }
 .crp-dd-item:hover { background: #f3f4f6; }
-.crp-dd-item.sel { background: #fef2f0; }
+.crp-dd-item.sel { background: #eaeeff; }
 .crp-dd-item.dis { opacity: .4; cursor: not-allowed; }
 /* Quiet scrollbars for the popover and its pickers. */
 .crp-scroll, .crp-dd-list { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
@@ -39,9 +39,9 @@
 .crp-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-top: 1px solid #f1f5f9; }
 .crp-apply {
   flex: 0 0 auto; height: 38px; padding: 0 20px; border: 0; border-radius: 10px; cursor: pointer;
-  background: #e54f38; color: #fff; font-size: .82rem; font-weight: 700; white-space: nowrap;
+  background: #4661dd; color: #fff; font-size: .82rem; font-weight: 700; white-space: nowrap;
 }
-.crp-apply:hover:not([disabled]) { background: #ce4732; }
+.crp-apply:hover:not([disabled]) { background: #3a51bb; }
 .crp-apply[disabled] { opacity: .4; cursor: not-allowed; }
 .crp-foot-note { margin-right: auto; font-size: .72rem; color: #9ca3af; }
 .crp-split { display: grid; grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr); gap: 6px; align-items: end; }
@@ -54,22 +54,22 @@
 .crp-split-bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; border: 1px solid #e5e7eb; }
 
 body.dark .crp-dd-btn {
-  border-color: #444444; background-color: #1a1a1a; color: #dfdfdf;
+  border-color: #2e3658; background-color: #0a1128; color: #e7eaf4;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23bbbbbb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 body.dark .crp-dd-btn:hover { border-color: #5a5a5a; }
-body.dark .crp-dd.open .crp-dd-btn, body.dark .crp-dd-btn:focus { border-color: #e54f38; }
+body.dark .crp-dd.open .crp-dd-btn, body.dark .crp-dd-btn:focus { border-color: #4661dd; }
 body.dark .crp-dd-dot { border-color: rgba(255,255,255,.2); }
-body.dark .crp-dd-list { background: #242424; border-color: #444444; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+body.dark .crp-dd-list { background: #151d3b; border-color: #2e3658; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 body.dark .crp-dd-group { color: #9ca3af; }
-body.dark .crp-dd-item { color: #dfdfdf; }
-body.dark .crp-dd-item:hover { background: #2e2e2e; }
-body.dark .crp-dd-item.sel { background: rgba(229,79,56,.18); }
+body.dark .crp-dd-item { color: #e7eaf4; }
+body.dark .crp-dd-item:hover { background: #151d3b; }
+body.dark .crp-dd-item.sel { background: rgba(70,97,221,.18); }
 body.dark .crp-scroll, body.dark .crp-dd-list { scrollbar-color: #555555 transparent; }
 body.dark .crp-scroll::-webkit-scrollbar-thumb, body.dark .crp-dd-list::-webkit-scrollbar-thumb { background: #555555; }
 body.dark .crp-scroll::-webkit-scrollbar-thumb:hover, body.dark .crp-dd-list::-webkit-scrollbar-thumb:hover { background: #777777; }
-body.dark .crp-foot { background: #242424; border-top-color: #444444; }
-body.dark .crp-foot-note { color: #bbbbbb; }
-body.dark .crp-split select { background: #1a1a1a; border-color: #444444; color: #dfdfdf; }
-body.dark .crp-split-bar { border-color: #444444; }
+body.dark .crp-foot { background: #151d3b; border-top-color: #2e3658; }
+body.dark .crp-foot-note { color: #a3aac2; }
+body.dark .crp-split select { background: #0a1128; border-color: #2e3658; color: #e7eaf4; }
+body.dark .crp-split-bar { border-color: #2e3658; }
 </style>

@@ -1,0 +1,8 @@
+{% load static i18n %}
+{# First step of the trail when the product is not white-labelled: the Canopi wordmark, as tall as the page title. #}
+<li class="crumb-brand">
+    <a href="{{ breadcrumb.url }}" aria-label="{{ breadcrumb.name }}">
+        <img src="{% static 'images/ui/horilla-logo.png' %}" alt="{{ breadcrumb.name }}" class="crumb-brand__img oh-logo-light">
+        <img src="{% static 'images/ui/canopi-wordmark-dark-lg.png' %}" alt="{{ breadcrumb.name }}" class="crumb-brand__img oh-logo-dark">
+    </a>
+</li>

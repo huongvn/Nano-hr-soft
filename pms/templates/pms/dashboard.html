@@ -5,7 +5,7 @@
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@7.8.0/dist/apexcharts.min.js"></script>
     <style>
         :root {
-            --pm-indigo: var(--primary-600, #E54F38);
+            --pm-indigo: var(--primary-600, #4661DD);
             --pm-green: #22c55e;
             --pm-amber: #f59e0b;
             --pm-red: #ef4444;
@@ -21,7 +21,7 @@
             font-family: inherit;
         }
         .dark .pm-dashboard {
-            background: #000000;
+            background: #01071d;
         }
         .pm-header {
             display: flex;
@@ -79,7 +79,7 @@
         }
         .dark .pm-kpi-card {
             border-color: rgba(255, 255, 255, 0.08);
-            background: #242424;
+            background: #151d3b;
         }
         .pm-kpi-card__icon {
             display: flex;
@@ -221,7 +221,7 @@
         }
         .dark .pm-chart-card {
             border-color: rgba(255, 255, 255, 0.08);
-            background: #242424;
+            background: #151d3b;
         }
         .pm-chart-card--wide {
             grid-column: span 2;
@@ -301,7 +301,7 @@
             z-index: 50;
         }
         .pm-pill[data-tip]:hover::after { opacity: 1; visibility: visible; }
-        .dark .pm-pill[data-tip]::after { background: #242424; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
+        .dark .pm-pill[data-tip]::after { background: #151d3b; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
         .pm-pill__dot {
             width: 8px;
             height: 8px;
@@ -352,7 +352,7 @@
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
         }
         .dark .pm-pill-pop__box {
-            background: #242424;
+            background: #151d3b;
         }
         .pm-pill-pop__list {
             max-height: 190px;
@@ -450,7 +450,7 @@
         }
         .dark .pm-info-panel {
             border-color: rgba(255, 255, 255, 0.08);
-            background: #242424;
+            background: #151d3b;
         }
         .pm-info-panel__header {
             display: flex;
@@ -655,15 +655,15 @@
             margin-left: auto;
             padding: 6px 10px;
             border-radius: 8px;
-            background: color-mix(in srgb, var(--primary-600, #E54F38) 12%, transparent);
-            color: var(--primary-600, #E54F38);
+            background: color-mix(in srgb, var(--primary-600, #4661DD) 12%, transparent);
+            color: var(--primary-600, #4661DD);
             font-weight: 700;
             font-size: 11px;
             white-space: nowrap;
         }
         .dark .pm-meeting-item__when {
-            background: color-mix(in srgb, var(--primary-600, #E54F38) 25%, transparent);
-            color: var(--primary-300, #fcedeb);
+            background: color-mix(in srgb, var(--primary-600, #4661DD) 25%, transparent);
+            color: var(--primary-300, #eaeeff);
         }
         .pm-meeting-item__info {
             flex: 1;
@@ -715,7 +715,7 @@
             transition: right 0.25s ease;
         }
         .dark .pm-customize-panel {
-            background: #242424;
+            background: #151d3b;
         }
         .pm-customize-panel--open {
             right: 0;
@@ -1170,9 +1170,9 @@
             const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
             const textColor = isDark ? '#e2e8f0' : '#334155';
             const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
-            const cardBg = isDark ? '#242424' : '#ffffff';
+            const cardBg = isDark ? '#151d3b' : '#ffffff';
             // The active theme's primary colour, so slices that use it follow the theme.
-            const themePrimary = getComputedStyle(document.documentElement).getPropertyValue('--primary-600').trim() || '#E54F38';
+            const themePrimary = getComputedStyle(document.documentElement).getPropertyValue('--primary-600').trim() || '#4661DD';
             const COLORS = [themePrimary,'#22c55e','#f59e0b','#ef4444','#3b82f6','#a855f7','#06b6d4','#ec4899','#14b8a6','#f97316'];
             const statusColors = { 'Not Started': '#94a3b8', 'On Track': '#22c55e', 'Behind': '#f59e0b', 'At Risk': '#ef4444', 'Closed': themePrimary };
             const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

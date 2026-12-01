@@ -12,12 +12,19 @@ from django.utils.translation import gettext_lazy as _
 
 from base.models import Company
 from horilla.models import HorillaModel
+from horilla_theme.brand import CANOPI_THEME
 
 THEMES_DATA = [
     {
-        "name": "Coral Red Theme (Default)",
-        "description": "Warm coral-red based theme",
+        "name": "Canopi",
+        "description": "Canopi brand palette (navy, blue, mint)",
         "is_default": True,
+        **CANOPI_THEME,
+    },
+    {
+        "name": "Coral Red Theme",
+        "description": "Warm coral-red based theme",
+        "is_default": False,
         "primary_50": "#f6f6f6",
         "primary_100": "#FFF5F1",  # f0f0f0
         "primary_200": "#FEF6F5",
@@ -423,7 +430,10 @@ THEMES_DATA = [
 
 class HorillaColorTheme(HorillaModel):
     """
-    Model to store predefined color themes for Horilla
+    Model to store predefined color themes for Canopi.
+
+    The default theme is "Canopi" (palette reference: horilla_theme/BRAND.md,
+    values in horilla_theme/brand.py).
     """
 
     name = models.CharField(max_length=100, unique=True, verbose_name=_("Name"))

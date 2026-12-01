@@ -66,8 +66,9 @@ msgstr "群組"
 msgid "Default Accessibility"
 msgstr "預設可訪問性"
 
-msgid "Limit default view access to horilla feature"
-msgstr "限制預設檢視存取至 Horilla 功能"
+#, fuzzy
+msgid "Limit default view access to this feature"
+msgstr "限制預設檢視存取至 Canopi 功能"
 
 msgid "Actions"
 msgstr "操作"
@@ -5266,8 +5267,8 @@ msgstr "設定聘用類型 — 全職、兼職、合約。"
 msgid "Mail Server"
 msgstr "郵件伺服器"
 
-msgid "Configure an outgoing mail server so Horilla can send emails."
-msgstr "設定外寄郵件伺服器，以便 Horilla 可以傳送電子郵件。"
+msgid "Configure an outgoing mail server so Canopi can send emails."
+msgstr "設定外寄郵件伺服器，以便 Canopi 可以傳送電子郵件。"
 
 msgid "All companies"
 msgstr "所有公司"
@@ -5739,7 +5740,7 @@ msgid "Enable this to trigger automatic check out."
 msgstr "啟用此功能以觸發自動下班打卡。"
 
 msgid ""
-"Time at which the horilla will automatically check out the employee "
+"Time at which Canopi will automatically check out the employee "
 "attendance if they forget."
 msgstr "如果員工忘記了，將會自動檢查員工出勤的時間。"
 
@@ -6549,7 +6550,7 @@ msgstr "建立日期"
 msgid "Import Data"
 msgstr "匯出數據"
 
-msgid "Bring employees into Horilla from a CSV or Excel file"
+msgid "Bring employees into Canopi from a CSV or Excel file"
 msgstr ""
 
 #, fuzzy
@@ -6816,8 +6817,8 @@ msgstr "儲存密碼"
 msgid "Forgot password"
 msgstr "忘記密碼"
 
-msgid "Horilla"
-msgstr "Horilla"
+msgid "Canopi"
+msgstr "Canopi"
 
 msgid "Assign"
 msgstr "分配"
@@ -7031,7 +7032,7 @@ msgstr "點此取消訂閱"
 #, fuzzy, python-format
 #| msgid "Test mail from Horilla"
 msgid "Test mail from %(company)s"
-msgstr "來自 Horilla 的測試郵件"
+msgstr "來自 Canopi 的測試郵件"
 
 msgid ""
 "This is a test email to confirm your mail server configuration is working."
@@ -7456,9 +7457,6 @@ msgstr "資料與存取控制"
 msgid "About"
 msgstr "關於"
 
-msgid "Horilla HR"
-msgstr "Horilla HR"
-
 msgid "Quote this version when reporting a problem."
 msgstr "回報問題時請引用此版本。"
 
@@ -7468,8 +7466,8 @@ msgstr "版本說明"
 msgid "HR setup checklist"
 msgstr "人資設定檢查清單"
 
-msgid "Get started with Horilla HR"
-msgstr "開始使用 Horilla HR"
+msgid "Get started with Canopi"
+msgstr "開始使用 Canopi"
 
 #, fuzzy
 #| msgid "finish setup to unlock your full HR system"
@@ -13447,8 +13445,8 @@ msgstr "未知日期"
 msgid "Yesterday"
 msgstr "昨天"
 
-msgid "Horilla Bot"
-msgstr "Horilla 機器人"
+msgid "Canopi Bot"
+msgstr "Canopi 機器人"
 
 msgid "record created"
 msgstr "紀錄已建立"
@@ -13588,8 +13586,8 @@ msgstr "找不到郵件伺服器設定"
 msgid "Tracked fields updated for %(model)s."
 msgstr "已更新 %(model)s 的追蹤欄位。"
 
-msgid "Horilla Auth"
-msgstr "Horilla 驗證"
+msgid "Canopi Auth"
+msgstr "Canopi 驗證"
 
 msgid "Users"
 msgstr "使用者"
@@ -14283,11 +14281,11 @@ msgstr "銀行資訊"
 msgid "Enable Google meet"
 msgstr "啟用 Google Meet"
 
-msgid "Enable this to integrate Google meet to Horilla."
-msgstr "啟用此選項以將 Google Meet 整合至 Horilla。"
+msgid "Enable this to integrate Google meet to Canopi."
+msgstr "啟用此選項以將 Google Meet 整合至 Canopi。"
 
-msgid "Schedule and join Google Meet video calls directly from Horilla."
-msgstr "直接從 Horilla 排定並加入 Google Meet 視訊會議。"
+msgid "Schedule and join Google Meet video calls directly from Canopi."
+msgstr "直接從 Canopi 排定並加入 Google Meet 視訊會議。"
 
 msgid "Google Cloud Credential not found."
 msgstr "未找到 Google Cloud 憑證。"
@@ -15885,17 +15883,14 @@ msgstr "我的公司"
 msgid "Main navigation"
 msgstr "主導覽"
 
-msgid "Horilla HR version"
-msgstr "Horilla HR 版本"
+msgid "Canopi version"
+msgstr "Canopi 版本"
 
 msgid "Version"
 msgstr "版本"
 
 msgid "Select all users"
 msgstr "選擇所有用戶"
-
-msgid "Horilla HRMS"
-msgstr "Horilla HRMS"
 
 msgid "Sign Up"
 msgstr "報名"
@@ -15921,14 +15916,14 @@ msgid "Database Authentication"
 msgstr "資料庫身份驗證"
 
 msgid ""
-"Authenticate with your password to initialize the Horilla HRMS database."
-msgstr "使用您的密碼進行身份驗證以初始化 Horilla HRMS 資料庫。"
+"Authenticate with your password to initialize the Canopi database."
+msgstr "使用您的密碼進行身份驗證以初始化 Canopi 資料庫。"
 
 msgid "Database authentication password"
 msgstr "資料庫驗證密碼"
 
-msgid "Please sign up to access the Horilla HRMS."
-msgstr "請註冊以存取 Horilla HRMS。"
+msgid "Please sign up to access Canopi."
+msgstr "請註冊以存取 Canopi。"
 
 msgid "e.g. Adam"
 msgstr "例如：Adam"
@@ -15936,8 +15931,8 @@ msgstr "例如：Adam"
 msgid "e.g. Luis"
 msgstr "例如：Luis"
 
-msgid "e.g. adam.luis@horilla.com"
-msgstr "例如：adam.luis@horilla.com"
+msgid "e.g. adam.luis@example.com"
+msgstr "例如：adam.luis@example.com"
 
 msgid "e.g. 9865324512"
 msgstr "例如：9865324512"
@@ -17697,12 +17692,12 @@ msgstr "找不到設定"
 msgid "Enable Linkedin"
 msgstr "啟用面"
 
-msgid "Enable this to integrate linkedin to Horilla."
-msgstr "啟用此選項以將 LinkedIn 整合至 Horilla。"
+msgid "Enable this to integrate linkedin to Canopi."
+msgstr "啟用此選項以將 LinkedIn 整合至 Canopi。"
 
 msgid ""
-"Post job openings directly to LinkedIn and manage applicants from Horilla."
-msgstr "直接將職缺發布至 LinkedIn，並在 Horilla 中管理應徵者。"
+"Post job openings directly to LinkedIn and manage applicants from Canopi."
+msgstr "直接將職缺發布至 LinkedIn，並在 Canopi 中管理應徵者。"
 
 msgid "Prefix added to every auto-generated employee badge ID (e.g. PEP0001)."
 msgstr "自動產生的員工工號前綴（例如 PEP0001）。"
@@ -20121,7 +20116,7 @@ msgid "Master Data Import"
 msgstr ""
 
 msgid ""
-"Bring your data into Horilla. Every file is matched and checked before "
+"Bring your data into Canopi. Every file is matched and checked before "
 "anything is saved."
 msgstr ""
 
@@ -22947,7 +22942,7 @@ msgstr ""
 
 msgid ""
 "Python formulas are turned off on this server. Use tax slabs, or ask whoever "
-"runs Horilla to set HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
+"runs Canopi to set HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
 msgstr ""
 
 msgid "Tax code is empty."
@@ -26234,7 +26229,7 @@ msgstr ""
 #, fuzzy
 #| msgid "Test mail from Horilla"
 msgid "Tax from formula"
-msgstr "來自 Horilla 的測試郵件"
+msgstr "來自 Canopi 的測試郵件"
 
 msgid "Rebate applies: taxable income"
 msgstr ""
@@ -30625,8 +30620,8 @@ msgid "Error occurred while deleting candidate rejection"
 msgstr "刪除拒絕的候選人時發生錯誤"
 
 #, python-format
-msgid "Horilla report ready: %(name)s"
-msgstr "Horilla 報表已就緒：%(name)s"
+msgid "Canopi report ready: %(name)s"
+msgstr "Canopi 報表已就緒：%(name)s"
 
 #, python-format
 msgid ""
@@ -30641,8 +30636,8 @@ msgstr ""
 "格式：%(fmt)s"
 
 #, python-format
-msgid "Horilla report export failed: %(name)s"
-msgstr "Horilla 報表匯出失敗：%(name)s"
+msgid "Canopi report export failed: %(name)s"
+msgstr "Canopi 報表匯出失敗：%(name)s"
 
 #, python-format
 msgid ""
@@ -30695,8 +30690,8 @@ msgstr "訂閱已更新。"
 msgid "Comparison"
 msgstr "比較"
 
-msgid "Attached is your scheduled Horilla report:"
-msgstr "隨附您排程的 Horilla 報表："
+msgid "Attached is your scheduled Canopi report:"
+msgstr "隨附您排程的 Canopi 報表："
 
 #, python-format
 msgid "Showing first %(n)s rows."
@@ -31129,7 +31124,7 @@ msgstr "依互斥來源分類的錄用轉換率（優先計算內部推薦，不
 msgid "Document Expiry Aging"
 msgstr "文件到期時效"
 
-msgid "Overdue and upcoming horilla_documents expiry buckets (90-day horizon)."
+msgid "Overdue and upcoming document expiry buckets (90-day horizon)."
 msgstr "已逾期及即將到期的文件區間（90天展望期）。"
 
 msgid "Headcount Bridge"
@@ -32879,19 +32874,19 @@ msgstr "應用程式密鑰"
 
 msgid ""
 "Meta app secret, used to verify the X-Hub-Signature-256 header on incoming "
-"webhook calls. Without it Horilla cannot tell a real delivery from a forged "
+"webhook calls. Without it Canopi cannot tell a real delivery from a forged "
 "one, so unsigned payloads are rejected. Find it under App Settings > Basic "
 "in the Meta developer console."
 msgstr ""
 "Meta 應用程式密鑰，用於驗證傳入 Webhook 呼叫的 X-Hub-Signature-256 標頭。若無"
-"此密鑰，Horilla 無法分辨傳送內容是否遭偽造，因此未簽署的資料將被拒絕。可於 "
+"此密鑰，Canopi 無法分辨傳送內容是否遭偽造，因此未簽署的資料將被拒絕。可於 "
 "Meta 開發者主控台的「應用程式設定 > 基本」中找到。"
 
 msgid "WhatsApp Integration"
 msgstr "WhatsApp 整合"
 
-msgid "Enable this to integrate WhatsApp to Horilla."
-msgstr "啟用此選項以將 WhatsApp 整合至 Horilla。"
+msgid "Enable this to integrate WhatsApp to Canopi."
+msgstr "啟用此選項以將 WhatsApp 整合至 Canopi。"
 
 msgid ""
 "Send HR notifications and updates directly through WhatsApp for better "

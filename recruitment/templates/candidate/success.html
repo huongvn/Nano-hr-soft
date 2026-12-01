@@ -43,11 +43,11 @@
                         white: '#FFFFFF',
                         primary: {
                             50:  '{{ theme_obj.primary_50  | default:"#f6f6f6" }}',
-                            100: '{{ theme_obj.primary_100 | default:"#FFF5F1" }}',
-                            200: '{{ theme_obj.primary_200 | default:"#FEF6F5" }}',
-                            600: '{{ theme_obj.primary_600 | default:"#E54F38" }}',
-                            700: '{{ theme_obj.primary_700 | default:"#ce4732" }}',
-                            800: '{{ theme_obj.primary_800 | default:"#AC3B2A" }}',
+                            100: '{{ theme_obj.primary_100 | default:"#F5F6FF" }}',
+                            200: '{{ theme_obj.primary_200 | default:"#F5F6FF" }}',
+                            600: '{{ theme_obj.primary_600 | default:"#4661DD" }}',
+                            700: '{{ theme_obj.primary_700 | default:"#3a51bb" }}',
+                            800: '{{ theme_obj.primary_800 | default:"#2E4199" }}',
                         },
                         dark: {
                             100: '{{ theme_obj.dark_100 | default:"#A8A8A8" }}',
@@ -72,12 +72,12 @@
                     {% if hq_company.icon %}
                         <img src="{{ hq_company.icon.url }}" alt="" class="w-full h-full object-cover">
                     {% else %}
-                        <span>{{ hq_company.company|default:"Horilla"|first|upper }}</span>
+                        <span>{{ hq_company.company|default:"Canopi"|first|upper }}</span>
                     {% endif %}
                 </div>
                 <div>
                     <h1 class="text-xl font-bold leading-tight">
-                        {{ hq_company.company|default:"Horilla" }} {% trans "Careers" %}
+                        {{ hq_company.company|default:"Canopi" }} {% trans "Careers" %}
                     </h1>
                     <p class="text-sm text-dark-100 leading-tight">
                         {% trans "Open positions across our teams" %}

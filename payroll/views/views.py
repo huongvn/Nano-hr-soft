@@ -1288,7 +1288,7 @@ def payslip_export(request):
             "bold": True,
             "align": "center",
             "valign": "vcenter",
-            "bg_color": "#eb7968",
+            "bg_color": "#5271ff",
             "font_size": 20,
         }
     )
@@ -1308,7 +1308,7 @@ def payslip_export(request):
     )
 
     header_format = workbook.add_format(
-        {"bg_color": "#eb7968", "bold": True, "text_wrap": True}
+        {"bg_color": "#5271ff", "bold": True, "text_wrap": True}
     )
 
     for col_num, value in enumerate(df_table1.columns.values):

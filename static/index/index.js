@@ -2036,7 +2036,7 @@ function hlvBulkDeleteProgress(count, title) {
                   (m.recordsCount || "record(s)") + "</div>"
                 : "") +
             '<div style="height:6px;border-radius:6px;background:#eceef2;overflow:hidden;margin-bottom:18px">' +
-            '<div style="width:40%;height:100%;border-radius:6px;background:#e54f38;animation:hlvSlide 1.1s ease-in-out infinite"></div></div>',
+            '<div style="width:40%;height:100%;border-radius:6px;background:#4661dd;animation:hlvSlide 1.1s ease-in-out infinite"></div></div>',
         allowOutsideClick: false,
         allowEscapeKey: false,
         showConfirmButton: false,
@@ -2329,7 +2329,7 @@ function hlvExportStart(token) {
             hlvExportText("Preparing your file, please wait...", "Preparing your file, please wait...") +
             "</div>" +
             '<div style="height:6px;border-radius:6px;background:#eceef2;overflow:hidden;margin-bottom:18px">' +
-            '<div style="width:40%;height:100%;border-radius:6px;background:#e54f38;animation:hlvSlide 1.1s ease-in-out infinite"></div></div>',
+            '<div style="width:40%;height:100%;border-radius:6px;background:#4661dd;animation:hlvSlide 1.1s ease-in-out infinite"></div></div>',
         allowOutsideClick: false,
         allowEscapeKey: false,
         showConfirmButton: false,
@@ -2771,7 +2771,7 @@ $(document).on("click", "[data-toggle='oh-modal-toggle']", function () {
         ".hlv-export-pane-title{font-size:13px;font-weight:600;color:#374151;white-space:nowrap}" +
         ".hlv-export-count{font-weight:500;color:#9ca3af}" +
         ".hlv-export-search{flex:1;min-width:0;max-width:200px;height:30px;border:1px solid #e5e7eb;border-radius:6px;padding:0 10px;font-size:13px;background:#fff;color:#374151;outline:none}" +
-        ".hlv-export-clear{border:0;background:none;color:#e54f39;font-size:12px;font-weight:600;cursor:pointer;padding:2px 6px}" +
+        ".hlv-export-clear{border:0;background:none;color:#4661dd;font-size:12px;font-weight:600;cursor:pointer;padding:2px 6px}" +
         ".hlv-export-pane-body{flex:1;overflow-y:auto;padding:4px 12px 8px}" +
         ".hlv-export-pane-body>.row{margin:0!important}" +
         form + " .hlv-export-pane--left " + picker + "{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 12px!important}" +
@@ -2782,9 +2782,9 @@ $(document).on("click", "[data-toggle='oh-modal-toggle']", function () {
         ".hlv-export-list-item{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:6px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;font-size:13px;color:#374151}" +
         ".hlv-export-list-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
         ".hlv-export-drag-handle{cursor:grab;color:#9ca3af;display:inline-flex;flex-shrink:0}" +
-        ".hlv-export-order-badge{flex-shrink:0;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#fdeceb;color:#e54f39;font-size:11px;line-height:20px;text-align:center;font-weight:600}" +
+        ".hlv-export-order-badge{flex-shrink:0;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#fdeceb;color:#4661dd;font-size:11px;line-height:20px;text-align:center;font-weight:600}" +
         ".hlv-export-remove{border:0;background:none;color:#9ca3af;cursor:pointer;display:inline-flex;font-size:16px;padding:0}" +
-        ".hlv-export-remove:hover{color:#e54f39}" +
+        ".hlv-export-remove:hover{color:#4661dd}" +
         ".hlv-export-empty{padding:24px 8px;text-align:center;font-size:13px;color:#9ca3af}" +
         ".hlv-export-drag-placeholder{height:34px;margin-bottom:6px;border:1px dashed #d1d5db;border-radius:6px;visibility:visible!important}" +
         ".hlv-export-list-item.ui-sortable-helper{box-shadow:0 2px 8px rgba(0,0,0,.12)}" +

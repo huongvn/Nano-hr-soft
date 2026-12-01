@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('horilla_theme', '0001_initial'),
+        ("horilla_theme", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='companytheme',
-            name='is_active',
-            field=models.BooleanField(default=True, verbose_name='Active'),
+            model_name="companytheme",
+            name="is_active",
+            field=models.BooleanField(default=True, verbose_name="Active"),
         ),
         migrations.AlterField(
-            model_name='horillacolortheme',
-            name='is_active',
-            field=models.BooleanField(default=True, verbose_name='Active'),
+            model_name="horillacolortheme",
+            name="is_active",
+            field=models.BooleanField(default=True, verbose_name="Active"),
         ),
     ]

@@ -129,7 +129,7 @@
 
     <style>
         @keyframes settingsAnchorFlash {
-            0%   { background-color: var(--color-primary-100, #fde8e4); box-shadow: 0 0 0 3px var(--color-primary-200, #fde8e4); }
+            0%   { background-color: var(--color-primary-100, #eaeeff); box-shadow: 0 0 0 3px var(--color-primary-200, #eaeeff); }
             100% { background-color: transparent; box-shadow: 0 0 0 3px transparent; }
         }
         .settings-anchor-highlight {
@@ -370,7 +370,7 @@
                 if (!q) return $("<span>").text(text).html();
                 const esc = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
                 return text.replace(new RegExp("(" + esc + ")", "gi"),
-                    "<mark style='background:var(--color-primary-200,#fde8e4);color:var(--color-primary-700,#b91c1c);font-weight:600;border-radius:2px;padding:0 2px;font-style:normal;'>$1</mark>");
+                    "<mark style='background:var(--color-primary-200,#eaeeff);color:var(--color-primary-700,#b91c1c);font-weight:600;border-radius:2px;padding:0 2px;font-style:normal;'>$1</mark>");
             }
 
             // ── Build dropdown results ────────────────────────────────────────

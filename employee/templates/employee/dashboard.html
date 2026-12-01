@@ -5,7 +5,7 @@
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@7.8.0/dist/apexcharts.min.js"></script>
     <style>
         :root {
-            --em-indigo: var(--primary-600, #E54F38);
+            --em-indigo: var(--primary-600, #4661DD);
             --em-green: #22c55e;
             --em-amber: #f59e0b;
             --em-red: #ef4444;
@@ -23,7 +23,7 @@
             font-family: inherit;
         }
         .dark .em-dashboard {
-            background: #000000;
+            background: #01071d;
         }
 
         .em-header {
@@ -89,7 +89,7 @@
         }
         .dark .em-kpi-card {
             border-color: rgba(255, 255, 255, 0.07);
-            background: #242424;
+            background: #151d3b;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         }
         .em-kpi-card__icon {
@@ -227,7 +227,7 @@
         }
         .dark .em-chart-card {
             border-color: rgba(255, 255, 255, 0.07);
-            background: #242424;
+            background: #151d3b;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         }
         .em-chart-card::before {
@@ -240,7 +240,7 @@
             content: '';
         }
         .em-chart-card[data-accent='indigo']::before {
-            background: linear-gradient(90deg, #E54F38, #a855f7);
+            background: linear-gradient(90deg, #4661DD, #a855f7);
         }
         .em-chart-card[data-accent='green']::before {
             background: linear-gradient(90deg, #22c55e, #06b6d4);
@@ -249,7 +249,7 @@
             background: linear-gradient(90deg, #f59e0b, #ef4444);
         }
         .em-chart-card[data-accent='blue']::before {
-            background: linear-gradient(90deg, #3b82f6, #E54F38);
+            background: linear-gradient(90deg, #3b82f6, #4661DD);
         }
         .em-chart-card--wide {
             grid-column: span 2;
@@ -303,7 +303,7 @@
         }
         .em-seg__btn:hover { opacity: 1; }
         .em-seg__btn.is-active {
-            background: var(--primary-600, #e54f38);
+            background: var(--primary-600, #4661dd);
             color: #fff;
             opacity: 1;
         }
@@ -346,7 +346,7 @@
         }
         .dark .em-panel {
             border-color: rgba(255, 255, 255, 0.07);
-            background: #242424;
+            background: #151d3b;
         }
         .em-panel__header {
             display: flex;
@@ -371,7 +371,7 @@
             height: 24px;
             padding: 0 6px;
             border-radius: 999px;
-            background: var(--primary-600, #e54f38);
+            background: var(--primary-600, #4661dd);
             color: #fff;
             font-size: 12px;
             font-weight: 600;
@@ -518,7 +518,7 @@
         /* Panel links */
         .em-panel__link {
             flex-shrink: 0;
-            color: var(--primary-600, #E54F38);
+            color: var(--primary-600, #4661DD);
             font-weight: 700;
             font-size: 11px;
             text-decoration: none;
@@ -530,15 +530,15 @@
             flex-shrink: 0;
             padding: 6px 10px;
             border-radius: 8px;
-            background: color-mix(in srgb, var(--primary-600, #E54F38) 12%, transparent);
-            color: var(--primary-600, #E54F38);
+            background: color-mix(in srgb, var(--primary-600, #4661DD) 12%, transparent);
+            color: var(--primary-600, #4661DD);
             font-weight: 700;
             font-size: 11px;
             white-space: nowrap;
         }
         .dark .em-emp-item__date {
-            background: color-mix(in srgb, var(--primary-600, #E54F38) 25%, transparent);
-            color: var(--primary-300, #fcedeb);
+            background: color-mix(in srgb, var(--primary-600, #4661DD) 25%, transparent);
+            color: var(--primary-300, #eaeeff);
         }
 
         .em-header {
@@ -574,7 +574,7 @@
             transition: right 0.25s ease;
         }
         .dark .em-customize-panel {
-            background: #242424;
+            background: #151d3b;
         }
         .em-customize-panel--open {
             right: 0;
@@ -1039,8 +1039,8 @@
             const isDark    = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
             const textColor = isDark ? '#e2e8f0' : '#334155';
             const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
-            const cardBg    = isDark ? '#242424' : '#ffffff';
-            const COLORS = ['#E54F38','#22c55e','#f59e0b','#3b82f6','#a855f7','#06b6d4','#ec4899','#ef4444','#84cc16','#0ea5e9'];
+            const cardBg    = isDark ? '#151d3b' : '#ffffff';
+            const COLORS = CANOPI_CHART.series;
             const employeeListUrl = "{% url 'employee-view' %}";
 
             const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1316,7 +1316,7 @@
                             const range = `joined_from=${m.from}&joined_till=${m.to}`;
                             window.location.href = `${employeeListUrl}?is_active=all&${range}&filter_applied=on`;
                         }}}),
-                        colors: ['#22c55e', '#ef4444'],
+                        colors: [CANOPI_CHART.status.success, CANOPI_CHART.status.danger],
                         fill: { type: 'gradient', gradient: { type: 'vertical', shadeIntensity: 0.3, opacityFrom: 1, opacityTo: 0.8 } },
                         plotOptions: { bar: { borderRadius: 6, borderRadiusApplication: 'end', columnWidth: '52%', grouped: true } },
                         xaxis: { ...XAXIS_STYLE, categories: months.map(m => m.month) },
@@ -1429,7 +1429,7 @@
                                 if (item) window.location.href = employeeUrlFor('employee_work_info__reporting_manager_id', item.id);
                             }}
                         }),
-                        colors: ['#3b82f6'],
+                        colors: [CANOPI_CHART.status.info],
                         plotOptions: { bar: { horizontal: true, borderRadius: 6, barHeight: '60%', distributed: false } },
                         dataLabels: { enabled: true, style: { fontSize: '11px' } },
                         xaxis: { ...XAXIS_STYLE, categories: items.map(i => i.label) },

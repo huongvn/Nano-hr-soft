@@ -146,13 +146,13 @@ the pay was worked out from. Everything below is the caveats.
   .ps__net-sum { font-size: 11.5px; color: #9ca3af; font-variant-numeric: tabular-nums; }
   .ps__net-amount {
     font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;
-    line-height: 1.1; color: var(--primary-600, #e54f38);
+    line-height: 1.1; color: var(--primary-600, #4661dd);
   }
-  .ps__net--short .ps__net-amount { color: #8b3a2b; }
+  .ps__net--short .ps__net-amount { color: #2e4199; }
   /* Every gap on the payslip is 10px: the block above supplies it, so nothing here adds its own. */
   .ps__short {
     margin-bottom: 10px; border-radius: 9px; padding: 10px 12px;
-    background: #fdeeeb; color: #a3301d; font-size: 12.5px;
+    background: #eaeeff; color: #2e4199; font-size: 12.5px;
   }
 
   /* ---- supporting ---- */
@@ -197,8 +197,8 @@ the pay was worked out from. Everything below is the caveats.
     transition: color .15s ease;
   }
   .ps__i ion-icon { display: block; pointer-events: none; }
-  .ps__info:hover .ps__i, .ps__i:focus-visible { color: #e54f38; }
-  .ps__i:focus-visible { outline: 2px solid #f5b5ab; outline-offset: 2px; border-radius: 50%; }
+  .ps__info:hover .ps__i, .ps__i:focus-visible { color: #4661dd; }
+  .ps__i:focus-visible { outline: 2px solid #b1bfff; outline-offset: 2px; border-radius: 50%; }
   /* position: fixed with no offsets sits where the popover would have been in
      the flow -- just under its icon -- but, unlike absolute, is not clipped by
      the payslip body's scroll container. That clipping cut the popovers off at
@@ -206,7 +206,7 @@ the pay was worked out from. Everything below is the caveats.
   .ps__pop {
     position: fixed; z-index: 1000; top: auto; left: auto;
     margin-top: 6px; max-width: calc(100vw - 24px);
-    width: 280px; border: 1px solid #e6e7eb; border-top: 3px solid #e54f38; border-radius: 10px;
+    width: 280px; border: 1px solid #e6e7eb; border-top: 3px solid #4661dd; border-radius: 10px;
     background: #fff; box-shadow: 0 10px 28px rgba(17, 24, 39, .16);
     padding: 12px 14px; font-size: 12px; font-weight: 400; line-height: 1.5;
     color: #1f2430; text-align: left; white-space: normal;
@@ -216,7 +216,7 @@ the pay was worked out from. Everything below is the caveats.
   .ps__pop--end { transform: translateX(calc(-100% + 18px)); }
   .ps__pop-title {
     font-size: 10px; font-weight: 700; letter-spacing: .06em;
-    text-transform: uppercase; color: #e54f38; margin-bottom: 6px;
+    text-transform: uppercase; color: #4661dd; margin-bottom: 6px;
   }
   .ps__pop-row {
     display: flex; align-items: baseline; justify-content: space-between;

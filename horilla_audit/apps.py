@@ -5,6 +5,7 @@ from django.db.models.signals import post_migrate
 class HorillaAuditConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "horilla_audit"
+    verbose_name = "Audit"
 
     def ready(self):
         from django.db.models.signals import post_delete, post_save

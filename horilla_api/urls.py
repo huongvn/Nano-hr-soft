@@ -7,16 +7,21 @@ from rest_framework import permissions
 
 from horilla_api.schema import OrderedTagSchemaGenerator
 
+# What the Swagger/ReDoc pages present. No external terms or support links: the
+# product's documentation links were removed with the Canopi rebrand (spec 001-ui-style).
+API_INFO = openapi.Info(
+    title="Canopi API",
+    default_version="v1",
+    description=(
+        "API documentation for Canopi. Click the 'Authorize' button at the top to "
+        "authenticate."
+    ),
+    license=openapi.License(name="BSD License"),
+)
+
 # Create schema view for Swagger and ReDoc
 schema_view = get_schema_view(
-    openapi.Info(
-        title="Horilla API",
-        default_version="v1",
-        description="API documentation for Horilla HRMS. Click the 'Authorize' button at the top to authenticate.",
-        terms_of_service="https://www.horilla.com/terms/",
-        contact=openapi.Contact(email="support@horilla.com"),
-        license=openapi.License(name="BSD License"),
-    ),
+    API_INFO,
     public=settings.DEBUG,
     permission_classes=(
         (permissions.AllowAny,) if settings.DEBUG else (permissions.IsAdminUser,)

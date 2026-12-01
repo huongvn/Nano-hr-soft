@@ -50,15 +50,15 @@
                     white: '#FFFFFF',
                     primary: {
                         50:  '{{ theme_obj.primary_50  | default:"#f6f6f6" }}',
-                        100: '{{ theme_obj.primary_100 | default:"#FFF5F1" }}',
-                        200: '{{ theme_obj.primary_200 | default:"#FEF6F5" }}',
-                        300: '{{ theme_obj.primary_300 | default:"#FCEDEB" }}',
-                        400: '{{ theme_obj.primary_400 | default:"#FBE5E1" }}',
-                        500: '{{ theme_obj.primary_500 | default:"#F7C8C1" }}',
-                        600: '{{ theme_obj.primary_600 | default:"#E54F38" }}',
-                        700: '{{ theme_obj.primary_700 | default:"#ce4732" }}',
-                        800: '{{ theme_obj.primary_800 | default:"#AC3B2A" }}',
-                        900: '{{ theme_obj.primary_900 | default:"#672419" }}',
+                        100: '{{ theme_obj.primary_100 | default:"#F5F6FF" }}',
+                        200: '{{ theme_obj.primary_200 | default:"#F5F6FF" }}',
+                        300: '{{ theme_obj.primary_300 | default:"#EAEEFF" }}',
+                        400: '{{ theme_obj.primary_400 | default:"#D4DCFF" }}',
+                        500: '{{ theme_obj.primary_500 | default:"#B1BFFF" }}',
+                        600: '{{ theme_obj.primary_600 | default:"#4661DD" }}',
+                        700: '{{ theme_obj.primary_700 | default:"#3a51bb" }}',
+                        800: '{{ theme_obj.primary_800 | default:"#2E4199" }}',
+                        900: '{{ theme_obj.primary_900 | default:"#202f73" }}',
                     },
                     info: {
                         50:  '#eaf6fc', 100: '#c9e8f7', 200: '#95d0ec', 300: '#5eb8e2',
@@ -69,9 +69,9 @@
                         50:  '{{ theme_obj.dark_50  | default:"#E6E6E6" }}',
                         100: '{{ theme_obj.dark_100 | default:"#A8A8A8" }}',
                         200: '{{ theme_obj.dark_200 | default:"#515151" }}',
-                        300: '{{ theme_obj.dark_300 | default:"#501C14" }}',
+                        300: '{{ theme_obj.dark_300 | default:"#383E51" }}',
                         400: '{{ theme_obj.dark_400 | default:"#64748B" }}',
-                        500: '{{ theme_obj.dark_500 | default:"#190906" }}',
+                        500: '{{ theme_obj.dark_500 | default:"#1a2036" }}',
                         600: '{{ theme_obj.dark_600 | default:"#000000" }}',
                     },
                     secondary: {
@@ -79,9 +79,9 @@
                         100: '{{ theme_obj.secondary_100 | default:"#f1f5f9" }}',
                         200: '{{ theme_obj.secondary_200 | default:"#e2e8f0" }}',
                         300: '{{ theme_obj.secondary_300 | default:"#cbd5e1" }}',
-                        400: '{{ theme_obj.secondary_400 | default:"#FBE5E1" }}',
-                        500: '{{ theme_obj.secondary_500 | default:"#F7C8C1" }}',
-                        600: '{{ theme_obj.secondary_600 | default:"#E54F38" }}',
+                        400: '{{ theme_obj.secondary_400 | default:"#D4DCFF" }}',
+                        500: '{{ theme_obj.secondary_500 | default:"#B1BFFF" }}',
+                        600: '{{ theme_obj.secondary_600 | default:"#4661DD" }}',
                         700: '{{ theme_obj.secondary_700 | default:"#334155" }}',
                         800: '{{ theme_obj.secondary_800 | default:"#1e293b" }}',
                         900: '{{ theme_obj.secondary_900 | default:"#0f172a" }}',
@@ -105,12 +105,12 @@
                 {% if hq_company.icon %}
                     <img src="{{ hq_company.icon.url }}" alt="" class="w-full h-full object-cover">
                 {% else %}
-                    <span>{{ hq_company.company|default:"Horilla"|first|upper }}</span>
+                    <span>{{ hq_company.company|default:"Canopi"|first|upper }}</span>
                 {% endif %}
             </div>
             <div>
                 <h1 class="text-xl font-bold leading-tight">
-                    {{ hq_company.company|default:"Horilla" }} {% trans "Careers" %}
+                    {{ hq_company.company|default:"Canopi" }} {% trans "Careers" %}
                 </h1>
                 <p class="text-sm text-dark-100 leading-tight">
                     {% trans "Open positions across our teams" %}

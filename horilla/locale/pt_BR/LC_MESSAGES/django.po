@@ -66,7 +66,8 @@ msgstr "grupos"
 msgid "Default Accessibility"
 msgstr "Acessibilidade Padrão"
 
-msgid "Limit default view access to horilla feature"
+#, fuzzy
+msgid "Limit default view access to this feature"
 msgstr "Limitar o acesso de visualização padrão ao recurso horilla"
 
 msgid "Actions"
@@ -5298,9 +5299,9 @@ msgstr "Defina os tipos de contratação — Integral, Meio Período, Contrato."
 msgid "Mail Server"
 msgstr "Servidor de email"
 
-msgid "Configure an outgoing mail server so Horilla can send emails."
+msgid "Configure an outgoing mail server so Canopi can send emails."
 msgstr ""
-"Configure um servidor de e-mail de saída para o Horilla enviar mensagens."
+"Configure um servidor de e-mail de saída para o Canopi enviar mensagens."
 
 msgid "All companies"
 msgstr "Todas as empresas"
@@ -5785,7 +5786,7 @@ msgid "Enable this to trigger automatic check out."
 msgstr "Habilite isto para acionar a verificação automática."
 
 msgid ""
-"Time at which the horilla will automatically check out the employee "
+"Time at which Canopi will automatically check out the employee "
 "attendance if they forget."
 msgstr ""
 "Tempo em que a horilla verificará automaticamente a presença do empregado, "
@@ -6614,7 +6615,7 @@ msgstr "Data de Criação"
 msgid "Import Data"
 msgstr "Exportar dados"
 
-msgid "Bring employees into Horilla from a CSV or Excel file"
+msgid "Bring employees into Canopi from a CSV or Excel file"
 msgstr ""
 
 #, fuzzy
@@ -6908,8 +6909,8 @@ msgstr "Salvar senha"
 msgid "Forgot password"
 msgstr "Esqueceu a senha"
 
-msgid "Horilla"
-msgstr "Horilla"
+msgid "Canopi"
+msgstr "Canopi"
 
 msgid "Assign"
 msgstr "Atribuir"
@@ -7129,7 +7130,7 @@ msgstr "Cancelar inscrição aqui"
 #, fuzzy, python-format
 #| msgid "Test mail from Horilla"
 msgid "Test mail from %(company)s"
-msgstr "Email de teste da Horilla"
+msgstr "Email de teste da Canopi"
 
 msgid ""
 "This is a test email to confirm your mail server configuration is working."
@@ -7583,9 +7584,6 @@ msgstr "Controles de dados e acesso"
 msgid "About"
 msgstr "SOBRE"
 
-msgid "Horilla HR"
-msgstr "Horilla HR"
-
 msgid "Quote this version when reporting a problem."
 msgstr "Cite esta versão ao relatar um problema."
 
@@ -7595,8 +7593,8 @@ msgstr "Notas de versão"
 msgid "HR setup checklist"
 msgstr "Checklist de configuração de RH"
 
-msgid "Get started with Horilla HR"
-msgstr "Comece com o Horilla HR"
+msgid "Get started with Canopi"
+msgstr "Comece com o Canopi"
 
 #, fuzzy
 #| msgid "finish setup to unlock your full HR system"
@@ -13621,8 +13619,8 @@ msgstr "Data desconhecida"
 msgid "Yesterday"
 msgstr "ontem"
 
-msgid "Horilla Bot"
-msgstr "Horila Bot"
+msgid "Canopi Bot"
+msgstr "Canopi Bot"
 
 msgid "record created"
 msgstr "registro criado"
@@ -13768,8 +13766,8 @@ msgstr "Configuração do servidor de e-mail não encontrada"
 msgid "Tracked fields updated for %(model)s."
 msgstr "Campos rastreados atualizados para %(model)s."
 
-msgid "Horilla Auth"
-msgstr "Autenticação Horilla"
+msgid "Canopi Auth"
+msgstr "Autenticação Canopi"
 
 msgid "Users"
 msgstr "Usuários"
@@ -14497,12 +14495,12 @@ msgstr "Integração com Google Meet"
 msgid "Enable Google meet"
 msgstr "Ative o Google Meet"
 
-msgid "Enable this to integrate Google meet to Horilla."
-msgstr "Ative isso para integrar o Google Meet ao Horilla."
+msgid "Enable this to integrate Google meet to Canopi."
+msgstr "Ative isso para integrar o Google Meet ao Canopi."
 
-msgid "Schedule and join Google Meet video calls directly from Horilla."
+msgid "Schedule and join Google Meet video calls directly from Canopi."
 msgstr ""
-"Agende e participe de videochamadas do Google Meet diretamente do Horilla."
+"Agende e participe de videochamadas do Google Meet diretamente do Canopi."
 
 msgid "Google Cloud Credential not found."
 msgstr "Credencial do Google Cloud não encontrada."
@@ -16139,17 +16137,14 @@ msgstr "Minha Empresa"
 msgid "Main navigation"
 msgstr "Navegação principal"
 
-msgid "Horilla HR version"
-msgstr "Versão do Horilla HR"
+msgid "Canopi version"
+msgstr "Versão do Canopi"
 
 msgid "Version"
 msgstr "Versão"
 
 msgid "Select all users"
 msgstr "Selecionar todos os usuários"
-
-msgid "Horilla HRMS"
-msgstr "Horilla HRMS"
 
 msgid "Sign Up"
 msgstr "Criar conta"
@@ -16175,15 +16170,15 @@ msgid "Database Authentication"
 msgstr "Autenticação do Banco"
 
 msgid ""
-"Authenticate with your password to initialize the Horilla HRMS database."
+"Authenticate with your password to initialize the Canopi database."
 msgstr ""
-"Autenticar com sua senha para inicializar o banco de dados do Horilla HRMS."
+"Autenticar com sua senha para inicializar o banco de dados do Canopi."
 
 msgid "Database authentication password"
 msgstr "Senha de autenticação do banco de dados"
 
-msgid "Please sign up to access the Horilla HRMS."
-msgstr "Inscreva-se para acessar o Horilla HRMS."
+msgid "Please sign up to access Canopi."
+msgstr "Inscreva-se para acessar o Canopi."
 
 msgid "e.g. Adam"
 msgstr "por exemplo, Adam"
@@ -16191,8 +16186,8 @@ msgstr "por exemplo, Adam"
 msgid "e.g. Luis"
 msgstr "ex.: Luís"
 
-msgid "e.g. adam.luis@horilla.com"
-msgstr "ex.: adam.luis@horilla.com"
+msgid "e.g. adam.luis@example.com"
+msgstr "ex.: adam.luis@example.com"
 
 msgid "e.g. 9865324512"
 msgstr "ex.: 9865324512"
@@ -17987,14 +17982,14 @@ msgstr "Nenhuma configuração encontrada"
 msgid "Enable Linkedin"
 msgstr "Habilitar LinkedIn"
 
-msgid "Enable this to integrate linkedin to Horilla."
-msgstr "Ative isso para integrar o LinkedIn ao Horilla."
+msgid "Enable this to integrate linkedin to Canopi."
+msgstr "Ative isso para integrar o LinkedIn ao Canopi."
 
 msgid ""
-"Post job openings directly to LinkedIn and manage applicants from Horilla."
+"Post job openings directly to LinkedIn and manage applicants from Canopi."
 msgstr ""
 "Publique vagas diretamente no LinkedIn e gerencie candidatos a partir do "
-"Horilla."
+"Canopi."
 
 msgid "Prefix added to every auto-generated employee badge ID (e.g. PEP0001)."
 msgstr ""
@@ -20477,7 +20472,7 @@ msgid "Master Data Import"
 msgstr ""
 
 msgid ""
-"Bring your data into Horilla. Every file is matched and checked before "
+"Bring your data into Canopi. Every file is matched and checked before "
 "anything is saved."
 msgstr ""
 
@@ -23305,7 +23300,7 @@ msgstr ""
 
 msgid ""
 "Python formulas are turned off on this server. Use tax slabs, or ask whoever "
-"runs Horilla to set HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
+"runs Canopi to set HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
 msgstr ""
 
 msgid "Tax code is empty."
@@ -26627,7 +26622,7 @@ msgstr ""
 #, fuzzy
 #| msgid "Test mail from Horilla"
 msgid "Tax from formula"
-msgstr "Email de teste da Horilla"
+msgstr "Email de teste da Canopi"
 
 msgid "Rebate applies: taxable income"
 msgstr ""
@@ -31069,8 +31064,8 @@ msgid "Error occurred while deleting candidate rejection"
 msgstr "Ocorreu um erro ao excluir a rejeição do candidato"
 
 #, python-format
-msgid "Horilla report ready: %(name)s"
-msgstr "Relatório do Horilla pronto: %(name)s"
+msgid "Canopi report ready: %(name)s"
+msgstr "Relatório do Canopi pronto: %(name)s"
 
 #, python-format
 msgid ""
@@ -31085,8 +31080,8 @@ msgstr ""
 "Formato: %(fmt)s"
 
 #, python-format
-msgid "Horilla report export failed: %(name)s"
-msgstr "Falha ao exportar o relatório do Horilla: %(name)s"
+msgid "Canopi report export failed: %(name)s"
+msgstr "Falha ao exportar o relatório do Canopi: %(name)s"
 
 #, python-format
 msgid ""
@@ -31139,8 +31134,8 @@ msgstr "Assinatura atualizada."
 msgid "Comparison"
 msgstr "Comparação"
 
-msgid "Attached is your scheduled Horilla report:"
-msgstr "Em anexo está o seu relatório agendado do Horilla:"
+msgid "Attached is your scheduled Canopi report:"
+msgstr "Em anexo está o seu relatório agendado do Canopi:"
 
 #, python-format
 msgid "Showing first %(n)s rows."
@@ -31598,7 +31593,7 @@ msgstr ""
 msgid "Document Expiry Aging"
 msgstr "Envelhecimento da expiração de documentos"
 
-msgid "Overdue and upcoming horilla_documents expiry buckets (90-day horizon)."
+msgid "Overdue and upcoming document expiry buckets (90-day horizon)."
 msgstr ""
 "Grupos de expiração vencidos e próximos de horilla_documents (horizonte de "
 "90 dias)."
@@ -33379,12 +33374,12 @@ msgstr "Segredo do aplicativo"
 
 msgid ""
 "Meta app secret, used to verify the X-Hub-Signature-256 header on incoming "
-"webhook calls. Without it Horilla cannot tell a real delivery from a forged "
+"webhook calls. Without it Canopi cannot tell a real delivery from a forged "
 "one, so unsigned payloads are rejected. Find it under App Settings > Basic "
 "in the Meta developer console."
 msgstr ""
 "Segredo do aplicativo Meta, usado para verificar o cabeçalho X-Hub-"
-"Signature-256 nas chamadas de webhook recebidas. Sem ele, o Horilla não "
+"Signature-256 nas chamadas de webhook recebidas. Sem ele, o Canopi não "
 "consegue distinguir uma entrega real de uma falsificada, portanto payloads "
 "não assinados são rejeitados. Encontre-o em App Settings > Basic no console "
 "de desenvolvedores da Meta."
@@ -33392,8 +33387,8 @@ msgstr ""
 msgid "WhatsApp Integration"
 msgstr "Integração com WhatsApp"
 
-msgid "Enable this to integrate WhatsApp to Horilla."
-msgstr "Ative isso para integrar o WhatsApp ao Horilla."
+msgid "Enable this to integrate WhatsApp to Canopi."
+msgstr "Ative isso para integrar o WhatsApp ao Canopi."
 
 msgid ""
 "Send HR notifications and updates directly through WhatsApp for better "

@@ -24,6 +24,7 @@ from horilla.decorators import hx_request_required, login_required
 from horilla.http.response import HorillaRedirect
 from horilla.methods import get_horilla_model_class
 from horilla.week import first_day_of_week as _first_day_of_week
+from horilla_theme.brand import BRAND_NAME
 
 
 def company_icon_url(company):
@@ -231,12 +232,12 @@ def white_labelling_company(request):
             company = hq
 
         return {
-            "white_label_company_name": company.company if company else "Horilla",
+            "white_label_company_name": company.company if company else BRAND_NAME,
             "white_label_company": company,
         }
     else:
         return {
-            "white_label_company_name": "Horilla",
+            "white_label_company_name": BRAND_NAME,
             "white_label_company": None,
         }
 

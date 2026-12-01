@@ -11,6 +11,25 @@ class HorillaUser(AbstractUser):
         verbose_name = _("User")
         verbose_name_plural = _("Users")
 
+    def _is_system_bot(self):
+        from horilla_theme.brand import BOT_USERNAME
+
+        return self.username == BOT_USERNAME
+
+    def __str__(self):
+        # The bot's stored username keeps its old name (scheduler code looks it up);
+        # what people see is the Canopi label.
+        if self._is_system_bot():
+            from horilla_theme.brand import BOT_LABEL
+
+            return BOT_LABEL
+        return super().__str__()
+
+    def get_full_name(self):
+        if self._is_system_bot():
+            return str(self)
+        return super().get_full_name()
+
 
 class LegacyUser(models.Model):
     id = models.BigAutoField(primary_key=True)
