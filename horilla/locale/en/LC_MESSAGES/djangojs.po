@@ -166,7 +166,7 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
-msgid "Horilla dashboard section"
+msgid "Canopi dashboard section"
 msgstr ""
 
 msgid "Mark Attendance"
@@ -208,7 +208,7 @@ msgstr ""
 msgid "Dashboard Tiles"
 msgstr ""
 
-msgid "Horilla Dashboard Tiles"
+msgid "Canopi Dashboard Tiles"
 msgstr ""
 
 msgid "Dashboard Actions"
@@ -238,7 +238,7 @@ msgstr ""
 msgid "App"
 msgstr ""
 
-msgid "Horilla Hr Apps. eg Dashboard"
+msgid "Canopi apps, e.g. Dashboard"
 msgstr ""
 
 msgid "Pipeline"

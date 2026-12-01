@@ -167,8 +167,8 @@ msgstr "Послідовність етапів оновлено"
 msgid "Dashboard"
 msgstr "Панель"
 
-msgid "Horilla dashboard section"
-msgstr "Розділ панелі Horilla"
+msgid "Canopi dashboard section"
+msgstr "Розділ панелі Canopi"
 
 msgid "Mark Attendance"
 msgstr "Відмітити присутність"
@@ -209,8 +209,8 @@ msgstr "Параметри профілю та зміни пароля"
 msgid "Dashboard Tiles"
 msgstr "Плитки панелі"
 
-msgid "Horilla Dashboard Tiles"
-msgstr "Плитки панелі Horilla"
+msgid "Canopi Dashboard Tiles"
+msgstr "Плитки панелі Canopi"
 
 msgid "Dashboard Actions"
 msgstr "Дії панелі"
@@ -239,8 +239,8 @@ msgstr "Ваш поточний доступ до компанії"
 msgid "App"
 msgstr "Додаток"
 
-msgid "Horilla Hr Apps. eg Dashboard"
-msgstr "Додатки Horilla HR, напр. Панель"
+msgid "Canopi apps, e.g. Dashboard"
+msgstr "Додатки Canopi, напр. Панель"
 
 msgid "Pipeline"
 msgstr "Воронка"

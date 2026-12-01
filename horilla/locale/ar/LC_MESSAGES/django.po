@@ -4873,9 +4873,9 @@ msgstr "حدد أنواع التعاقد — دوام كامل، دوام جزئ
 msgid "Mail Server"
 msgstr "خادم البريد"
 
-msgid "Configure an outgoing mail server so Horilla can send emails."
+msgid "Configure an outgoing mail server so Canopi can send emails."
 msgstr ""
-"قم بتكوين خادم بريد صادر حتى يتمكن Horilla من إرسال رسائل البريد الإلكتروني."
+"قم بتكوين خادم بريد صادر حتى يتمكن Canopi من إرسال رسائل البريد الإلكتروني."
 
 msgid "All companies"
 msgstr "جميع الشركات"
@@ -6116,8 +6116,8 @@ msgstr "البيانات الرئيسية"
 msgid "Import Data"
 msgstr "استيراد البيانات"
 
-msgid "Bring employees into Horilla from a CSV or Excel file"
-msgstr "استيراد الموظفين إلى Horilla من ملف CSV أو Excel"
+msgid "Bring employees into Canopi from a CSV or Excel file"
+msgstr "استيراد الموظفين إلى Canopi من ملف CSV أو Excel"
 
 msgid "Update Existing Employees"
 msgstr "تحديث الموظفين الحاليين"
@@ -6390,8 +6390,8 @@ msgstr "حفظ كلمة المرور"
 msgid "Forgot password"
 msgstr "نسيت كلمة المرور"
 
-msgid "Horilla"
-msgstr "Horilla"
+msgid "Canopi"
+msgstr "Canopi"
 
 msgid "Assign"
 msgstr "تعيين"
@@ -7016,9 +7016,6 @@ msgstr "ضوابط البيانات والوصول"
 msgid "About"
 msgstr "حول"
 
-msgid "Horilla HR"
-msgstr "Horilla HR"
-
 msgid "Quote this version when reporting a problem."
 msgstr "اذكر هذا الإصدار عند الإبلاغ عن مشكلة."
 
@@ -7028,8 +7025,8 @@ msgstr "ملاحظات الإصدار"
 msgid "HR setup checklist"
 msgstr "قائمة إعداد الموارد البشرية"
 
-msgid "Get started with Horilla HR"
-msgstr "ابدأ مع Horilla HR"
+msgid "Get started with Canopi"
+msgstr "ابدأ مع Canopi"
 
 msgid "Finish setup to unlock your full HR system"
 msgstr "أكمل الإعداد لفتح نظام الموارد البشرية بالكامل"
@@ -12725,8 +12722,8 @@ msgstr "تاريخ غير معروف"
 msgid "Yesterday"
 msgstr "أمس"
 
-msgid "Horilla Bot"
-msgstr "بوت الهوريلا"
+msgid "Canopi Bot"
+msgstr "بوت Canopi"
 
 msgid "record created"
 msgstr "تم إنشاء السجل"
@@ -12866,8 +12863,8 @@ msgstr "إعدادات التدقيق غير موجودة."
 msgid "Tracked fields updated for %(model)s."
 msgstr "تم تحديث الحقول المتتبَّعة لـ %(model)s."
 
-msgid "Horilla Auth"
-msgstr "هوريلا للمصادقة"
+msgid "Canopi Auth"
+msgstr "Canopi للمصادقة"
 
 msgid "Users"
 msgstr "المستخدمون"
@@ -13557,11 +13554,11 @@ msgstr "تكامل Google Meet"
 msgid "Enable Google meet"
 msgstr "تفعيل Google meet"
 
-msgid "Enable this to integrate Google meet to Horilla."
+msgid "Enable this to integrate Google meet to Canopi."
 msgstr "تفعيل هذا للتكامل مع Google meet في البرنامج."
 
-msgid "Schedule and join Google Meet video calls directly from Horilla."
-msgstr "جدولة مكالمات Google Meet المرئية والانضمام إليها مباشرة من Horilla."
+msgid "Schedule and join Google Meet video calls directly from Canopi."
+msgstr "جدولة مكالمات Google Meet المرئية والانضمام إليها مباشرة من Canopi."
 
 msgid "Google Cloud Credential not found."
 msgstr "لم يتم العثور على بيانات اعتماد Google Cloud."
@@ -15104,17 +15101,14 @@ msgstr "شركتي"
 msgid "Main navigation"
 msgstr "التنقل الرئيسي"
 
-msgid "Horilla HR version"
-msgstr "إصدار Horilla HR"
+msgid "Canopi version"
+msgstr "إصدار Canopi"
 
 msgid "Version"
 msgstr "الإصدار"
 
 msgid "Select all users"
 msgstr "تحديد جميع المستخدمين"
-
-msgid "Horilla HRMS"
-msgstr "Horilla HRMS"
 
 msgid "Sign Up"
 msgstr "إنشاء حساب جديد"
@@ -15138,7 +15132,7 @@ msgid "Database Authentication"
 msgstr "مصادقة قاعدة البيانات"
 
 msgid ""
-"Authenticate with your password to initialize the Horilla HRMS database."
+"Authenticate with your password to initialize the Canopi database."
 msgstr ""
 "قم بالمصادقة باستخدام كلمة المرور الخاصة بك لتهيئة قاعدة بيانات البرنامج "
 "للموارد البشرية."
@@ -15146,7 +15140,7 @@ msgstr ""
 msgid "Database authentication password"
 msgstr "كلمة مرور مصادقة قاعدة البيانات"
 
-msgid "Please sign up to access the Horilla HRMS."
+msgid "Please sign up to access Canopi."
 msgstr "يرجى إنشاء حساب للوصول إلى البرنامج للموارد البشرية."
 
 msgid "e.g. Adam"
@@ -15155,8 +15149,8 @@ msgstr "مثال: آدم"
 msgid "e.g. Luis"
 msgstr "مثال: خالد"
 
-msgid "e.g. adam.luis@horilla.com"
-msgstr "مثال: adam.luis@horilla.com"
+msgid "e.g. adam.luis@example.com"
+msgstr "مثال: adam.luis@example.com"
 
 msgid "e.g. 9865324512"
 msgstr "مثال: 9865324512"
@@ -16776,12 +16770,12 @@ msgstr "لم يتم العثور على إعدادات"
 msgid "Enable Linkedin"
 msgstr "تفعيل لينكيدان"
 
-msgid "Enable this to integrate linkedin to Horilla."
+msgid "Enable this to integrate linkedin to Canopi."
 msgstr "تفعيل هذا للتكامل مع لينكيدان في البرنامج."
 
 msgid ""
-"Post job openings directly to LinkedIn and manage applicants from Horilla."
-msgstr "انشر الوظائف الشاغرة مباشرة على LinkedIn وأدر المتقدمين من Horilla."
+"Post job openings directly to LinkedIn and manage applicants from Canopi."
+msgstr "انشر الوظائف الشاغرة مباشرة على LinkedIn وأدر المتقدمين من Canopi."
 
 msgid "Prefix added to every auto-generated employee badge ID (e.g. PEP0001)."
 msgstr "البادئة المضافة إلى كل معرّف شارة موظف يُنشأ تلقائيًا (مثل PEP0001)."
@@ -18998,9 +18992,9 @@ msgid "Master Data Import"
 msgstr "استيراد البيانات الرئيسية"
 
 msgid ""
-"Bring your data into Horilla. Every file is matched and checked before "
+"Bring your data into Canopi. Every file is matched and checked before "
 "anything is saved."
-msgstr "استورد بياناتك إلى هوريلا. تتم مطابقة كل ملف وفحصه قبل حفظ أي شيء."
+msgstr "استورد بياناتك إلى Canopi. تتم مطابقة كل ملف وفحصه قبل حفظ أي شيء."
 
 msgid "New Import"
 msgstr "استيراد جديد"
@@ -21460,8 +21454,8 @@ msgstr "يحتاج %(title)s إلى مبلغ أو صيغة لاحتسابه."
 
 msgid ""
 "Python formulas are turned off on this server. Use tax slabs, or ask whoever "
-"runs Horilla to set HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
-msgstr "صيغ Python معطلة على هذا الخادم. استخدم شرائح الضريبة، أو اطلب ممن يدير Horilla ضبط HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
+"runs Canopi to set HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
+msgstr "صيغ Python معطلة على هذا الخادم. استخدم شرائح الضريبة، أو اطلب ممن يدير Canopi ضبط HORILLA_ALLOW_PYTHON_TAX_FORMULAS=True."
 
 msgid "Tax code is empty."
 msgstr "رمز الضريبة فارغ."
@@ -28261,8 +28255,8 @@ msgid "Error occurred while deleting candidate rejection"
 msgstr "حدث خطأ أثناء حذف رفض المرشح"
 
 #, python-format
-msgid "Horilla report ready: %(name)s"
-msgstr "تقرير Horilla جاهز: %(name)s"
+msgid "Canopi report ready: %(name)s"
+msgstr "تقرير Canopi جاهز: %(name)s"
 
 #, python-format
 msgid ""
@@ -28277,8 +28271,8 @@ msgstr ""
 "الصيغة: %(fmt)s"
 
 #, python-format
-msgid "Horilla report export failed: %(name)s"
-msgstr "فشل تصدير تقرير Horilla: %(name)s"
+msgid "Canopi report export failed: %(name)s"
+msgstr "فشل تصدير تقرير Canopi: %(name)s"
 
 #, python-format
 msgid ""
@@ -28332,8 +28326,8 @@ msgstr "تم تحديث الاشتراك."
 msgid "Comparison"
 msgstr "المقارنة"
 
-msgid "Attached is your scheduled Horilla report:"
-msgstr "مرفق تقرير Horilla المجدول الخاص بك:"
+msgid "Attached is your scheduled Canopi report:"
+msgstr "مرفق تقرير Canopi المجدول الخاص بك:"
 
 #, python-format
 msgid "Showing first %(n)s rows."
@@ -30471,20 +30465,20 @@ msgstr "المفتاح السري للتطبيق"
 
 msgid ""
 "Meta app secret, used to verify the X-Hub-Signature-256 header on incoming "
-"webhook calls. Without it Horilla cannot tell a real delivery from a forged "
+"webhook calls. Without it Canopi cannot tell a real delivery from a forged "
 "one, so unsigned payloads are rejected. Find it under App Settings > Basic "
 "in the Meta developer console."
 msgstr ""
 "المفتاح السري لتطبيق Meta، ويُستخدم للتحقق من ترويسة X-Hub-Signature-256 في "
-"استدعاءات الـ webhook الواردة. بدونه لا يستطيع Horilla التمييز بين الاستدعاء "
+"استدعاءات الـ webhook الواردة. بدونه لا يستطيع Canopi التمييز بين الاستدعاء "
 "الحقيقي والمزوَّر، لذا تُرفض الحمولات غير الموقّعة. ستجده ضمن إعدادات التطبيق > "
 "أساسي في لوحة مطوري Meta."
 
 msgid "WhatsApp Integration"
 msgstr "تكامل WhatsApp"
 
-msgid "Enable this to integrate WhatsApp to Horilla."
-msgstr "فعّل هذا لدمج WhatsApp مع Horilla."
+msgid "Enable this to integrate WhatsApp to Canopi."
+msgstr "فعّل هذا لدمج WhatsApp مع Canopi."
 
 msgid ""
 "Send HR notifications and updates directly through WhatsApp for better "
@@ -32702,11 +32696,11 @@ msgstr "تم إنشاء قوالب الرسائل وتدفقاتها بنجاح.
 #~ msgid "There is no department managers at this moment."
 #~ msgstr "لا توجد مدراء أقسام في الوقت الحالي."
 
-#~ msgid "LDAP to Horilla Employee Field Mapping"
-#~ msgstr "تعيين حقول LDAP لحقول موظف هوريلا"
+#~ msgid "LDAP to Canopi Employee Field Mapping"
+#~ msgstr "تعيين حقول LDAP لحقول موظف Canopi"
 
-#~ msgid "Horilla Employee Field"
-#~ msgstr "حقل موظف هوريلا"
+#~ msgid "Canopi Employee Field"
+#~ msgstr "حقل موظف Canopi"
 
 #~ msgid "LDAP Attribute Name"
 #~ msgstr "اسم سمة LDAP"

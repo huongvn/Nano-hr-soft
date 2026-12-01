@@ -779,7 +779,7 @@ class MasterDataSettings:
                 {
                     "text": _("Import Data"),
                     "description": _(
-                        "Bring employees into Horilla from a CSV or Excel file"
+                        "Bring employees into Canopi from a CSV or Excel file"
                     ),
                 },
                 {

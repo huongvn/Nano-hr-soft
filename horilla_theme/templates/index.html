@@ -31,6 +31,10 @@
             sizes="16x16"
             href="{% if white_label_company.icon %}{{white_label_company.icon.url}} {% else %}{% static 'favicons/favicon-16x16.png' %}{% endif %}"
         >
+        {% if not white_label_company.icon %}
+        <link rel="icon" type="image/svg+xml" href="{% static 'favicons/favicon.svg' %}">
+        {% endif %}
+        <link rel="manifest" href="{% static 'favicons/site.webmanifest' %}">
 
         {% comment %} defer, not removed: tailwind.css below is a periodically
            re-exported snapshot, not a build-pipeline output kept in sync on

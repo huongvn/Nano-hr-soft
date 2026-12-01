@@ -186,8 +186,8 @@ msgstr "阶段已更新"
 msgid "Dashboard"
 msgstr "仪表板"
 
-msgid "Horilla dashboard section"
-msgstr "Horilla 仪表板区域"
+msgid "Canopi dashboard section"
+msgstr "Canopi 仪表板区域"
 
 msgid "Mark Attendance"
 msgstr "标记出勤"
@@ -228,8 +228,8 @@ msgstr "个人资料和修改密码选项"
 msgid "Dashboard Tiles"
 msgstr "仪表板磁贴"
 
-msgid "Horilla Dashboard Tiles"
-msgstr "Horilla 仪表板磁贴"
+msgid "Canopi Dashboard Tiles"
+msgstr "Canopi 仪表板磁贴"
 
 msgid "Dashboard Actions"
 msgstr "仪表板操作"
@@ -258,8 +258,8 @@ msgstr "您当前的公司访问权限"
 msgid "App"
 msgstr "应用"
 
-msgid "Horilla Hr Apps. eg Dashboard"
-msgstr "Horilla HR 应用，例如仪表板"
+msgid "Canopi apps, e.g. Dashboard"
+msgstr "Canopi 应用，例如仪表板"
 
 msgid "Pipeline"
 msgstr "招聘流程"
