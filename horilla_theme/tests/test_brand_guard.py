@@ -157,9 +157,7 @@ class StaticBrandScanTests(SimpleTestCase):
     """Source text a user can see or receive must say Canopi."""
 
     def assertNoHits(self, hits):
-        self.assertEqual(
-            hits, [], "User-visible 'Horilla' found:\n" + "\n".join(hits)
-        )
+        self.assertEqual(hits, [], "User-visible 'Horilla' found:\n" + "\n".join(hits))
 
     def test_python_strings(self):
         self.assertNoHits(python_hits())
@@ -260,3 +258,16 @@ class RenderedBrandTests(TestCase):
         bot = HorillaUser.objects.create_user(username="Horilla Bot", password="x")
         self.assertEqual(str(bot), "Canopi Bot")
         self.assertEqual(bot.get_full_name(), "Canopi Bot")
+
+    def test_seeded_guided_tours_say_canopi(self):
+        """Tour text lives in the database (seed migrations), not in templates."""
+        from horilla_tour.models import Tour, TourStep
+
+        for model in (Tour, TourStep):
+            for field in ("title", "description"):
+                with self.subTest(model=model.__name__, field=field):
+                    self.assertFalse(
+                        model.objects.filter(
+                            **{f"{field}__contains": "Horilla"}
+                        ).exists()
+                    )

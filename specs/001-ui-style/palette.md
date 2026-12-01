@@ -74,11 +74,26 @@ Never use mint (any step ≤ 700) or blue-500 as text on white.
 
 ## Charts (series order)
 
-1. primary-500 `#5271ff`
-2. accent-700 `#54ab79`
-3. `#f59e0b` (amber)
-4. primary-800 `#2e4199`
-5. `#e0567a` (rose)
-6. neutral-500 `#5b6483`
+| # | Light (on white) | Dark (on `#151d3b`) |
+|---|---|---|
+| 1 | `#5271ff` primary-500 | `#8299ff` |
+| 2 | `#428866` accent-800 | `#77f2a1` |
+| 3 | `#c2410c` burnt orange | `#fb923c` |
+| 4 | `#2e4199` primary-800 | `#b1bfff` |
+| 5 | `#e0567a` rose | `#f08aa6` |
+| 6 | `#5b6483` neutral-500 | `#a3aac2` |
+| 7 | `#7c3aed` violet | `#a78bfa` |
+| 8 | `#0e7490` teal | `#22d3ee` |
+| 9 | `#a16207` ochre | `#facc15` |
+| 10 | `#be185d` magenta | `#f472b6` |
+
+Status charts (approved / rejected / pending / info):
+
+- Light: `#428866` / `#d22b2b` / `#b45309` / `#4661dd`.
+- Dark: `#77f2a1` / `#f87171` / `#fbbf24` / `#8299ff`.
+
+Every colour is at least 3:1 against its chart background (WCAG 1.4.11). The first
+draft's `#54ab79` (2.81 on white) and `#f59e0b` (2.15) were replaced during US2.
+Exports (Excel/PDF) are always on white, so they use the light series.
 
 The colours alternate light/dark and warm/cool, so adjacent series stay distinguishable.

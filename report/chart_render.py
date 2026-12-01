@@ -22,6 +22,8 @@ from reportlab.graphics.charts.piecharts import Pie
 from reportlab.graphics.shapes import Circle, Drawing
 from reportlab.lib import colors
 
+from horilla_theme.brand import CHART_SERIES
+
 logger = logging.getLogger(__name__)
 
 # Same brand palette as report/export.py's COLOR_PRIMARY, plus a few
@@ -31,14 +33,8 @@ logger = logging.getLogger(__name__)
 # openpyxl (native Excel chart) palette from this list -- the two used to be
 # duplicated literals in separate files linked only by a comment, so drift
 # between the PDF charts and the Excel charts was a matter of time.
-PALETTE_HEX = [
-    "E54F38",  # coral — brand primary
-    "2563EB",  # blue
-    "15803D",  # green
-    "7C3AED",  # violet
-    "0D9488",  # teal
-    "F59E0B",  # amber
-]
+# The Canopi chart series (horilla_theme/brand.py CHART_SERIES), without "#".
+PALETTE_HEX = [c.lstrip("#").upper() for c in CHART_SERIES]
 
 PALETTE = [colors.HexColor(f"#{value}") for value in PALETTE_HEX]
 

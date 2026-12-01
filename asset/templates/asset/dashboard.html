@@ -6,7 +6,7 @@
     {% include "components/legend_prefs.html" %}
     <style>
         :root {
-            --as-indigo: var(--primary-600, #E54F38);
+            --as-indigo: var(--primary-600, #4661DD);
             --as-green: #22c55e;
             --as-amber: #f59e0b;
             --as-red: #ef4444;
@@ -21,7 +21,7 @@
             font-family: inherit;
         }
         .dark .as-dashboard {
-            background: #000000;
+            background: #01071d;
         }
         .as-header {
             display: flex;
@@ -79,7 +79,7 @@
         }
         .dark .as-kpi-card {
             border-color: rgba(255, 255, 255, 0.08);
-            background: #242424;
+            background: #151d3b;
         }
         .as-kpi-card__icon {
             display: flex;
@@ -218,7 +218,7 @@
         }
         .dark .as-chart-card {
             border-color: rgba(255, 255, 255, 0.08);
-            background: #242424;
+            background: #151d3b;
         }
         .as-chart-card--wide {
             grid-column: span 2;
@@ -284,7 +284,7 @@
         }
         .dark .as-info-panel {
             border-color: rgba(255, 255, 255, 0.08);
-            background: #242424;
+            background: #151d3b;
         }
         .as-info-panel__header {
             display: flex;
@@ -431,7 +431,7 @@
             transition: right 0.25s ease;
         }
         .dark .as-customize-panel {
-            background: #242424;
+            background: #151d3b;
         }
         .as-customize-panel--open {
             right: 0;
@@ -778,7 +778,7 @@
             padding: 8px 4px 6px;
         }
         .dark .as-pie-pop__box {
-            background: #242424;
+            background: #151d3b;
         }
         .as-pie-pop__list {
             max-height: 190px;
@@ -1043,8 +1043,8 @@
             const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
             const textColor = isDark ? '#e2e8f0' : '#334155';
             const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
-            const cardBg = isDark ? '#242424' : '#ffffff';
-            const COLORS = ['#E54F38','#22c55e','#f59e0b','#ef4444','#3b82f6','#a855f7','#06b6d4','#ec4899','#14b8a6','#f97316'];
+            const cardBg = isDark ? '#151d3b' : '#ffffff';
+            const COLORS = ['#4661DD','#22c55e','#f59e0b','#ef4444','#3b82f6','#a855f7','#06b6d4','#ec4899','#14b8a6','#f97316'];
             const emptyHtml = (msg) => `<div class="as-empty"><img src="/static/images/ui/no_records.svg" alt="">${msg}</div>`;
             const fmt = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
             const TOOLTIP_STYLE = { theme: isDark ? 'dark' : 'light', style: { fontSize: '12px' } };

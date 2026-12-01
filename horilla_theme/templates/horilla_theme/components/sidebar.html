@@ -3,9 +3,9 @@
 <style>
     #sidebar,
     #sidebarFlyout {
-        --sidebar-accent: {{ theme_obj.primary_600|default:'#E54F38' }};
-        --sidebar-accent-dark: {{ theme_obj.primary_700|default:'#c73f2a' }};
-        --sidebar-accent-soft: {{ theme_obj.primary_100|default:'#FEF6F5' }};
+        --sidebar-accent: {{ theme_obj.primary_600|default:'#4661DD' }};
+        --sidebar-accent-dark: {{ theme_obj.primary_700|default:'#3a51bb' }};
+        --sidebar-accent-soft: {{ theme_obj.primary_100|default:'#F5F6FF' }};
     }
     /* === Sidebar collapse / expand === */
     #sidebar {
@@ -378,8 +378,8 @@
         transition: background-color 0.12s ease, color 0.12s ease;
     }
     #sidebarFlyout a.sidebar-subnav-link:hover {
-        background-color: color-mix(in srgb, {{ theme_obj.primary_600|default:"#E54F38" }} 8%, transparent) !important;
-        color: {{ theme_obj.primary_600|default:"#E54F38" }} !important;
+        background-color: color-mix(in srgb, {{ theme_obj.primary_600|default:"#4661DD" }} 8%, transparent) !important;
+        color: {{ theme_obj.primary_600|default:"#4661DD" }} !important;
     }
     #sidebarFlyout a.sidebar-subnav-link.oh-sidebar-active-link {
         background-color: var(--sidebar-accent) !important;
@@ -391,8 +391,8 @@
         color: #d1d5db;
     }
     body.dark #sidebarFlyout a.sidebar-subnav-link:hover {
-        background-color: color-mix(in srgb, {{ theme_obj.primary_600|default:"#E54F38" }} 15%, transparent) !important;
-        color: {{ theme_obj.primary_400|default:"#F87060" }} !important;
+        background-color: color-mix(in srgb, {{ theme_obj.primary_600|default:"#4661DD" }} 15%, transparent) !important;
+        color: {{ theme_obj.primary_400|default:"#5271FF" }} !important;
     }
     body.dark #sidebarFlyout a.sidebar-subnav-link.oh-sidebar-active-link {
         background-color: var(--sidebar-accent-dark) !important;
@@ -569,12 +569,28 @@
             </button>
             <div class="flex items-center gap-2 min-w-0 flex-1">
                 {% if request.session.selected_company_instance %}
+                    {% if request.session.selected_company_instance.icon and request.session.selected_company_instance.icon != '/404/' %}
                     <img
-                        src="{% if request.session.selected_company_instance.icon and request.session.selected_company_instance.icon != '/404/' %}{{ request.session.selected_company_instance.icon }}{% else %}/static/horilla_theme/assets/img/horilla-logo.png{% endif %}"
+                        src="{{ request.session.selected_company_instance.icon }}"
                         class="oh-sidebar-label w-7 h-7 rounded-full flex-shrink-0"
                         title="{{ request.session.selected_company_instance.company }}"
                         alt="{{ request.session.selected_company_instance.company }}"
                     >
+                    {% else %}
+                    {# Canopi mark; the light-ring variant shows in dark mode (dark.css). #}
+                    <img
+                        src="{% static 'horilla_theme/assets/img/horilla-logo.png' %}"
+                        class="oh-sidebar-label oh-logo-light w-7 h-7 rounded-full flex-shrink-0"
+                        title="{{ request.session.selected_company_instance.company }}"
+                        alt="{{ request.session.selected_company_instance.company }}"
+                    >
+                    <img
+                        src="{% static 'horilla_theme/assets/img/canopi-mark-dark.png' %}"
+                        class="oh-sidebar-label oh-logo-dark w-7 h-7 rounded-full flex-shrink-0"
+                        title="{{ request.session.selected_company_instance.company }}"
+                        alt="{{ request.session.selected_company_instance.company }}"
+                    >
+                    {% endif %}
                     <div class="oh-sidebar__company-details oh-sidebar-label min-w-0">
                         <span
                             class="oh-sidebar__company-title truncate"
@@ -585,11 +601,24 @@
                         </a>
                     </div>
                 {% else %}
+                    {% if request.user.employee_get.employee_work_info.company_id.icon %}
                     <img
-                        src="{% if request.user.employee_get.employee_work_info.company_id.icon %}{{ request.user.employee_get.employee_work_info.company_id.icon.url }}{% else %}/static/horilla_theme/assets/img/horilla-logo.png{% endif %}"
+                        src="{{ request.user.employee_get.employee_work_info.company_id.icon.url }}"
                         alt="{% trans 'Company logo' %}"
                         class="oh-sidebar-label w-7 h-7 rounded-full flex-shrink-0"
                     >
+                    {% else %}
+                    <img
+                        src="{% static 'horilla_theme/assets/img/horilla-logo.png' %}"
+                        alt="Canopi"
+                        class="oh-sidebar-label oh-logo-light w-7 h-7 rounded-full flex-shrink-0"
+                    >
+                    <img
+                        src="{% static 'horilla_theme/assets/img/canopi-mark-dark.png' %}"
+                        alt="Canopi"
+                        class="oh-sidebar-label oh-logo-dark w-7 h-7 rounded-full flex-shrink-0"
+                    >
+                    {% endif %}
                     <div class="oh-sidebar__company-details oh-sidebar-label min-w-0">
                         <span
                             class="oh-sidebar__company-title truncate"

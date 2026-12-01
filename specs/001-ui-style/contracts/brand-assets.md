@@ -20,8 +20,15 @@ change.
 | `horilla_theme/assets/img/logo.svg` | 75×58 viewBox | Canopi mark (vector) | sidebar / auth fallback in the theme templates |
 | `horilla_theme/assets/img/horilla-logo.png` | 500×528 | Canopi mark | theme fallbacks |
 | `images/ui/canopi-wordmark-dark.png` (new) | 200×54 | wordmark whose navy parts are drawn in `#e7eaf4` | logo on dark surfaces (dark theme sidebar/login panel) |
+| `images/ui/canopi-wordmark-dark-lg.png` (new) | 1006×274 | dark-surface wordmark, large | header brand step in dark mode (`_crumb_brand.html`) |
+| `horilla_theme/assets/img/canopi-mark-dark.png` (new) | 500×528 | mark with the navy ring drawn `#e7eaf4` | sidebar fallback icon in dark mode |
 
 Rules:
+
+- The wordmark is a logotype, not typed text: Inter 800 with tight tracking, and the "i" dot
+  is a mint disc echoing the centre of the mark (owner feedback during US2).
+- When white-labelling is off, the first breadcrumb step in the header shows the wordmark
+  at the page-title height (40px). When it is on, the step shows the company name.
 
 - The white-labelling override still wins: when a company has its own `icon`, that icon
   is shown, exactly as today.

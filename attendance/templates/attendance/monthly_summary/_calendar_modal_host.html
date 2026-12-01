@@ -25,9 +25,9 @@ and to_date.
 #cal-modal-inner { background: #fff; }
 #cal-modal-close { color: #6c757d; }
 #cal-modal-close:hover { background: #f1f5f9; color: #374151; }
-body.dark #cal-modal-inner { background: #1a1a1a; color: #dfdfdf; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
-body.dark #cal-modal-close { color: #bbbbbb; }
-body.dark #cal-modal-close:hover { background: #2e2e2e; color: #ffffff; }
+body.dark #cal-modal-inner { background: #0a1128; color: #e7eaf4; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+body.dark #cal-modal-close { color: #a3aac2; }
+body.dark #cal-modal-close:hover { background: #151d3b; color: #ffffff; }
 </style>
 
 <!-- â"€â"€ Calendar modal overlay â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ -->
@@ -946,7 +946,7 @@ body.dark #cal-modal-close:hover { background: #2e2e2e; color: #ffffff; }
           showCancelButton: true,
           confirmButtonText: foot.dataset.warnYes,
           cancelButtonText: foot.dataset.warnNo,
-          confirmButtonColor: '#e54f38',
+          confirmButtonColor: '#4661dd',
           // The calendar modal sits above the library's default layer.
           didOpen: function () { Swal.getContainer().style.zIndex = '100030'; },
         }).then(function (result) { if (result.isConfirmed) send(); });
@@ -969,7 +969,7 @@ body.dark #cal-modal-close:hover { background: #2e2e2e; color: #ffffff; }
           showCancelButton: true,
           confirmButtonText: foot.dataset.conflictYes,
           cancelButtonText: foot.dataset.warnNo,
-          confirmButtonColor: '#e54f38',
+          confirmButtonColor: '#4661dd',
           didOpen: function () { Swal.getContainer().style.zIndex = '100030'; },
         }).then(function (result) { if (result.isConfirmed) checkHours(); });
         return;

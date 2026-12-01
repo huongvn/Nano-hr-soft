@@ -352,7 +352,7 @@ PICK_TEMPLATE = r"""
   .oh-pick__table th:nth-child(1) { width: 96px; }
   .oh-pick__table th:nth-child(4), .oh-pick__table td:nth-child(4) { width: 112px; }
   .oh-pick__table td { padding: 6px 8px; border-bottom: 1px solid #f3f4f6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .oh-pick__table tr.is-on td { background: #fdf3f1; }
+  .oh-pick__table tr.is-on td { background: #eaeeff; }
   .oh-pick__more { padding: 8px; text-align: center; font-size: 12px; color: #6b7280; }
 </style>
 <script>
@@ -611,7 +611,7 @@ SLAB_TEMPLATE = r"""
   </div>
 </div>
 <style>
-  .oh-slab { --s-line:#ece7e1; --s-mute:#8b90a0; --s-acc:var(--primary-600,#e54f38); --s-soft:#fdeeeb;
+  .oh-slab { --s-line:#ece7e1; --s-mute:#8b90a0; --s-acc:var(--primary-600,#4661dd); --s-soft:#eaeeff;
     border:1px solid var(--s-line); border-radius:10px; background:#fbf8f5; padding:8px 12px; font-size:12px; }
   .oh-slab__head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
   .oh-slab__title { font-weight:700; font-size:12.5px; }
@@ -626,7 +626,7 @@ SLAB_TEMPLATE = r"""
   .oh-slab__unit { color:var(--s-mute); font-size:11px; }
   .oh-slab__tog { display:inline-flex; align-items:center; gap:5px; background:#f1ede8; border-radius:6px; padding:3px 8px; font-size:11.5px; color:#5b5f6d; cursor:pointer; user-select:none; margin:0; }
   .oh-slab__tog input { accent-color:var(--s-acc); margin:0; }
-  .oh-slab__mult { display:inline-flex; align-items:center; gap:5px; background:var(--s-soft); border:1px solid #f0c9c2; border-radius:8px; padding:3px 10px; margin-left:auto; font-size:12px; }
+  .oh-slab__mult { display:inline-flex; align-items:center; gap:5px; background:var(--s-soft); border:1px solid #b1bfff; border-radius:8px; padding:3px 10px; margin-left:auto; font-size:12px; }
   .oh-slab__mult input { width:44px; border:0; background:transparent; font-weight:700; font-size:12.5px; outline:none; padding:0; }
   .oh-slab__mult small { font-size:9px; font-weight:600; letter-spacing:.04em; color:var(--s-acc); }
   .oh-slab__del { width:26px; height:26px; border:0; background:transparent; color:#8b90a0; border-radius:6px; cursor:pointer; font-size:18px; line-height:1; padding:0; }

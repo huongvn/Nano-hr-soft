@@ -302,14 +302,14 @@ shipped CSS and templates.
 
 ### Tests for User Story 2 (write first; they MUST fail now)
 
-- [ ] T030 [P] [US2] Write `horilla_theme/tests/test_canopi_palette.py`.
+- [X] T030 [P] [US2] Write `horilla_theme/tests/test_canopi_palette.py`.
   - For every entry in `brand.LIGHT_ROLES` and `brand.DARK_ROLES`, assert
     `contrast_ratio(fg, bg) >= minimum` (4.5 for text, 3.0 for boundaries and focus).
   - Assert `CANOPI_THEME["primary_500"] == "#5271ff"` and
     `CANOPI_THEME["dark_600"] == "#01071d"`.
   - Assert mint (any step ≤ 700) and `primary_500` are not used as text on white
     anywhere in `LIGHT_ROLES` ("Never use mint … as text on white").
-- [ ] T031 [P] [US2] Write `LegacyColourScanTests` in the same file. Assert that no key
+- [X] T031 [P] [US2] Write `LegacyColourScanTests` in the same file. Assert that no key
   of `brand.LEGACY_TO_CANOPI` (case-insensitive) appears in:
   - `horilla_theme/static/horilla_theme/assets/css/*.css`, `tailwind.config.js`;
   - `static/build/css/style.min.css`, `static/index/index.js`,
@@ -320,7 +320,7 @@ shipped CSS and templates.
 
   Exception: the "Coral Red Theme" entry in `horilla_theme/models.py` `THEMES_DATA`,
   which keeps its values.
-- [ ] T032 [P] [US2] Write `horilla_theme/tests/test_canopi_theme_migration.py` using
+- [X] T032 [P] [US2] Write `horilla_theme/tests/test_canopi_theme_migration.py` using
   `django.test.TransactionTestCase` with `MigrationExecutor`:
   - **Forward**: migrate to `0002` and seed the 13 themes, with "Coral Red Theme
     (Default)" as default and one `CompanyTheme` pointing at "Ocean Blue Theme". Then
@@ -337,13 +337,13 @@ shipped CSS and templates.
 
 **Theme data:**
 
-- [ ] T033 [US2] In `horilla_theme/models.py` `THEMES_DATA`:
+- [X] T033 [US2] In `horilla_theme/models.py` `THEMES_DATA`:
   - insert a first entry `{"name": "Canopi", "description": "Canopi brand palette (navy,
     blue, mint)", "is_default": True, **brand.CANOPI_THEME}`;
   - rename "Coral Red Theme (Default)" to "Coral Red Theme" and set its
     `"is_default": False`;
   - update the class docstring at `horilla_theme/models.py:426` to say "Canopi".
-- [ ] T034 [US2] Create the data migration
+- [X] T034 [US2] Create the data migration
   `horilla_theme/migrations/0003_canopi_default_theme.py`, with
   `RunPython(forward, backward)` and the dependency `("horilla_theme", "0002_…")`. Its
   behaviour is the "State transitions" in `data-model.md`. It uses
@@ -353,7 +353,7 @@ shipped CSS and templates.
 
 **Colour remap** (research R5, data-model "Static colour mapping"):
 
-- [ ] T035 [US2] Write `specs/001-ui-style/tools/remap_colours.py`. It:
+- [X] T035 [US2] Write `specs/001-ui-style/tools/remap_colours.py`. It:
   - takes an explicit file list;
   - replaces each `LEGACY_TO_CANOPI` hex, case-insensitively, keeping the original
     letter case style;
@@ -361,12 +361,12 @@ shipped CSS and templates.
   - refuses to touch `horilla_theme/models.py` or migrations;
   - lists `hsl(8…` and `rgba(229, 79, 56…` / `rgb(229,79,56)` coral occurrences for
     manual review without changing them.
-- [ ] T036 [US2] Run T035 on the theme layer: `tailwind.css`, `global.css`,
+- [X] T036 [US2] Run T035 on the theme layer: `tailwind.css`, `global.css`,
   `v1_styles.css`, `onboarding.css`, `dark.css` in
   `horilla_theme/static/horilla_theme/assets/css/`, plus
   `horilla_theme/static/horilla_theme/assets/js/tailwind.config.js` (including the
   `brand`, `primary`, `secondary` and `dark` keys). Review the diff.
-- [ ] T037 [US2] Run T035 on the theme templates, which covers the fallbacks:
+- [X] T037 [US2] Run T035 on the theme templates, which covers the fallbacks:
   - `horilla_theme/templates/index.html`;
   - `horilla_theme/templates/horilla_theme/components/header_scripts.html`, `header.html`,
     `sidebar.html`;
@@ -375,7 +375,7 @@ shipped CSS and templates.
     `grep -rli 'e54f38|ce4732|ac3b2a|672419|f7c8c1|fbe5e1|fcedeb|fef6f5|fff5f1|501c14|190906'`.
 
   Review the diff.
-- [ ] T038 [US2] Run T035 on the remaining templates and assets with legacy hexes:
+- [X] T038 [US2] Run T035 on the remaining templates and assets with legacy hexes:
   - `templates/`, `base/templates/`, `employee/templates/`, `attendance/templates/`,
     `leave/templates/`, `biometric/templates/`, `asset/`, `helpdesk/`, `offboarding/`,
     `onboarding/`, `payroll/`, `pms/`, `project/`, `recruitment/` templates;
@@ -385,7 +385,7 @@ shipped CSS and templates.
     `employee/static/cbv/employee_view/actions.js`.
 
   Review the diff.
-- [ ] T039 [US2] Run T035 on the Python files that hold colours:
+- [X] T039 [US2] Run T035 on the Python files that hold colours:
   - `report/chart_render.py`, `report/export.py` (export header fills);
   - `project/models.py`, `payroll/forms/component_forms.py` (default colours).
 
@@ -394,7 +394,7 @@ shipped CSS and templates.
 
 **Dark mode and logo** (FR-015):
 
-- [ ] T040 [US2] In `horilla_theme/static/horilla_theme/assets/css/dark.css`, replace the
+- [X] T040 [US2] In `horilla_theme/static/horilla_theme/assets/css/dark.css`, replace the
   neutral literals per `data-model.md` "Dark-mode neutrals":
   - `#000000` / `#000` page background → `#01071d`;
   - `#333333` / `#333`-family panels → `#0f1631`;
@@ -404,13 +404,13 @@ shipped CSS and templates.
 
   Keep the `var(--primary-*)` references. Spot-check the 636 lines for any remaining
   pure black or grey.
-- [ ] T041 [US2] Show the dark wordmark on dark surfaces. In
+- [X] T041 [US2] Show the dark wordmark on dark surfaces. In
   `horilla_theme/templates/horilla_theme/components/sidebar.html` and
   `horilla_theme/templates/login.html`, where the default `auth-logo.png`/`logo.svg` is
   used (not a company icon), add a `body.dark`/`.dark` rule or `<picture>` that swaps in
   `static/images/ui/canopi-wordmark-dark.png`. The dark-ring mark is the inline variant
   from T011.
-- [ ] T042 [US2] Set the dashboard chart series to the palette order from `palette.md`:
+- [X] T042 [US2] Set the dashboard chart series to the palette order from `palette.md`:
   `#5271ff`, `#54ab79`, `#f59e0b`, `#2e4199`, `#e0567a`, `#5b6483`. Apply it wherever a
   series colour array is defined:
   - `templates/dashboard.html`;
@@ -420,7 +420,7 @@ shipped CSS and templates.
   - `report/chart_render.py`.
 
   Find the arrays with `grep -n "backgroundColor\|colors:\|COLORS"`.
-- [ ] T043 [US2] Restart web and apply the migration. Then do the visual check in
+- [X] T043 [US2] Restart web and apply the migration. Then do the visual check in
   quickstart §3 steps 2–3 and §5 in light and dark, using the ui-ux-pro-max pre-delivery
   checklist (`.claude/skills/ui-ux-pro-max/references/pro-rules.md`). Record any role
   that looks off in `specs/001-ui-style/visual-check.md`, fix it, and re-run T030–T031.

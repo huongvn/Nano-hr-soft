@@ -17,7 +17,8 @@ Requirements:
   (`horilla_theme/static/cdn/googleapi/webfonts/UcCo3FwrK3iLTcviYwY.woff2`, latin
   subset, SIL OFL 1.1).
 
-The text "Canopi" is drawn from that font at weight 600 and emitted as SVG paths, so
+The text "Canopi" is drawn from that font at weight 800 with tight tracking (-0.045em), and
+the dot of the "i" is replaced by a mint disc that echoes the centre of the mark. It is emitted as SVG paths, so
 no font file is installed or committed. The PNGs depend on no font at render time.
 
 Source artwork: `canopi-logo/logo.svg` (mark: navy `#01071d`, blue `#5271ff`, mint

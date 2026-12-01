@@ -273,7 +273,7 @@
 }
 
 .oh-switch .oh-switch__checkbox:checked {
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
 }
 
 .oh-switch .oh-switch__checkbox:checked::after {
@@ -286,7 +286,7 @@
 }
 
 .oh-switch .oh-switch__checkbox:checked:hover {
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
 }
 
 .oh-input,
@@ -334,7 +334,7 @@ input[type="file"] {
 
 .sortable-placeholder {
   background-color: #e5e7eb;
-  border: 2px dashed #fc8578;
+  border: 2px dashed #8299ff;
   height: 100px;
   margin: 0.5rem 0;
   border-radius: 0.5rem;
@@ -343,7 +343,7 @@ input[type="file"] {
 
 .group-placeholder {
   background-color: #e5e7eb;
-  border: 2px dashed #fc8578;
+  border: 2px dashed #8299ff;
   margin: 0.5rem 0;
   border-radius: 0.5rem;
   width: 50px;
@@ -1186,29 +1186,29 @@ input[type="file"] {
 }
 
 .oh-btn--secondary {
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
   color: hsl(0, 0%, 100%);
 }
 
 .oh-btn--secondary:hover,
 .oh-btn--secondary:focus,
 .oh-btn--secondary:focus-visible {
-  background-color: hsl(8, 77%, 48%);
+  background-color: hsl(229, 53%, 48%);
   color: white;
 }
 
 .oh-btn--secondary:disabled {
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
 }
 
 .oh-btn--secondary-outline {
-  color: hsl(8, 77%, 56%);
+  color: hsl(229, 69%, 57%);
 }
 
 .oh-btn--secondary-outline:hover,
 .oh-btn--secondary-outline:focus,
 .oh-btn--secondary-outline:focus-visible {
-  color: hsl(8, 77%, 48%);
+  color: hsl(229, 53%, 48%);
 }
 
 .oh-btn--success {
@@ -1367,14 +1367,14 @@ input[type="file"] {
 }
 
 .oh-btn--secondary-link {
-  color: hsl(8, 77%, 56%);
+  color: hsl(229, 69%, 57%);
   background-color: transparent;
 }
 
 .oh-btn--secondary-link:hover,
 .oh-btn--secondary-link:focus,
 .oh-btn--secondary-link:focus-visible {
-  color: hsl(8, 77%, 48%);
+  color: hsl(229, 53%, 48%);
   background-color: transparent;
 }
 
@@ -1392,13 +1392,13 @@ input[type="file"] {
 
 .oh-btn--light {
   background-color: hsl(0, 0%, 97.5%);
-  color: hsl(8, 77%, 56%);
+  color: hsl(229, 69%, 57%);
 }
 
 .oh-btn--light:hover,
 .oh-btn--light:focus,
 .oh-btn--light:focus-visible {
-  color: hsl(8, 77%, 48%);
+  color: hsl(229, 53%, 48%);
   background-color: hsl(213, 22%, 93%);
 }
 
@@ -1506,12 +1506,12 @@ table .oh-btn-group a {
   color: hsl(148, 71%, 38%) !important;
 }
 .oh-btn--light-bkg.oh-btn--secondary {
-  color: hsl(8, 77%, 56%) !important;
+  color: hsl(229, 69%, 57%) !important;
 }
 .oh-btn--light-bkg.oh-btn--secondary:hover,
 .oh-btn--light-bkg.oh-btn--secondary:focus,
 .oh-btn--light-bkg.oh-btn--secondary:focus-visible {
-  color: hsl(8, 77%, 48%) !important;
+  color: hsl(229, 53%, 48%) !important;
 }
 
 .oh-btn--disabled {
@@ -1595,26 +1595,26 @@ table .oh-btn-group a {
 
 .oh-apply_btn {
   font-weight: 500;
-  border: 1px solid hsl(8, 77%, 56%);
+  border: 1px solid hsl(229, 69%, 57%);
   background-color: hsl(0, 0%, 97.5%);
-  color: hsl(8, 77%, 56%);
+  color: hsl(229, 69%, 57%);
   text-decoration: none;
 }
 
 .oh-apply_btn:active {
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
   color: hsl(0, 0%, 100%);
 }
 
 .oh-apply_btn:focus {
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
   color: hsl(0, 0%, 100%);
   border: none;
   outline: none;
 }
 
 .oh-apply_btn:hover {
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
   color: hsl(0, 0%, 100%);
   text-decoration: none;
 }
@@ -1694,8 +1694,8 @@ table .oh-btn-group a {
 }
 
 .oh-hover-btn__small:hover {
-  background-color: var(--primary-600, hsl(8, 77%, 56%));
-  border: 1px solid var(--primary-600, hsl(8, 61%, 50%));
+  background-color: var(--primary-600, hsl(229, 69%, 57%));
+  border: 1px solid var(--primary-600, hsl(229, 53%, 48%));
   color: hsl(0, 0%, 100%);
   transition: 0.3s;
   transform: scale(105%);
@@ -1802,12 +1802,12 @@ td .oh-profile {
 
 .oh-view-btn--active {
   background-color: #fff !important;
-  border: 1px solid var(--primary-600, #E54F38) !important;
-  color: var(--primary-600, #E54F38) !important;
+  border: 1px solid var(--primary-600, #4661DD) !important;
+  color: var(--primary-600, #4661DD) !important;
 }
 
 .oh-view-btn--active ion-icon {
-  color: var(--primary-600, #E54F38);
+  color: var(--primary-600, #4661DD);
 }
 
 .swal2-styled.swal2-confirm {
@@ -1825,11 +1825,11 @@ td .oh-profile {
 .oh-accordion-header {
   position: relative;
   padding: 8px 10px;
-  background: #fff5f1;
+  background: #f5f6ff;
   border: unset;
   border-radius: 5px;
   font-size: 13px;
-  color: #e54f38;
+  color: #4661dd;
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -1974,7 +1974,7 @@ td .oh-profile {
    input just never visibly changed color on click. Restated here, after
    the base rule, so the themed color actually wins when focused. */
 .hlv-pagination input[type="number"]:focus {
-  border-color: var(--primary-600, #E54F38);
+  border-color: var(--primary-600, #4661DD);
 }
 
 .hlv-pagination span {
@@ -2550,7 +2550,7 @@ ul.errorlist ul.errorlist {
   font-family: "Font Awesome 6 Free";
   font-weight: 600;
   font-size: 12px;
-  color: #e54f38;
+  color: #4661dd;
   position: absolute;
   left: 0;
 }
@@ -2595,7 +2595,7 @@ ul.errorlist ul.errorlist {
 }
 
 .sideboxmain:hover:not(.sidebox-current) {
-  background-color: var(--sidebar-accent-soft, #fef6f5);
+  background-color: var(--sidebar-accent-soft, #f5f6ff);
 }
 
 .sideboxmain:hover:not(.sidebox-current) img {
@@ -2603,7 +2603,7 @@ ul.errorlist ul.errorlist {
 }
 
 .sideboxmain.active {
-  background-color: #e34e38;
+  background-color: #4661dd;
 }
 
 .sideboxmain img,
@@ -2639,7 +2639,7 @@ ul.errorlist ul.errorlist {
   position: absolute;
   width: 2px;
   height: 100%;
-  background-color: #e34e38;
+  background-color: #4661dd;
   opacity: 0;
   inset: 0;
   right: 0;
@@ -2649,8 +2649,8 @@ ul.errorlist ul.errorlist {
 
 .sidebox ul li a:hover {
   background: rgb(227 78 56 / 10%);
-  color: #e34e38;
-  /* border-right: 2px solid #e54f38; */
+  color: #4661dd;
+  /* border-right: 2px solid #4661dd; */
 }
 
 .sidebox ul li a:hover:after,
@@ -2660,7 +2660,7 @@ ul.errorlist ul.errorlist {
 
 .sidebox ul li a.active {
   background: rgb(227 78 56 / 10%);
-  color: #e34e38;
+  color: #4661dd;
 }
 
 .oh-permission-panel,
@@ -2807,7 +2807,7 @@ ul.errorlist ul.errorlist {
 }
 
 .oh-filter-tag:hover .oh-filter-tag__close {
-  color: hsl(8, 77%, 56%);
+  color: hsl(229, 69%, 57%);
 }
 
 .oh-filter-tag:hover .oh-filter-tag__close::before {
@@ -2838,7 +2838,7 @@ ul.errorlist ul.errorlist {
 }
 
 .oh-filter-tag__close:hover {
-  color: hsl(8, 61%, 50%);
+  color: hsl(229, 53%, 48%);
   transition: all 0.4s ease-in-out;
 }
 
@@ -2871,7 +2871,7 @@ ul.errorlist ul.errorlist {
 }
 
 .oh-titlebar__tag-close {
-  background-color: var(--primary-600, hsl(8, 77%, 56%));
+  background-color: var(--primary-600, hsl(229, 69%, 57%));
   color: hsl(0, 0%, 100%);
   width: 16px;
   height: 16px;
@@ -2886,7 +2886,7 @@ ul.errorlist ul.errorlist {
 }
 
 .oh-titlebar__tag-close:hover {
-  background-color: var(--primary-700, hsl(8, 61%, 50%));
+  background-color: var(--primary-700, hsl(229, 53%, 48%));
 }
 
 .oh-titlebar__save {
@@ -3101,8 +3101,8 @@ ul.errorlist ul.errorlist {
 
 .oh-dropdown__import-label:hover,
 .oh-dropdown__import-label.oh-import-drag {
-  border-color: var(--primary-600, #e54f38);
-  background: var(--primary-100, #fff5f1);
+  border-color: var(--primary-600, #4661dd);
+  background: var(--primary-100, #f5f6ff);
 }
 
 .oh-dropdown__import-label.oh-import-has-file {
@@ -3117,7 +3117,7 @@ ul.errorlist ul.errorlist {
 
 .oh-dropdown__import-form-icon {
   font-size: 2.5rem;
-  color: var(--primary-600, #e54f38);
+  color: var(--primary-600, #4661dd);
   margin-bottom: 0.25rem;
 }
 
@@ -3174,16 +3174,16 @@ form:has(.oh-dropdown__import-label) .float-end .oh-dropdown__link {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--primary-600, #e54f38);
+  border: 1px solid var(--primary-600, #4661dd);
   border-radius: 0.375rem;
-  color: var(--primary-600, #e54f38) !important;
+  color: var(--primary-600, #4661dd) !important;
   font-size: 0.75rem;
   text-decoration: none;
   transition: background-color 0.3s, color 0.3s;
 }
 
 form:has(.oh-dropdown__import-label) .float-end .oh-dropdown__link:hover {
-  background: var(--primary-800, #b3331f);
+  background: var(--primary-800, #2e4199);
   color: #fff !important;
 }
 
@@ -3201,7 +3201,7 @@ form:has(.oh-dropdown__import-label) :is(button[type="submit"], input[type="subm
   padding: 0.5rem 1.25rem;
   border: 0;
   border-radius: 0.375rem;
-  background: var(--primary-600, #e54f38);
+  background: var(--primary-600, #4661dd);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 500;
@@ -3209,7 +3209,7 @@ form:has(.oh-dropdown__import-label) :is(button[type="submit"], input[type="subm
 }
 
 form:has(.oh-dropdown__import-label) :is(button[type="submit"], input[type="submit"]):hover {
-  background: var(--primary-800, #b3331f);
+  background: var(--primary-800, #2e4199);
 }
 
 /* Import modals' "Uploading..." loader. Hidden until htmx marks it as the
@@ -3236,7 +3236,7 @@ form:has(.oh-upload-loader.htmx-request) :is(button[type="submit"], input[type="
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--primary-600, #e54f38);
+  color: var(--primary-600, #4661dd);
 }
 
 .oh-upload-loader__hint {
@@ -3252,7 +3252,7 @@ form:has(.oh-upload-loader.htmx-request) :is(button[type="submit"], input[type="
   margin-top: 0.75rem;
   overflow: hidden;
   border-radius: 9999px;
-  background: var(--primary-100, #fff5f1);
+  background: var(--primary-100, #f5f6ff);
 }
 
 .oh-upload-loader__bar span {
@@ -3260,7 +3260,7 @@ form:has(.oh-upload-loader.htmx-request) :is(button[type="submit"], input[type="
   inset: 0 auto 0 0;
   width: 40%;
   border-radius: 9999px;
-  background: var(--primary-600, #e54f38);
+  background: var(--primary-600, #4661dd);
   animation: oh-upload-slide 1.2s ease-in-out infinite;
 }
 
@@ -3302,7 +3302,7 @@ form:has(.oh-upload-loader.htmx-request) :is(button[type="submit"], input[type="
 }
 
 .oh-dropdown__link:hover {
-  color: var(--primary-600, hsl(8, 77%, 56%)) !important;
+  color: var(--primary-600, hsl(229, 69%, 57%)) !important;
   text-decoration: none !important;
 }
 
@@ -3448,9 +3448,9 @@ form:has(.oh-upload-loader.htmx-request) :is(button[type="submit"], input[type="
 }
 
 .oh-column-config__search:focus-within {
-  border-color: #e54f38;
+  border-color: #4661dd;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(229, 79, 56, 0.12);
+  box-shadow: 0 0 0 3px rgba(70, 97, 221, 0.12);
 }
 
 .oh-column-config__search ion-icon {
@@ -3592,8 +3592,8 @@ form:has(.oh-upload-loader.htmx-request) :is(button[type="submit"], input[type="
   height: 34px;
   margin: 0 2px;
   border-radius: 8px;
-  border: 1px dashed #e54f38;
-  background: rgba(229, 79, 56, 0.06);
+  border: 1px dashed #4661dd;
+  background: rgba(70, 97, 221, 0.06);
 }
 
 .oh-column-config__empty {
@@ -3632,9 +3632,9 @@ form:has(.oh-upload-loader.htmx-request) :is(button[type="submit"], input[type="
 
 .oh-sticky-dropdown_btn.is-column-config-trigger:hover,
 .oh-sticky-dropdown_btn.is-column-config-trigger[aria-expanded="true"] {
-  color: var(--primary-600, #e54f38);
-  border-color: var(--primary-500, #f0c4bc);
-  background: var(--primary-100, #fff5f3);
+  color: var(--primary-600, #4661dd);
+  border-color: var(--primary-500, #b1bfff);
+  background: var(--primary-100, #f5f6ff);
 }
 
 .oh-sticky-dropdown_btn {
@@ -3974,7 +3974,7 @@ span.oh-activity-sidebar__a img {
 }
 
 .oh-profile-section__sidebar-item--active {
-  border-right: 4px solid hsl(8, 77%, 56%);
+  border-right: 4px solid hsl(229, 69%, 57%);
 }
 
 .oh-profile-section__sidebar-link:hover,
@@ -4141,20 +4141,20 @@ span.oh-activity-sidebar__a img {
 }
 
 .oh-general__tab-link--active {
-  border-bottom: 3px solid hsl(8, 77%, 56%);
+  border-bottom: 3px solid hsl(229, 69%, 57%);
 }
 
 @media (max-width: 575.98px) {
   .oh-general__tab-link--active {
     border-bottom: none;
     background-color: rgba(229.194, 79.4444, 56.406, 0.1);
-    color: hsl(8, 77%, 56%);
+    color: hsl(229, 69%, 57%);
     border-radius: 0.25rem;
   }
 
   .oh-general__tab-link--active:focus,
   .oh-general__tab-link--active:focus-visible {
-    color: hsl(8, 77%, 56%);
+    color: hsl(229, 69%, 57%);
   }
 }
 
@@ -4164,8 +4164,8 @@ span.oh-activity-sidebar__a img {
 }
 
 .oh-modal__dialog--custom .oh-general__tab .oh-general__tab-link--active {
-  background-color: #e54f38;
-  border: 1px solid #e54f38;
+  background-color: #4661dd;
+  border: 1px solid #4661dd;
   color: #fff;
   padding: 5px 12px;
   border-radius: 23px;
@@ -4240,7 +4240,7 @@ input[type="range"]::-webkit-slider-thumb {
   height: 20px;
   width: 20px;
   border-radius: 50%;
-  background: #e54f38;
+  background: #4661dd;
   /* 🔴 Thumb color */
   cursor: pointer;
   margin-top: -7px;
@@ -4260,7 +4260,7 @@ input[type="range"]::-moz-range-thumb {
   height: 20px;
   width: 20px;
   border-radius: 50%;
-  background: #e54f38;
+  background: #4661dd;
   cursor: pointer;
   border: none;
 }
@@ -4276,7 +4276,7 @@ input[type="range"]::-ms-thumb {
   height: 20px;
   width: 20px;
   border-radius: 50%;
-  background: #e54f38;
+  background: #4661dd;
   cursor: pointer;
   border: none;
 }
@@ -4467,7 +4467,7 @@ input[type="range"]::-ms-fill-upper {
 }
 
 .pvtFilterBox input[type="checkbox"].pvtFilter {
-  accent-color: #e54f38;
+  accent-color: #4661dd;
   width: 15px;
   height: 15px;
   cursor: pointer;
@@ -4672,7 +4672,7 @@ input[type="range"]::-ms-fill-upper {
 .pvtFilterBox p :nth-child(1) {
   width: 100%;
   border-radius: 6px !important;
-  background-color: hsl(8, 77%, 56%);
+  background-color: hsl(229, 69%, 57%);
   color: hsl(0, 0%, 100%);
   text-decoration: none;
   font-size: 0.9rem;
@@ -4892,7 +4892,7 @@ textarea[data-summernote]:has(+ .note-editor) {
 
 /* Summernote rich-text editor */
 .note-editor.note-frame {
-  border: 1px solid var(--primary-500, #f7c8c1);
+  border: 1px solid var(--primary-500, #b1bfff);
   border-radius: 10px;
   box-shadow: none;
   background: #fff;
@@ -4901,8 +4901,8 @@ textarea[data-summernote]:has(+ .note-editor) {
     box-shadow 0.15s ease;
 }
 .note-editor.note-frame:focus-within {
-  border-color: var(--primary-600, #e54f38);
-  box-shadow: 0 0 0 3px var(--primary-300, #fcedeb);
+  border-color: var(--primary-600, #4661dd);
+  box-shadow: 0 0 0 3px var(--primary-300, #eaeeff);
 }
 .note-editor.note-frame.fullscreen {
   border-radius: 0;
@@ -4914,9 +4914,9 @@ textarea[data-summernote]:has(+ .note-editor) {
   gap: 2px 0;
   padding: 4px 6px;
   margin: 0;
-  background: var(--primary-300, #fcedeb);
+  background: var(--primary-300, #eaeeff);
   border: 0;
-  border-bottom: 1px solid var(--primary-500, #f7c8c1);
+  border-bottom: 1px solid var(--primary-500, #b1bfff);
   border-radius: 10px 10px 0 0;
 }
 .note-editor.note-frame .note-toolbar > .note-btn-group {
@@ -4924,7 +4924,7 @@ textarea[data-summernote]:has(+ .note-editor) {
   align-items: center;
   margin: 0 1px 0 0;
   padding-right: 2px;
-  border-right: 1px solid var(--primary-500, #f7c8c1);
+  border-right: 1px solid var(--primary-500, #b1bfff);
 }
 .note-editor.note-frame .note-toolbar > .note-btn-group:last-child {
   border-right: 0;
@@ -4951,7 +4951,7 @@ textarea[data-summernote]:has(+ .note-editor) {
 }
 .note-editor.note-frame .note-toolbar .note-btn:hover,
 .note-editor.note-frame .note-toolbar .note-btn:focus {
-  background: var(--primary-500, #f7c8c1);
+  background: var(--primary-500, #b1bfff);
   border-color: transparent;
   color: #111827;
 }
@@ -4959,7 +4959,7 @@ textarea[data-summernote]:has(+ .note-editor) {
 .note-editor.note-frame .note-toolbar .note-btn:active {
   background: transparent;
   border-color: transparent;
-  color: var(--primary-600, #e54f38);
+  color: var(--primary-600, #4661dd);
 }
 .note-editor.note-frame .note-toolbar .note-btn [class^="note-icon-"] {
   font-size: 13px;
@@ -5005,7 +5005,7 @@ textarea[data-summernote]:has(+ .note-editor) {
   transition: background-color 0.15s ease;
 }
 .note-editor.note-frame .note-statusbar .note-resizebar:hover {
-  background: var(--primary-300, #fcedeb);
+  background: var(--primary-300, #eaeeff);
 }
 .note-editor.note-frame .note-statusbar .note-icon-bar {
   display: none;
@@ -5058,8 +5058,8 @@ textarea[data-summernote]:has(+ .note-editor) {
 }
 .note-modal .note-input:focus {
   outline: 0;
-  border-color: var(--primary-600, #e54f38);
-  box-shadow: 0 0 0 3px var(--primary-300, #fcedeb);
+  border-color: var(--primary-600, #4661dd);
+  box-shadow: 0 0 0 3px var(--primary-300, #eaeeff);
 }
 .note-modal .note-modal-footer {
   display: flex;
@@ -5074,9 +5074,9 @@ textarea[data-summernote]:has(+ .note-editor) {
   float: none;
   height: auto;
   padding: 8px 18px;
-  border: 1px solid var(--primary-600, #e54f38);
+  border: 1px solid var(--primary-600, #4661dd);
   border-radius: 8px;
-  background: var(--primary-600, #e54f38);
+  background: var(--primary-600, #4661dd);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
@@ -5084,8 +5084,8 @@ textarea[data-summernote]:has(+ .note-editor) {
 .note-modal .note-modal-footer .note-btn:hover,
 .note-modal .note-btn-primary:hover,
 .note-modal .note-btn-primary:focus {
-  background: var(--primary-700, #ce4732);
-  border-color: var(--primary-700, #ce4732);
+  background: var(--primary-700, #3a51bb);
+  border-color: var(--primary-700, #3a51bb);
   color: #fff;
 }
 .note-modal .note-modal-footer .note-btn.disabled,
@@ -5095,8 +5095,8 @@ textarea[data-summernote]:has(+ .note-editor) {
 }
 
 body.dark .note-editor.note-frame {
-  background: #1b1b1b;
-  border-color: #444;
+  background: #0a1128;
+  border-color: #2e3658;
 }
 body.dark .note-editor.note-frame .note-toolbar .note-btn {
   background: transparent;
@@ -5105,45 +5105,45 @@ body.dark .note-editor.note-frame .note-toolbar .note-btn {
 }
 body.dark .note-editor.note-frame .note-toolbar .note-btn:hover,
 body.dark .note-editor.note-frame .note-toolbar .note-btn:focus {
-  background: #2d2d2d;
+  background: #151d3b;
   color: #fff !important;
 }
 body.dark .note-editor.note-frame .note-toolbar .note-btn.active,
 body.dark .note-editor.note-frame .note-toolbar .note-btn:active {
   background: transparent;
-  color: var(--primary-600, #e54f38) !important;
+  color: var(--primary-600, #4661dd) !important;
 }
 body.dark .note-editor.note-frame .note-toolbar > .note-btn-group {
-  border-right-color: #3a3a3a;
+  border-right-color: #2e3658;
 }
 body.dark .note-editor.note-frame .note-dropdown-menu {
-  background: #1b1b1b;
-  border-color: #444;
+  background: #0a1128;
+  border-color: #2e3658;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
 }
 body.dark .note-editor.note-frame .note-dropdown-menu .note-dropdown-item {
-  color: #dfdfdf;
+  color: #e7eaf4;
 }
 body.dark .note-editor.note-frame .note-dropdown-menu .note-dropdown-item:hover {
-  background: #2d2d2d;
+  background: #151d3b;
 }
 body.dark .note-editor.note-frame .note-editing-area .note-editable {
-  background: #242424;
+  background: #151d3b;
   color: #e5e7eb;
 }
 body.dark .note-editor.note-frame .note-statusbar {
   background: transparent;
 }
 body.dark .note-editor.note-frame .note-statusbar .note-resizebar:hover {
-  background: #2d2d2d;
+  background: #151d3b;
 }
 body.dark .note-modal .note-modal-content {
-  background: #1b1b1b;
-  color: #dfdfdf;
+  background: #0a1128;
+  color: #e7eaf4;
 }
 body.dark .note-modal .note-modal-header,
 body.dark .note-modal .note-modal-footer {
-  border-color: #333;
+  border-color: #262d4a;
 }
 body.dark .note-modal .note-modal-footer {
   background: #151515;
@@ -5156,13 +5156,13 @@ body.dark .note-modal .note-form-label {
 }
 body.dark .note-modal .note-input {
   background: #111;
-  border-color: #444;
+  border-color: #2e3658;
   color: #e5e7eb;
 }
 body.dark .note-modal .note-modal-footer .note-btn,
 body.dark .note-modal .note-btn-primary {
-  background: var(--primary-600, #e54f38);
-  border-color: var(--primary-600, #e54f38) !important;
+  background: var(--primary-600, #4661dd);
+  border-color: var(--primary-600, #4661dd) !important;
   color: #fff !important;
 }
 
@@ -5245,7 +5245,7 @@ body.dark .note-modal .note-btn-primary {
   padding: 9px 12px;
   border-top: 1px dashed rgba(128, 128, 128, 0.35);
   font-weight: 600;
-  color: var(--primary-600, #e54f38);
+  color: var(--primary-600, #4661dd);
   /* Pinned to the bottom of the dropdown, so it is in view without scrolling a
      long list of real choices to find it. */
   position: sticky;
@@ -5255,7 +5255,7 @@ body.dark .note-modal .note-btn-primary {
 }
 
 .dark .select2-results__option[id$="-dynamic_create"] {
-  background: #242424;
+  background: #151d3b;
 }
 
 .select2-results__option[id$="-dynamic_create"]::before {
@@ -5267,7 +5267,7 @@ body.dark .note-modal .note-btn-primary {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--primary-600, #e54f38);
+  background: var(--primary-600, #4661dd);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -5275,19 +5275,19 @@ body.dark .note-modal .note-btn-primary {
 }
 
 .select2-container--default .select2-results__option--highlighted[id$="-dynamic_create"] {
-  background-color: var(--primary-600, #e54f38) !important;
+  background-color: var(--primary-600, #4661dd) !important;
   color: #fff !important;
 }
 
 .select2-container--default .select2-results__option--highlighted[id$="-dynamic_create"]::before {
   background: #fff;
-  color: var(--primary-600, #e54f38);
+  color: var(--primary-600, #4661dd);
 }
 
 /* The plain <select> (no Select2): the same entry, as far as <option> can be styled. */
 option[value="dynamic_create"] {
   font-weight: 600;
-  color: var(--primary-600, #e54f38);
+  color: var(--primary-600, #4661dd);
 }
 
 /* Compact SweetAlert2 dialogs (confirmations, results, warnings). The library

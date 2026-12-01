@@ -4,7 +4,7 @@
 {% include 'generic/modern_filter_panel.html' %}
 
 <style>
-  body.dark .ms-toolbar-row .oh-main__titlebar-title { color: #dfdfdf !important; }
+  body.dark .ms-toolbar-row .oh-main__titlebar-title { color: #e7eaf4 !important; }
   /* Active-filter chip row -- colors/sizing copied from the computed
      styles of .oh-titlebar__tag.filter-field / .oh-titlebar__tag-close
      (generic/filter_tags.html) so this hand-built row matches exactly
@@ -18,12 +18,12 @@
     font-size: 13.6px;
     font-weight: 700;
     background: #fff;
-    border: 1px solid rgb(229, 79, 56);
+    border: 1px solid rgb(70, 97, 221);
     color: rgb(28, 28, 28);
   }
   body.dark .ms-filter-tag { background: transparent; color: #f1f5f9; }
   .ms-filter-tag .ms-filter-tag-close {
-    background-color: rgb(229, 79, 56);
+    background-color: rgb(70, 97, 221);
     color: #fff;
     width: 16px;
     height: 16px;
@@ -62,17 +62,17 @@
   }
   .ms-toolbar-row .oh-btn:hover { background-color: hsl(210, 20%, 98%) !important; }
   .ms-toolbar-row .oh-btn.oh-btn--secondary {
-    background-color: hsl(8, 77%, 56%) !important;
-    border-color: hsl(8, 77%, 56%) !important;
+    background-color: hsl(229, 69%, 57%) !important;
+    border-color: hsl(229, 69%, 57%) !important;
     color: #fff !important;
   }
-  .ms-toolbar-row .oh-btn.oh-btn--secondary:hover { background-color: hsl(8, 61%, 50%) !important; }
+  .ms-toolbar-row .oh-btn.oh-btn--secondary:hover { background-color: hsl(229, 53%, 48%) !important; }
   body.dark .ms-toolbar-row .oh-btn {
-    background-color: #242424 !important;
-    border-color: #3a3a3a !important;
+    background-color: #151d3b !important;
+    border-color: #2e3658 !important;
     color: #e5e7eb !important;
   }
-  body.dark .ms-toolbar-row .oh-btn:hover { background-color: #1a1a1a !important; }
+  body.dark .ms-toolbar-row .oh-btn:hover { background-color: #0a1128 !important; }
 
   /* Filter, once something is actually filtered -- the accent border and
      the count badge the standard toolbar shows on its own Filter button
@@ -81,13 +81,13 @@
      is active to build the filter-chip row; this reads the same count
      rather than re-deriving it. */
   .ms-toolbar-row .oh-btn.ms-filter-active {
-    border-color: hsl(8, 77%, 56%) !important;
-    color: hsl(8, 77%, 56%) !important;
+    border-color: hsl(229, 69%, 57%) !important;
+    color: hsl(229, 69%, 57%) !important;
   }
   .ms-filter-badge {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 16px; height: 16px; padding: 0 4px; margin-left: 4px;
-    border-radius: 999px; background: hsl(8, 77%, 56%); color: #fff;
+    border-radius: 999px; background: hsl(229, 69%, 57%); color: #fff;
     font-size: .65rem; font-weight: 700; line-height: 1;
   }
 
@@ -101,7 +101,7 @@
     font-size: .85rem; color: hsl(219, 9%, 29%);
     text-decoration: none; cursor: pointer;
   }
-  .ms-download-template:hover { color: hsl(8, 77%, 56%); }
+  .ms-download-template:hover { color: hsl(229, 69%, 57%); }
   .ms-template-row { display: flex; align-items: center; gap: 6px; }
   .ms-template-tip { width: 280px; left: auto; right: -8px; }
   .ms-template-tip::after { left: auto; right: 14px; }
@@ -152,7 +152,7 @@
     z-index: 50 !important;
   }
   body.dark .ms-toolbar-row .oh-dropdown__menu {
-    background: #242424 !important; border-color: #3a3a3a !important;
+    background: #151d3b !important; border-color: #2e3658 !important;
   }
 
   /* A small gap, not the 1.5rem tried earlier -- that read as the title
@@ -620,7 +620,7 @@
             body.dark .ms-range-preview { color: #e5e7eb; }
             .ms-range-tip { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; outline: none; cursor: help; }
             .ms-range-tip ion-icon { font-size: 15px; color: #9ca3af; }
-            .ms-range-tip:hover ion-icon, .ms-range-tip:focus ion-icon { color: #e54f38; }
+            .ms-range-tip:hover ion-icon, .ms-range-tip:focus ion-icon { color: #4661dd; }
             .ms-range-tip-body { display: none; position: absolute; left: -8px; bottom: calc(100% + 8px); width: 250px; z-index: 5;
                                  padding: 9px 12px; border-radius: 8px; background: #1f2937; color: #f9fafb; text-transform: none;
                                  font-size: .76rem; font-weight: 400; line-height: 1.4; box-shadow: 0 8px 20px rgba(15, 23, 42, .25); }

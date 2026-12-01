@@ -134,10 +134,100 @@ LEGACY_TO_CANOPI = {
     "#fff5f1": "#f5f6ff",
     "#501c14": "#383e51",
     "#190906": "#1a2036",
+    # Near-coral variants of the brand colour found in shipped CSS/templates (hue 5.5-13.5,
+    # mapped to the blue step of nearest lightness). Semantic reds (errors, "clear
+    # filters", avatar palettes) are deliberately not listed.
+    "#3d1510": "#131e4f",
+    "#4a2622": "#131e4f",
+    "#6b1a10": "#202f73",
+    "#6b3327": "#202f73",
+    "#7a3b2c": "#202f73",
+    "#8b3a2b": "#2e4199",
+    "#a3301d": "#2e4199",
+    "#b3321f": "#2e4199",
+    "#b3331f": "#2e4199",
+    "#b4412f": "#3a51bb",
+    "#b53a27": "#2e4199",
+    "#c73f2a": "#3a51bb",
+    "#cc3f29": "#3a51bb",
+    "#cf432e": "#3a51bb",
+    "#d7391d": "#3a51bb",
+    "#e34e38": "#4661dd",
+    "#e54f37": "#4661dd",
+    "#e54f39": "#4661dd",
+    "#e5502f": "#4661dd",
+    "#e8705e": "#5271ff",
+    "#ea6e5a": "#5271ff",
+    "#eb7968": "#5271ff",
+    "#ee7a66": "#5271ff",
+    "#f0c4bc": "#b1bfff",
+    "#f0c9bc": "#b1bfff",
+    "#f0c9c2": "#b1bfff",
+    "#f3b9b0": "#b1bfff",
+    "#f4b8b0": "#b1bfff",
+    "#f5b5ab": "#b1bfff",
+    "#f5c7bf": "#b1bfff",
+    "#f87060": "#5271ff",
+    "#fae2db": "#d4dcff",
+    "#fc8578": "#8299ff",
+    "#fceeea": "#eaeeff",
+    "#fde0db": "#d4dcff",
+    "#fde8e4": "#eaeeff",
+    "#fdecea": "#eaeeff",
+    "#fdeeeb": "#eaeeff",
+    "#fdf1ef": "#eaeeff",
+    "#fdf3f1": "#eaeeff",
+    "#fdf7f6": "#f5f6ff",
+    "#fef2f0": "#eaeeff",
+    "#fef4f2": "#f5f6ff",
+    "#ff6a53": "#5271ff",
+    "#ff7a6b": "#8299ff",
+    "#ffe5e1": "#eaeeff",
+    "#fff1ef": "#eaeeff",
+    "#fff5f3": "#f5f6ff",
+    "#fff7f5": "#f5f6ff",
 }
 
-# Dashboard chart series order (palette.md "Charts").
-CHART_SERIES = ["#5271ff", "#54ab79", "#f59e0b", "#2e4199", "#e0567a", "#5b6483"]
+# Chart series order (palette.md "Charts"). Light series are at least 3:1 on white
+# and dark series at least 3:1 on the dark card (#151d3b) (WCAG 1.4.11). Exports
+# (Excel/PDF) are always on white and use the light series.
+CHART_SERIES = [
+    "#5271ff",
+    "#428866",
+    "#c2410c",
+    "#2e4199",
+    "#e0567a",
+    "#5b6483",
+    "#7c3aed",
+    "#0e7490",
+    "#a16207",
+    "#be185d",
+]
+CHART_SERIES_DARK = [
+    "#8299ff",
+    "#77f2a1",
+    "#fb923c",
+    "#b1bfff",
+    "#f08aa6",
+    "#a3aac2",
+    "#a78bfa",
+    "#22d3ee",
+    "#facc15",
+    "#f472b6",
+]
+# Meaning-bearing chart colours (approved / rejected / pending / neutral info).
+CHART_STATUS = {
+    "success": "#428866",
+    "danger": "#d22b2b",
+    "warning": "#b45309",
+    "info": "#4661dd",
+}
+CHART_STATUS_DARK = {
+    "success": "#77f2a1",
+    "danger": "#f87171",
+    "warning": "#fbbf24",
+    "info": "#8299ff",
+}
 
 
 def _channel(value: int) -> float:

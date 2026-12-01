@@ -21,10 +21,10 @@
     text-align: center;
     box-shadow: 0 1px 3px rgba(0,0,0,.06);
   }
-  body.dark .ms-stat-card { background: #1a1a1a; border-color: #444444; }
+  body.dark .ms-stat-card { background: #0a1128; border-color: #2e3658; }
   .ms-working-days-val { color: #495057; }
-  body.dark .ms-working-days-val { color: #dfdfdf; }
-  body.dark .ms-stat-card__label { color: #bbbbbb; }
+  body.dark .ms-working-days-val { color: #e7eaf4; }
+  body.dark .ms-stat-card__label { color: #a3aac2; }
   .ms-stat-card__label {
     font-size: .72rem;
     font-weight: 700;
@@ -93,7 +93,7 @@
     padding-right: 56px;
   }
   body.dark .ms-table-wrap .fixed-table thead tr th {
-    background-color: #1a1a1a !important;
+    background-color: #0a1128 !important;
   }
   .ms-table-wrap .fixed-table td {
     min-width: 85px;
@@ -176,17 +176,17 @@
     border-right: none !important;
   }
   /* Dark mode */
-  body.dark .ms-table-wrap .oh-table_sticky--wrapper { background: #1a1a1a; }
-  body.dark .ms-table-wrap .fixed-table th, body.dark .ms-table-wrap .fixed-table td { border-color: #444444; }
-  body.dark .ms-table-wrap .fixed-table td { background-color: #1a1a1a !important; color: #dfdfdf; }
+  body.dark .ms-table-wrap .oh-table_sticky--wrapper { background: #0a1128; }
+  body.dark .ms-table-wrap .fixed-table th, body.dark .ms-table-wrap .fixed-table td { border-color: #2e3658; }
+  body.dark .ms-table-wrap .fixed-table td { background-color: #0a1128 !important; color: #e7eaf4; }
   body.dark .ms-table-wrap .fixed-table td:first-child,
   body.dark .ms-table-wrap .fixed-table td:nth-child(2),
-  body.dark .ms-table-wrap .fixed-table td:nth-child(3) { background-color: #1a1a1a !important; }
-  body.dark .ms-table-wrap .fixed-table thead th { background-color: #1a1a1a !important; color: #dfdfdf; }
-  body.dark .ms-table-wrap .fixed-table tbody tr:hover td { background-color: #2e2e2e !important; }
+  body.dark .ms-table-wrap .fixed-table td:nth-child(3) { background-color: #0a1128 !important; }
+  body.dark .ms-table-wrap .fixed-table thead th { background-color: #0a1128 !important; color: #e7eaf4; }
+  body.dark .ms-table-wrap .fixed-table tbody tr:hover td { background-color: #151d3b !important; }
   body.dark .ms-table-wrap .fixed-table tbody tr:hover td:first-child,
   body.dark .ms-table-wrap .fixed-table tbody tr:hover td:nth-child(2),
-  body.dark .ms-table-wrap .fixed-table tbody tr:hover td:nth-child(3) { background-color: #2e2e2e !important; }
+  body.dark .ms-table-wrap .fixed-table tbody tr:hover td:nth-child(3) { background-color: #151d3b !important; }
 
   /* Row-checked highlight — .highlight-selected is the same class
      highlightRow() (static/index/index.js) uses on every Horilla list
@@ -198,7 +198,7 @@
      on :root from the active company theme, so this stays in sync with
      it instead of hardcoding a color. */
   .ms-table-wrap .fixed-table tbody tr.highlight-selected td {
-    background-color: color-mix(in srgb, var(--primary-600, #E54F38) 12%, transparent) !important;
+    background-color: color-mix(in srgb, var(--primary-600, #4661DD) 12%, transparent) !important;
   }
   /* The two STICKY columns (checkbox + Employee) must stay fully opaque —
      a semi-transparent background on a `position: sticky` cell lets the
@@ -208,11 +208,11 @@
      of transparent gives the same visible tint, pre-composited and opaque. */
   .ms-table-wrap .fixed-table tbody tr.highlight-selected td:first-child,
   .ms-table-wrap .fixed-table tbody tr.highlight-selected td:nth-child(2) {
-    background-color: color-mix(in srgb, var(--primary-600, #E54F38) 12%, white) !important;
+    background-color: color-mix(in srgb, var(--primary-600, #4661DD) 12%, white) !important;
   }
   body.dark .ms-table-wrap .fixed-table tbody tr.highlight-selected td:first-child,
   body.dark .ms-table-wrap .fixed-table tbody tr.highlight-selected td:nth-child(2) {
-    background-color: color-mix(in srgb, var(--primary-600, #E54F38) 12%, #1a1a1a) !important;
+    background-color: color-mix(in srgb, var(--primary-600, #4661DD) 12%, #0a1128) !important;
   }
 
   /* Group By bar -- the Employee directory's "Grouped by" breadcrumb. */
@@ -224,7 +224,7 @@
   .ngb-crumb-row:first-of-type .ngb-crumb-sep { display: none; }
   .ngb-crumb-sep { color: #C7C4BA; font-size: 11px; }
   .ngb-crumb-pill { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid #DEDBD4; border-radius: 6px; padding: 2px 8px; }
-  .ngb-crumb-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #FCEEEA; color: var(--primary-600, #E54F38); font-size: 9px; font-weight: 700; flex: 0 0 auto; }
+  .ngb-crumb-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #EAEEFF; color: var(--primary-600, #4661DD); font-size: 9px; font-weight: 700; flex: 0 0 auto; }
   .ngb-crumb-select-wrap { position: relative; display: inline-flex; align-items: center; }
   .ngb-crumb-select-trigger { display: inline-flex; align-items: center; gap: 4px; height: 20px; line-height: 20px; padding: 0; margin: 0; background: transparent; border: 0; font-size: .75rem; font-weight: 500; color: #4B4A45; cursor: pointer; }
   .ngb-crumb-select-trigger ion-icon { font-size: 11px; color: #6F6D66; pointer-events: none; }
@@ -232,13 +232,13 @@
   .ngb-crumb-select-wrap.force-open .ngb-crumb-dropdown { display: block; }
   .ngb-crumb-dropdown ul { margin: 0; padding: 4px 0; list-style: none; font-size: .75rem; }
   .ngb-crumb-option { width: 100%; text-align: left; padding: 6px 12px; white-space: nowrap; background: transparent; border: 0; cursor: pointer; transition: background .12s, color .12s; }
-  .ngb-crumb-option.is-current { color: var(--primary-600, #E54F38); font-weight: 600; }
+  .ngb-crumb-option.is-current { color: var(--primary-600, #4661DD); font-weight: 600; }
   .ngb-crumb-option:disabled { color: #C7C4BA; cursor: not-allowed; }
   .ngb-crumb-option:not(:disabled):hover { background: #F7F6F3; color: #DB6D62; }
   .ngb-crumb-remove { display: inline-flex; align-items: center; padding: 0; line-height: 1; background: transparent; border: 0; color: #6b7280; cursor: pointer; }
   .ngb-crumb-remove:hover { color: #ef4444; }
   .ngb-crumb-remove ion-icon { font-size: 12px; }
-  .ms-ngb-add { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 500; color: var(--primary-600, #E54F38); background: transparent; border: 0; cursor: pointer; }
+  .ms-ngb-add { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 500; color: var(--primary-600, #4661DD); background: transparent; border: 0; cursor: pointer; }
   .ms-ngb-add:hover { text-decoration: underline; }
   .ms-ngb-actions { display: flex; align-items: center; gap: 6px; }
   .ms-ngb-btn { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 500; color: #4B4A45; background: #fff; border: 1px solid #DEDBD4; border-radius: 6px; padding: 4px 10px; cursor: pointer; transition: background .12s; }
@@ -250,7 +250,7 @@
      content is as wide as the visible table, not the scrolled width, so the tag and chevron stay
      in view while the columns scroll sideways. */
   .ms-table-wrap .table-wrapper { container-type: inline-size; }
-  .ms-table-wrap .fixed-table tbody tr.ms-group-row { --gbg: #FCEEEA; --gbg-hover: #FAE2DB; --gline: #F0C9BC; cursor: pointer; }
+  .ms-table-wrap .fixed-table tbody tr.ms-group-row { --gbg: #EAEEFF; --gbg-hover: #D4DCFF; --gline: #B1BFFF; cursor: pointer; }
   .ms-table-wrap .fixed-table tbody tr.ms-group-row[data-depth="1"],
   .ms-table-wrap .fixed-table tbody tr.ms-group-row[data-depth="2"] { --gbg: #F1EFEA; --gbg-hover: #E9E6DE; --gline: #DEDBD4; }
   /* The cell only carries the gap around each group; the card inside it is the group. */
@@ -293,7 +293,7 @@
     gap: 6px; background: #F6F5F1; border-radius: 6px; padding: 2px 8px 2px 4px;
   }
   .ms-group-count { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
-                    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px; background: var(--primary-600, #E54F38); color: #fff;
+                    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px; background: var(--primary-600, #4661DD); color: #fff;
                     font-size: 11px; font-weight: 600; line-height: 1; }
   .ms-group-row[data-depth="1"] .ms-group-count, .ms-group-row[data-depth="2"] .ms-group-count {
     min-width: 18px; height: 18px; padding: 0 4px; background: #fff; color: #6F6D66; border: 1px solid #DEDBD4; font-size: 10px;
@@ -302,7 +302,7 @@
   .ms-group-row[data-depth="1"] .ms-group-name, .ms-group-row[data-depth="2"] .ms-group-name { font-size: 12.5px; }
   .ms-group-unset { font-style: italic; font-weight: 500; }
   .ms-group-tag { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; font-size: 10px; font-weight: 600;
-                  letter-spacing: .025em; text-transform: uppercase; color: var(--primary-600, #E54F38); white-space: nowrap; }
+                  letter-spacing: .025em; text-transform: uppercase; color: var(--primary-600, #4661DD); white-space: nowrap; }
   .ms-group-row[data-depth="1"] .ms-group-tag, .ms-group-row[data-depth="2"] .ms-group-tag { color: #4b5563; }
   .ms-group-tag ion-icon { font-size: 11px; }
   .ms-group-chevron { display: inline-flex; flex: 0 0 auto; color: #4b5563; font-size: 14px; margin-left: 12px; transition: transform .15s; }
@@ -311,10 +311,10 @@
   body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row { --gbg: #3a2a26; --gbg-hover: #46322d; }
   body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row[data-depth="1"],
   body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row[data-depth="2"] { --gbg: #2c2c2c; --gbg-hover: #363636; }
-  body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row td { color: #dfdfdf; }
-  body.dark .ms-group-card { background: #1a1a1a; border-color: #444444; }
-  body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row td, body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row:hover td { background-color: #1a1a1a !important; }
-  body.dark .ms-group-name { color: #dfdfdf; }
+  body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row td { color: #e7eaf4; }
+  body.dark .ms-group-card { background: #0a1128; border-color: #2e3658; }
+  body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row td, body.dark .ms-table-wrap .fixed-table tbody tr.ms-group-row:hover td { background-color: #0a1128 !important; }
+  body.dark .ms-group-name { color: #e7eaf4; }
   body.dark .ms-group-pill { background: transparent !important; }
 
   /* Clickable metric cells */
@@ -339,7 +339,7 @@
     display: none;
     flex-direction: column;
   }
-  body.dark #ms-pop { background: #242424; border-color: #444444; }
+  body.dark #ms-pop { background: #151d3b; border-color: #2e3658; }
   .ms-pop-header {
     display: flex;
     align-items: center;
@@ -354,7 +354,7 @@
     background: #fff;
     border-radius: 10px 10px 0 0;
   }
-  body.dark .ms-pop-header { background: #242424; border-bottom-color: #444444; color: #dfdfdf; }
+  body.dark .ms-pop-header { background: #151d3b; border-bottom-color: #2e3658; color: #e7eaf4; }
   /* Summary strips (conflict metric) — pinned above the scroll area */
   .ms-pop-strips { flex-shrink: 0; }
   /* Only the body rows scroll */
@@ -367,10 +367,10 @@
     border-bottom: 1px solid hsl(213, 22%, 96%);
     font-size: .8rem;
   }
-  body.dark .ms-pop-row { border-bottom-color: #444444; }
+  body.dark .ms-pop-row { border-bottom-color: #2e3658; }
   .ms-pop-row:last-child { border-bottom: none; }
   .ms-pop-date { color: #343a40; font-weight: 500; }
-  body.dark .ms-pop-date { color: #dfdfdf; }
+  body.dark .ms-pop-date { color: #e7eaf4; }
   .ms-pop-badge { font-size: .74rem; color: #6c757d; white-space: nowrap; margin-left: 10px; }
   .ms-pop-empty { padding: 10px 14px; color: #6c757d; font-size: .8rem; margin: 0; }
   .ms-pop-reg-badge {

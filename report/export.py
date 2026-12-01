@@ -24,17 +24,17 @@ from horilla.export_safety import FORMULA_TRIGGERS, neutralize_formula
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Style tokens — Horilla primary (coral / #E54F38)
+# Style tokens — Canopi primary (blue / #4661DD), see horilla_theme/brand.py
 # ---------------------------------------------------------------------------
-COLOR_PRIMARY = "E54F38"
-COLOR_PRIMARY_DARK = "CE4732"
-COLOR_PRIMARY_SOFT = "FCEDEB"
+COLOR_PRIMARY = "4661DD"
+COLOR_PRIMARY_DARK = "3A51BB"
+COLOR_PRIMARY_SOFT = "EAEEFF"
 COLOR_SLATE = "595959"
 COLOR_TEXT = "333333"
-COLOR_ROW_ALT = "FEF6F5"
+COLOR_ROW_ALT = "F5F6FF"
 COLOR_WHITE = "FFFFFF"
-COLOR_BORDER = "F7C8C1"
-COLOR_KPI_VALUE = "AC3B2A"
+COLOR_BORDER = "B1BFFF"
+COLOR_KPI_VALUE = "2E4199"
 COLOR_FILTER_BG = "FFF4CE"
 COLOR_FILTER_BORDER = "E8B84B"
 
@@ -992,7 +992,9 @@ def _chart_palette_hex() -> list[str]:
 
         return list(PALETTE_HEX)
     except Exception:
-        return ["E54F38", "2563EB", "15803D", "7C3AED", "0D9488", "F59E0B"]
+        from horilla_theme.brand import CHART_SERIES
+
+        return [c.lstrip("#").upper() for c in CHART_SERIES]
 
 
 def _add_native_chart(
@@ -1396,8 +1398,7 @@ def export_pdf(
                 "landscape": len(headers) > 5,
                 "dense": len(headers) > 8,
                 "report_ref": payload.get("slug") or meta.get("slug") or "",
-                "product_name": meta.get("product_name")
-                or "Canopi · Standard Reports",
+                "product_name": meta.get("product_name") or "Canopi · Standard Reports",
                 "generated_at": generated_str,
                 "generated_by": meta.get("user") or "",
             },

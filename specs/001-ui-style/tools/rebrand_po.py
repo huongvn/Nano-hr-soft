@@ -23,7 +23,10 @@ ROOT = Path(__file__).resolve().parents[3]
 # Order matters: specific phrases before the generic word rule. These mirror the
 # template/source rewrites done for US1.
 RULES = [
-    (r"Please sign up to access the Horilla HRMS\.", "Please sign up to access Canopi."),
+    (
+        r"Please sign up to access the Horilla HRMS\.",
+        "Please sign up to access Canopi.",
+    ),
     (r"initialize the Horilla HRMS database", "initialize the Canopi database"),
     (r"\bHorilla HR version\b", "Canopi version"),
     (r"Horilla Hr Apps\. eg Dashboard", "Canopi apps, e.g. Dashboard"),
@@ -102,7 +105,9 @@ def main():
         sys.exit("no catalogues found")
     for path in files:
         changed, dropped = process(path)
-        print(f"{path.relative_to(ROOT)}: {changed} lines rewritten, {dropped} duplicates dropped")
+        print(
+            f"{path.relative_to(ROOT)}: {changed} lines rewritten, {dropped} duplicates dropped"
+        )
 
 
 if __name__ == "__main__":

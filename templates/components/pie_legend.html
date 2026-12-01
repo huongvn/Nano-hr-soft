@@ -18,7 +18,7 @@ Usage:
 {% include "components/legend_prefs.html" %}
 <style>
     .pl-legend {
-        --pl-accent: var(--primary-600, #e54f38);
+        --pl-accent: var(--primary-600, #4661dd);
         display: flex;
         flex-wrap: nowrap;
         align-items: center;
@@ -79,7 +79,7 @@ Usage:
         z-index: 50;
     }
     .pl-chip[data-tip]:hover::after { opacity: 1; visibility: visible; }
-    .dark .pl-chip[data-tip]::after { background: #242424; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
+    .dark .pl-chip[data-tip]::after { background: #151d3b; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
     .pl-chip.is-off { opacity: 0.45; }
     .pl-chip.is-off .pl-chip__dot { filter: grayscale(1); }
     .pl-chip__dot {
@@ -115,7 +115,7 @@ Usage:
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
         padding: 8px 4px 6px;
     }
-    .dark .pl-pop__box { background: #242424; }
+    .dark .pl-pop__box { background: #151d3b; }
     .pl-pop__list { max-height: 190px; overflow-y: auto; }
     .pl-pop__row {
         display: flex;
@@ -273,7 +273,7 @@ Usage:
         // legend-driven series and Apex's own legend switched off.
         //   renderChart(key, el, PieLegend.options(el, () => chartInstances[key], 'noun', { ...apexOptions }))
         // `initiallyOff` (optional): labels that start unticked.
-        var DEFAULT_COLORS = ['#E54F38', '#22c55e', '#f59e0b', '#3b82f6', '#a855f7', '#06b6d4', '#ec4899', '#84cc16', '#64748b', '#8b5e3c'];
+        var DEFAULT_COLORS = ['#4661DD', '#22c55e', '#f59e0b', '#3b82f6', '#a855f7', '#06b6d4', '#ec4899', '#84cc16', '#64748b', '#8b5e3c'];
         function options(chartEl, getChart, noun, opts) {
             var legend = forChart(chartEl, getChart, noun);
             var labels = opts.labels || [];
