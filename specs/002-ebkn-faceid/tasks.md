@@ -425,7 +425,7 @@ attendance entry → the snapshot is shown, and a colleague cannot open it.
   - extend the existing Compose wiring test (`base/tests/test_scheduling.py`
     `DeploymentWiringTests`) to assert one `ebkn` replica, no published port in prod,
     and the nginx location.
-- [ ] T038 [P] Load sanity: a test or management script that connects 20 simulated
+- [X] T038 [P] Load sanity: a test or management script that connects 20 simulated
   terminals and sends 1 punch/s each for 60 s. Assert that p99 from receipt to
   attendance is ≤ 10 s (SC-001, SC-009). Record the result in
   `specs/002-ebkn-faceid/live-check.md`. Ask the owner before running it on the

@@ -69,6 +69,7 @@ class Simulator:
             for future in self._waiting.values():
                 if not future.done():
                     future.set_exception(ConnectionError("closed"))
+                    future.exception()  # mark retrieved: the waiter may be gone
             self._waiting.clear()
 
     async def _exchange(self, frame, response_name, timeout=10):
@@ -170,7 +171,14 @@ async def _main(args):
             sim.token = handle.read().strip() or None
     await sim.connect()
     if sim.token is None:
-        print("Register:", await sim.register())
+        registered = await sim.register()
+        print("Register:", registered)
+        if registered != "OK":
+            print(
+                "Refused: add this serial in the app (Biometric devices), then run again."
+            )
+            await sim.close()
+            return
         if args.token_file and sim.token:
             with open(args.token_file, "w", encoding="ascii") as handle:
                 handle.write(sim.token)
