@@ -1,20 +1,26 @@
-"""Server-side chart-to-PNG rendering for report exports (PDF + Excel).
+"""Server-side chart rendering for the PDF report export.
 
-Uses reportlab.graphics — already a pinned dependency via xhtml2pdf/pisa
-(see requirements.txt), so this adds no new package requirement. Renders
-the same bar/donut/line primitives the in-app charts use
-(report/metrics/*.py's payload["charts"]) into standalone PNGs that get
-embedded in the PDF export and, separately, backed by real openpyxl chart
-objects in the Excel export (see report/export.py).
+Uses reportlab.graphics, already installed with xhtml2pdf, so no new package
+is needed. It draws the same bar/donut/line primitives the in-app charts use
+(report/metrics/*.py's payload["charts"]). The Excel export builds native
+openpyxl charts instead (see report/export.py).
+
+Charts are rendered to SVG with the pure-Python renderSVG and embedded in the
+PDF as data URIs; xhtml2pdf draws them as vectors through svglib. They used to
+be rasterised to PNG with renderPM, whose backend (rlPyCairo) is not
+installed, so every chart failed and the PDF claimed there was no data
+(specs/003-report-pdf-fixes).
 """
 
 from __future__ import annotations
 
+import base64
 import logging
-from io import BytesIO
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 
-from reportlab.graphics import renderPM
+from reportlab.graphics import renderSVG
 from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.charts.legends import Legend
 from reportlab.graphics.charts.lineplots import LinePlot
@@ -38,11 +44,42 @@ PALETTE_HEX = [c.lstrip("#").upper() for c in CHART_SERIES]
 
 PALETTE = [colors.HexColor(f"#{value}") for value in PALETTE_HEX]
 
-# reportlab defaults to Times for all chart text. The exported document is set
-# in Helvetica, so unset labels made every chart look pasted in from another
-# system. Helvetica is a built-in Type 1 face, so this needs no font files.
-FONT = "Helvetica"
-FONT_BOLD = "Helvetica-Bold"
+# reportlab defaults to Times for all chart text. Chart labels carry
+# department, shift and employee names, so they use the document's own face,
+# DejaVu Sans (bundled with this app; covers Vietnamese). svglib resolves the
+# SVG font-family through reportlab's registered fonts, so the names below
+# must be registered before a chart is embedded.
+FONT = "DejaVuSans"
+FONT_BOLD = "DejaVuSans-Bold"
+FONT_DIR = Path(__file__).resolve().parent / "static" / "report" / "fonts"
+
+
+def register_fonts() -> bool:
+    """Register the bundled faces with reportlab once; False if missing."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    registered = set(pdfmetrics.getRegisteredFontNames())
+    try:
+        for name, filename in (
+            (FONT, "DejaVuSans.ttf"),
+            (FONT_BOLD, "DejaVuSans-Bold.ttf"),
+        ):
+            if name not in registered:
+                pdfmetrics.registerFont(TTFont(name, str(FONT_DIR / filename)))
+    except Exception:  # pragma: no cover - fonts are in the repository
+        logger.exception("Report chart fonts could not be registered")
+        return False
+    return True
+
+
+@dataclass
+class ChartImage:
+    """One chart for the PDF: ok (with an SVG data URI), empty or failed."""
+
+    status: str
+    data_uri: Optional[str] = None
+
 
 WIDTH = 560
 HEIGHT = 260
@@ -51,40 +88,47 @@ HEIGHT = 260
 LEGEND_COL = 150
 
 
-def render_chart_png(
+def render_chart(
     chart: dict[str, Any], width: int = WIDTH, height: int = HEIGHT
-) -> Optional[bytes]:
-    """Render one payload["charts"] entry to a PNG. Returns None if the
-    chart has no plottable data — callers should skip it in that case."""
+) -> ChartImage:
+    """
+    Render one payload["charts"] entry for the PDF.
+
+    - ``empty``: the chart has no plottable data; the PDF says so.
+    - ``failed``: drawing raised; the error is logged and the PDF says the
+      chart could not be shown, never that there is no data.
+    - ``ok``: ``data_uri`` is an SVG data URI for an ``<img>``.
+    """
     categories = chart.get("categories") or []
     series = [s for s in (chart.get("series") or []) if s.get("data")]
     if not categories or not series:
-        return None
+        return ChartImage("empty")
 
     chart_type = (chart.get("type") or "bar").lower()
     try:
+        register_fonts()
         if chart_type in ("donut", "pie"):
             drawing = _pie_drawing(categories, series[0], width, height)
         elif chart_type == "line":
             drawing = _line_drawing(categories, series, width, height)
         else:
             drawing = _bar_drawing(categories, series, width, height)
-
-        buf = BytesIO()
-        renderPM.drawToFile(drawing, buf, fmt="PNG", dpi=150)
-        return buf.getvalue()
+        svg = renderSVG.drawToString(drawing)
+        if isinstance(svg, bytes):
+            svg = svg.decode("utf-8")
+        # renderSVG writes an unfilled line as "fill: None", which is not
+        # CSS; svglib then warns on every line chart.
+        svg = svg.replace("fill: None", "fill: none").encode("utf-8")
+        return ChartImage(
+            "ok", "data:image/svg+xml;base64," + base64.b64encode(svg).decode("ascii")
+        )
     except Exception:
-        # A chart that fails to render used to return None, which callers
-        # treat as "no data" -- so a genuine rendering failure surfaced on a
-        # board document as "No data for the selected period". Log it so the
-        # two are distinguishable, and still degrade to no image rather than
-        # failing the whole export.
         logger.exception(
             "Chart render failed (type=%s, id=%s)",
             chart_type,
             chart.get("id") or "?",
         )
-        return None
+        return ChartImage("failed")
 
 
 def _legend(pairs: list[tuple], x: float, y: float) -> Legend:
