@@ -22,6 +22,10 @@
                     data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
                     hx-target="#BiometricDeviceTestFormTarget"
                     class="oh-checkpoint-badge text-info mr-2">{% trans "Sync time" %}</a>
+                <a hx-get="{% url 'ebkn-time-zone' device.id %}"
+                    data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
+                    hx-target="#BiometricDeviceTestFormTarget"
+                    class="oh-checkpoint-badge text-info mr-2">{% trans "Time zone" %}</a>
                 <a hx-get="{% url 'ebkn-fetch-logs' device.id %}"
                     data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
                     hx-target="#BiometricDeviceTestFormTarget"

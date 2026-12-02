@@ -66,6 +66,8 @@ class BiometricDevices(HorillaModel):
         ("out", _("Out Device")),
         ("alternate", _("Alternate In/Out Device")),
         ("system", _("System Direction(In/Out) Device")),
+        # EBKN only (FR-007a): first recognition of the day in, last one out.
+        ("first_last", _("First In / Last Out Device")),
     ]
     id = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     name = models.CharField(max_length=100, verbose_name=_("Name"))
@@ -651,6 +653,8 @@ class EbknCommand(models.Model):
     APPROVE = "approve"
     BLOCK = "block"
     UNBLOCK = "unblock"
+    READ_SETTING = "read_setting"
+    SET_TIME_ZONE = "set_time_zone"
     KINDS = [
         (SYNC_TIME, _("Sync time")),
         (FETCH_LOGS, _("Fetch logs")),
@@ -658,8 +662,10 @@ class EbknCommand(models.Model):
         (APPROVE, _("Approve")),
         (BLOCK, _("Block")),
         (UNBLOCK, _("Unblock")),
+        (READ_SETTING, _("Read setting")),
+        (SET_TIME_ZONE, _("Set time zone")),
     ]
-    RUNNABLE = (SYNC_TIME, FETCH_LOGS, IMPORT_USERS)
+    RUNNABLE = (SYNC_TIME, FETCH_LOGS, IMPORT_USERS, READ_SETTING, SET_TIME_ZONE)
     STATUSES = [
         ("queued", _("Queued")),
         ("running", _("Running")),

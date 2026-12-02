@@ -195,3 +195,98 @@ class ImportUsersCommandTests(TestCase):
             [("1", "Nguyễn A", True), ("2", "Trần B", False), ("3", "Lê C", True)],
         )
         self.assertFalse(BiometricEmployees.objects.exists())
+
+
+class ReadSettingCommandTests(TestCase):
+    def test_keeps_every_value_the_terminal_returns(self):
+        terminal = make_terminal("GATE-7", state=EbknTerminal.STATE_APPROVED)
+        gw = gateway.Gateway()
+
+        def respond(message):
+            if message.name == "GetDeviceInfoExt":
+                return {
+                    "ParamName": message.get("ParamName"),
+                    "Value1": "1",
+                    "Value2": "pool.ntp.org",
+                    "Value3": "8",
+                    "Result": "OK",
+                }
+            return {"Result": "OK"}
+
+        term = ScriptedTerminal(gw, terminal.pk, "GATE-7", respond)
+        command = commands.queue(terminal, EbknCommand.READ_SETTING, param="NTPServer")
+        async_to_sync(drain)(gw, commands.run_queued)
+        command.refresh_from_db()
+        self.assertEqual(command.status, "done", command.result)
+        self.assertEqual(
+            term.requests("GetDeviceInfoExt")[0].get("ParamName"), "NTPServer"
+        )
+        self.assertEqual(command.result["param"], "NTPServer")
+        self.assertEqual(command.result["fields"]["Value2"], "pool.ntp.org")
+        self.assertEqual(command.result["fields"]["Value3"], "8")
+
+
+@override_settings(TIME_ZONE="Asia/Ho_Chi_Minh")
+class SetTimeZoneCommandTests(TestCase):
+    def setUp(self):
+        self.terminal = make_terminal("GATE-8", state=EbknTerminal.STATE_APPROVED)
+        self.gw = gateway.Gateway()
+        self.ntp = {
+            "Value1": "1.cn.pool.ntp.org",
+            "Value2": "480",
+            "Value3": "60",
+            "Value4": "",
+            "Value5": "",
+        }
+
+    def terminal_answers(self, accept=True):
+        def respond(message):
+            if message.name == "GetDeviceInfoExt":
+                return dict(self.ntp, ParamName="NTPServer", Result="OK")
+            if message.name == "SetDeviceInfoExt":
+                if accept:
+                    for key in self.ntp:
+                        self.ntp[key] = (
+                            message.get(key, "")
+                            if key in message.fields
+                            else self.ntp[key]
+                        )
+                return {"ParamName": "NTPServer", "Result": "OK" if accept else "Fail"}
+            if message.name == "GetTime":
+                return {"Result": "OK", "Time": codec.format_device_time()}
+            return {"Result": "OK"}
+
+        return ScriptedTerminal(self.gw, self.terminal.pk, "GATE-8", respond)
+
+    def run_it(self):
+        command = commands.queue(self.terminal, EbknCommand.SET_TIME_ZONE)
+        async_to_sync(drain)(self.gw, commands.run_queued)
+        command.refresh_from_db()
+        return command
+
+    def test_sets_only_the_offset_then_syncs_the_clock(self):
+        term = self.terminal_answers()
+        command = self.run_it()
+        self.assertEqual(command.status, "done", command.result)
+        (sent,) = term.requests("SetDeviceInfoExt")
+        self.assertEqual(sent.get("ParamName"), "NTPServer")
+        self.assertEqual(sent.get("Value1"), "1.cn.pool.ntp.org")
+        self.assertEqual(sent.get("Value2"), "420")
+        self.assertEqual(sent.get("Value3"), "60")
+        self.assertEqual(
+            (command.result["before"], command.result["after"]), ("480", "420")
+        )
+        self.assertEqual(len(term.requests("SetTime")), 1)
+        self.assertLessEqual(abs(command.result["drift_seconds"]), 2)
+
+    def test_refusal_is_reported(self):
+        self.terminal_answers(accept=False)
+        command = self.run_it()
+        self.assertEqual(command.status, "failed")
+        self.assertIn("Fail", command.result["error"])
+
+    def test_offset_formatting(self):
+        self.assertEqual(commands.format_offset(420), "UTC+07:00")
+        self.assertEqual(commands.format_offset("480"), "UTC+08:00")
+        self.assertEqual(commands.format_offset(-330), "UTC-05:30")
+        self.assertEqual(commands.install_offset_minutes(), 420)

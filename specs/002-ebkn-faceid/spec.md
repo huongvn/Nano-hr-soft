@@ -50,6 +50,17 @@ behaviour is the reference for this feature, including the lessons in its histor
 - Q: Which photo is pushed to terminals as the face? → A: A separate attendance face
   photo, kept apart from the profile photo (FR-019).
 
+### Session 2026-12-02 (live terminal test)
+
+- Q: One terminal is used for both check-in and check-out. How are the in/out
+  times chosen? → A: The first recognition of the working day is the check-in
+  and the last one is the check-out ("first in, last out"). Recognitions in
+  between are kept as logs but do not change the times. No duplicate-scan
+  suppression is needed (FR-007a).
+- Q: The terminal's clock jumped back to one hour fast after a successful Sync time
+  (its own NTP sync with a GMT+8 zone, most likely). Can the app set the
+  terminal's time zone? → A: Add a "Time zone" action on the device card (FR-013a).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Face recognitions become attendance (Priority: P1)
@@ -238,7 +249,7 @@ open that attendance entry. The snapshot taken at that moment is shown.
 
 - **FR-001**: Administrators MUST be able to add an "EBKN FaceID" terminal with a
   serial number, name, company and direction (in / out / alternate / system, where
-  the terminal decides),
+  the terminal decides / first in, last out),
   in the same device list as the other supported brands.
 - **FR-002**: The system MUST accept a connection only from an added, approved, not
   blocked terminal whose credentials match the ones the system issued to that serial.
@@ -258,6 +269,13 @@ open that attendance entry. The snapshot taken at that moment is shown.
 - **FR-007**: Each stored log for a mapped employee MUST be applied to attendance
   through the same check-in/check-out rules and direction options as the existing
   terminal types.
+- **FR-007a**: In the "first in, last out" direction, the employee's attendance
+  for a working day MUST have one check-in at the earliest recognition of that day
+  and one check-out at the latest, whatever order the recognitions arrive in
+  (live, after an offline period, or re-fetched). A single recognition leaves the
+  day checked in. Recognitions in between are kept as logs. Working days follow the
+  app's existing rules, including night shifts. The option is offered for EBKN
+  terminals only.
 - **FR-008**: The system MUST acknowledge each recognition to the terminal only after
   storing it, so the terminal re-sends anything not stored.
 - **FR-009**: Repeated deliveries of the same recognition MUST NOT create a second log
@@ -281,6 +299,12 @@ open that attendance entry. The snapshot taken at that moment is shown.
   the terminal loses power without closing the connection.
 - **FR-013**: Administrators MUST be able to set an online terminal's clock to server
   time.
+
+- **FR-013a**: Administrators MUST be able to read the terminal's own network-time
+  setting (NTP server and time zone) and set the terminal's time zone to the
+  install's time zone from the device card, so the terminal's own time sync stops
+  moving its clock away from the server. The result, or the terminal's refusal, is
+  shown and recorded like the other terminal actions.
 
 **Employees and faces on terminals**
 

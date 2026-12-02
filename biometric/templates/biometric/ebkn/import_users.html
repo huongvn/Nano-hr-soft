@@ -30,7 +30,7 @@
                             <select name="employee_{{ row.user.user_id }}" class="oh-select">
                                 <option value="">---</option>
                                 {% for employee in employees %}
-                                <option value="{{ employee.pk }}" {% if row.suggestion and row.suggestion.pk == employee.pk %}selected{% endif %}>{{ employee }}{% if employee.badge_id %} ({{ employee.badge_id }}){% endif %}</option>
+                                <option value="{{ employee.pk }}" {% if row.suggestion and row.suggestion.pk == employee.pk %}selected{% endif %}>{{ employee }}</option>
                                 {% endfor %}
                             </select>
                             {% if row.suggestion %}<small>{% trans "suggested by badge ID" %}</small>{% endif %}

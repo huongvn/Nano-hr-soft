@@ -14,7 +14,9 @@ volume, through queryset updates, and carry no company scoping of their own. The
 - `BIO_DEVICE_TYPE` gains `("ebkn", _("EBKN FaceID"))`.
 - The connection fields used by other brands (`machine_ip`, `port`, `zk_password`,
   API keys) stay empty for EBKN.
-- `device_direction` is reused as is (in / out / alternate / system).
+- `device_direction` gains `("first_last", _("First In / Last Out Device"))`
+  (migration `0005`). It is valid for EBKN only (FR-007a); in / out / alternate /
+  system are reused as is.
 - `is_live` / `is_scheduler` do not apply: EBKN pushes, so the polling job skips it.
 
 ### BiometricEmployees (existing, reused as the terminal user mapping)

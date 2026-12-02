@@ -269,3 +269,73 @@ class UnknownAndUnmatchedTests(EbknAdminTestBase):
         self.assertEqual(
             BiometricEmployees.objects.get(device_id=self.device).employee_id, other
         )
+
+
+@override_settings(TIME_ZONE="Asia/Ho_Chi_Minh")
+class TimeZoneScreenTests(EbknAdminTestBase):
+    def url(self):
+        return reverse("ebkn-time-zone", args=[self.device.pk])
+
+    def test_get_reads_the_setting_and_post_sets_it(self):
+        self.login(self.admin)
+        self.client.get(self.url(), **HX)
+        read = EbknCommand.objects.get(kind="read_setting")
+        self.assertEqual(read.args, {"param": "NTPServer"})
+        self.client.post(self.url(), **HX)
+        self.assertTrue(EbknCommand.objects.filter(kind="set_time_zone").exists())
+
+    def test_view_permission_cannot_change_it(self):
+        self.login(self.viewer)
+        self.client.post(self.url(), **HX)
+        self.assertFalse(EbknCommand.objects.filter(kind="set_time_zone").exists())
+
+    def test_panel_shows_mismatch_and_offers_the_fix(self):
+        command = EbknCommand.objects.create(
+            terminal=self.terminal,
+            kind="read_setting",
+            args={"param": "NTPServer"},
+            status="done",
+            result={
+                "param": "NTPServer",
+                "fields": {
+                    "Value1": "1.cn.pool.ntp.org",
+                    "Value2": "480",
+                    "Value3": "60",
+                },
+            },
+        )
+        self.login(self.admin)
+        page = self.client.get(reverse("ebkn-command-status", args=[command.pk]), **HX)
+        self.assertContains(page, "UTC+08:00")
+        self.assertContains(page, "UTC+07:00")
+        self.assertContains(page, "1.cn.pool.ntp.org")
+        self.assertContains(page, "Set the terminal to UTC+07:00")
+
+    def test_panel_when_it_already_matches(self):
+        command = EbknCommand.objects.create(
+            terminal=self.terminal,
+            kind="read_setting",
+            args={"param": "NTPServer"},
+            status="done",
+            result={"param": "NTPServer", "fields": {"Value2": "420"}},
+        )
+        self.login(self.admin)
+        page = self.client.get(reverse("ebkn-command-status", args=[command.pk]), **HX)
+        self.assertContains(page, "uses the app's time zone")
+        self.assertNotContains(page, "Set the terminal to")
+
+    def test_done_change_is_reported(self):
+        command = EbknCommand.objects.create(
+            terminal=self.terminal,
+            kind="set_time_zone",
+            status="done",
+            result={
+                "before": "480",
+                "after": "420",
+                "set_to": "2026-12-2-T16:30:00Z",
+                "drift_seconds": 0,
+            },
+        )
+        self.login(self.admin)
+        page = self.client.get(reverse("ebkn-command-status", args=[command.pk]), **HX)
+        self.assertContains(page, "from UTC+08:00 to UTC+07:00")

@@ -87,7 +87,24 @@ def ebkn_set_state(request, device_id, action):
 
 
 def _command_response(request, command):
-    return render(request, "biometric/ebkn/command_status.html", {"command": command})
+    from django.conf import settings
+
+    context = {"command": command}
+    if command.kind in (EbknCommand.READ_SETTING, EbknCommand.SET_TIME_ZONE):
+        install = commands.install_offset_minutes()
+        fields = (command.result or {}).get("fields", {})
+        result = command.result or {}
+        context.update(
+            install_tz=settings.TIME_ZONE,
+            install_offset=install,
+            install_label=commands.format_offset(install),
+            terminal_offset=fields.get("Value2"),
+            terminal_label=commands.format_offset(fields.get("Value2")),
+            offset_matches=str(fields.get("Value2")) == str(install),
+            before_label=commands.format_offset(result.get("before")),
+            after_label=commands.format_offset(result.get("after")),
+        )
+    return render(request, "biometric/ebkn/command_status.html", context)
 
 
 @login_required
@@ -97,6 +114,24 @@ def _command_response(request, command):
 def ebkn_sync_time(request, device_id):
     terminal = _terminal(device_id)
     command = commands.queue(terminal, EbknCommand.SYNC_TIME, request.user)
+    return _command_response(request, command)
+
+
+@login_required
+@install_required
+@permission_required(CHANGE)
+def ebkn_time_zone(request, device_id):
+    """
+    FR-013a. GET reads the terminal's NTP setting (its own time zone);
+    POST sets that zone to the install's TIME_ZONE and syncs the clock.
+    """
+    terminal = _terminal(device_id)
+    if request.method == "POST":
+        command = commands.queue(terminal, EbknCommand.SET_TIME_ZONE, request.user)
+    else:
+        command = commands.queue(
+            terminal, EbknCommand.READ_SETTING, request.user, param="NTPServer"
+        )
     return _command_response(request, command)
 
 

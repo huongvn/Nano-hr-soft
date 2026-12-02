@@ -18,6 +18,31 @@
         {% elif command.kind == "sync_time" %}
             <p class="text-success">{% blocktrans with t=command.result.set_to %}Terminal clock set to {{ t }}.{% endblocktrans %}</p>
             {% if command.result.drift_seconds is not None %}<p>{% blocktrans with s=command.result.drift_seconds %}Difference now: {{ s }} s.{% endblocktrans %}</p>{% endif %}
+        {% elif command.kind == "read_setting" and command.result.param == "NTPServer" %}
+            <dl class="mb-3">
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Time zone on the terminal" %}</dt>
+                    <dd class="{% if offset_matches %}text-success{% else %}text-danger{% endif %} mb-0"><strong>{{ terminal_label }}</strong></dd></div>
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Time zone of the app" %}</dt>
+                    <dd class="mb-0">{{ install_label }} ({{ install_tz }})</dd></div>
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Network time server" %}</dt>
+                    <dd class="mb-0">{{ command.result.fields.Value1|default:"-" }}</dd></div>
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Sync interval" %}</dt>
+                    <dd class="mb-0">{% if command.result.fields.Value3 %}{{ command.result.fields.Value3 }} {% trans "min" %}{% else %}-{% endif %}</dd></div>
+            </dl>
+            {% if offset_matches %}
+                <p class="text-success mb-0">{% trans "The terminal uses the app's time zone." %}</p>
+            {% else %}
+                <p class="mb-3">{% blocktrans with t=terminal_label a=install_label %}The terminal syncs its clock to {{ t }}, so its times will drift from the app's {{ a }}. Set it to the app's zone; the clock is synced right after.{% endblocktrans %}</p>
+                {% if perms.biometric.change_biometricdevices %}
+                <form hx-post="{% url 'ebkn-time-zone' command.terminal.device_id %}" hx-target="#BiometricDeviceTestFormTarget">
+                    {% csrf_token %}
+                    <button type="submit" class="oh-btn oh-btn--secondary w-100">{% blocktrans with a=install_label %}Set the terminal to {{ a }}{% endblocktrans %}</button>
+                </form>
+                {% endif %}
+            {% endif %}
+        {% elif command.kind == "set_time_zone" %}
+            <p class="text-success">{% blocktrans with b=before_label a=after_label %}Terminal time zone changed from {{ b }} to {{ a }}.{% endblocktrans %}</p>
+            <p class="mb-0">{% blocktrans with t=command.result.set_to %}Clock set to {{ t }}.{% endblocktrans %}{% if command.result.drift_seconds is not None %} {% blocktrans with s=command.result.drift_seconds %}Difference now: {{ s }} s.{% endblocktrans %}{% endif %}</p>
         {% elif command.kind == "import_users" %}
             <p class="text-success">{% blocktrans count n=command.result.users|length %}{{ n }} user read from the terminal.{% plural %}{{ n }} users read from the terminal.{% endblocktrans %}</p>
             <a class="oh-btn oh-btn--secondary" href="{% url 'ebkn-import-review' command.pk %}">{% trans "Review and link" %}</a>

@@ -133,6 +133,34 @@ paths, and the four-way `device_direction` handling including `alternate`).
 5. Mark the log `applied=True`. When the employee is unknown, keep it as unmatched
    (FR-010).
 
+**First in, last out** (added 2026-12-02, FR-007a):
+
+- **How it works.** The day is recomputed from the logs rather than stepped
+  punch by punch.
+  - The working day of a recognition follows `clock_in`'s rule: for a night shift,
+    a time before 12:00 belongs to the previous day. Its window is
+    `[day 00:00, next day 00:00)`, or `[day 12:00, next day 12:00)` for a night
+    shift.
+  - in = the earliest attendance log of that employee in the window; out = the
+    latest one.
+  - The first log of a day goes through `clock_in`, so the attendance, the late-come
+    check and the minimum hours are created as usual.
+  - After that, the day's first activity gets in/out set directly. Worked hours,
+    overtime, validation and early-out are recomputed with the module's own
+    helpers (`activity_datetime`, `format_time`, `overtime_calculation`,
+    `attendance_validate`, `early_out`).
+- **Why not `clock_out`.** `clock_out` updates the employee's latest attendance,
+  not the attendance of the recognition's day. A log that arrives late for an
+  earlier day would land on the wrong record. Recomputing from the logs is
+  order-independent and idempotent.
+- **Logs only.** The span comes from the EBKN logs alone. The first version also
+  counted the times already on the day's activity, so a wrong log corrected
+  during the live test (the terminal had been an hour fast) could not shrink the
+  span. A check-in made by another path that day is therefore replaced by the
+  logs' span.
+- **Scope.** The option is offered for EBKN only. The other brands' handlers do
+  not know it, so the device form refuses it for them.
+
 Unmatched logs are re-applied when an admin maps the user. The `applied` flag prevents
 a second application.
 

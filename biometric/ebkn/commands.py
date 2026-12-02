@@ -197,10 +197,82 @@ async def import_users(gateway, terminal_id, args):
     return {"users": users}
 
 
+async def read_setting(gateway, terminal_id, args):
+    """
+    GetDeviceInfoExt for one parameter (FR-013a). The document lists the
+    names but not what Value1..Value5 mean, so everything the terminal sends
+    back is kept for inspection.
+    """
+    reply = await gateway.request(
+        terminal_id, "GetDeviceInfoExt", ParamName=args["param"]
+    )
+    skip = {"TerminalType", "TerminalID", "DeviceSerialNo"}
+    return {
+        "param": args["param"],
+        "fields": {k: v for k, v in reply.fields.items() if k not in skip},
+    }
+
+
+def install_offset_minutes():
+    """UTC offset of the install's TIME_ZONE right now, in minutes (420 = UTC+7)."""
+    return int(timezone.localtime().utcoffset().total_seconds() // 60)
+
+
+def format_offset(minutes):
+    """420 -> 'UTC+07:00'."""
+    try:
+        minutes = int(minutes)
+    except (TypeError, ValueError):
+        return "?"
+    sign = "+" if minutes >= 0 else "-"
+    return f"UTC{sign}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
+
+
+NTP_VALUES = tuple(f"Value{i}" for i in range(1, 6))
+
+
+async def set_time_zone(gateway, terminal_id, args):
+    """
+    Set the terminal's own time zone (FR-013a). In NTPServer, Value1 is the
+    server, Value2 the UTC offset in minutes and Value3 the sync interval
+    (read from a CP-K11-1000; see live-check.md T046). The current values are
+    read and sent back with only Value2 changed, then read again to check,
+    and the clock is set at once.
+    """
+    offset = int(args.get("offset", install_offset_minutes()))
+    current = await gateway.request(
+        terminal_id, "GetDeviceInfoExt", ParamName="NTPServer"
+    )
+    values = {key: current.fields.get(key, "") for key in NTP_VALUES}
+    before = values["Value2"]
+    values["Value2"] = str(offset)
+    reply = await gateway.request(
+        terminal_id, "SetDeviceInfoExt", ParamName="NTPServer", **values
+    )
+    if reply.get("Result") not in ("OK", ""):
+        raise RuntimeError(f"SetDeviceInfoExt answered {reply.get('Result')}")
+    check = await gateway.request(
+        terminal_id, "GetDeviceInfoExt", ParamName="NTPServer"
+    )
+    after = check.fields.get("Value2", "")
+    if after != str(offset):
+        raise RuntimeError(f"The terminal still reports offset {after} minutes.")
+    result = {
+        "before": before,
+        "after": after,
+        "ntp_server": values["Value1"],
+        "interval": values["Value3"],
+    }
+    result.update(await sync_time(gateway, terminal_id, {}))
+    return result
+
+
 RUNNERS = {
     EbknCommand.SYNC_TIME: sync_time,
     EbknCommand.FETCH_LOGS: fetch_logs,
     EbknCommand.IMPORT_USERS: import_users,
+    EbknCommand.READ_SETTING: read_setting,
+    EbknCommand.SET_TIME_ZONE: set_time_zone,
 }
 
 

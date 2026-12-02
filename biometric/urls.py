@@ -256,4 +256,9 @@ urlpatterns = [
         ebkn_views.ebkn_import_review,
         name="ebkn-import-review",
     ),
+    path(
+        "ebkn/<uuid:device_id>/time-zone/",
+        ebkn_views.ebkn_time_zone,
+        name="ebkn-time-zone",
+    ),
 ]

@@ -450,6 +450,47 @@ attendance entry → the snapshot is shown, and a colleague cannot open it.
 
 ---
 
+## Phase 8: First in, last out (FR-007a, added 2026-12-02 after the live test)
+
+- [X] T042 [US1] Write `biometric/tests/test_ebkn_first_last.py`:
+  - punches at 08:00, 12:00, 13:00 and 17:30 → one activity 08:00–17:30, and the
+    attendance shows in 08:00, out 17:30, worked 09:30;
+  - a single punch → checked in, no check-out;
+  - arrival order 17:30, then 08:00, then 12:00 gives the same result;
+  - a night shift: 22:00 and next-day 06:00 → one working day;
+  - a late log for an earlier day changes that day, not the latest one;
+  - the device form refuses `first_last` for non-EBKN types.
+- [X] T043 [US1] Add `first_last` to `BiometricDevices.BIO_DEVICE_DIRECTION`, with
+  migration `biometric/migrations/0005_first_last_direction.py`, and refuse it for
+  non-EBKN types in `BiometricDeviceForm.clean`.
+- [X] T044 [US1] Implement it in `biometric/ebkn/logs.py` `apply_log`:
+  `_day_window`, `_apply_first_last` (recompute from the logs; `clock_in` for a new
+  day, then set in/out on the day's first activity and recompute with the attendance
+  helpers). Make T042 pass.
+- [X] T045 Re-run the live terminal check (Q5 again) with the terminal on
+  `first_last`, and record the result in `live-check.md`.
+
+## Phase 9: Terminal time zone (FR-013a, added 2026-12-02 after the live test)
+
+The protocol has no time-zone field in `SetDeviceInfo`. The only related setting is
+`GetDeviceInfoExt` / `SetDeviceInfoExt` with `ParamName=NTPServer` and values
+`Value1…Value5`, whose meaning the document does not give. So it is read before
+anything is written.
+
+- [X] T046 [US2] Add a `read_setting` command (`GetDeviceInfoExt`, args `{"param": ...}`,
+  result `{"Value1".."Value5"}`) with a test in `test_ebkn_commands.py`. Read
+  `NTPServer` from the live terminal E2025040033 and record the values in
+  `live-check.md`.
+- [X] T047 [US2] Layout found by T046: Value1 = server, Value2 = UTC offset in minutes,
+  Value3 = interval. Add a
+  `set_time_zone` command (`SetDeviceInfoExt NTPServer`) that keeps the other values
+  and sets the zone to the install's `TIME_ZONE` offset. Add tests.
+- [X] T048 [US2] Add a "Time zone" action on the EBKN card: show the current
+  setting, with a confirm button to set it to the install's zone, POST-only and
+  audited (FR-024).
+- [ ] T049 Live check: set the zone on E2025040033, Sync time, and confirm that the
+  drift stays under 5 s for at least an hour.
+
 ## Dependencies & Execution Order
 
 - **Setup (T001–T003)**: no dependencies.

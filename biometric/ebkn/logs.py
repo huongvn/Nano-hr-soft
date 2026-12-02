@@ -224,7 +224,9 @@ def apply_log(log_pk):
         )
         try:
             with transaction.atomic():
-                if _direction(log, log.terminal.device) == "in":
+                if log.terminal.device.device_direction == "first_last":
+                    _apply_first_last(log, employee)
+                elif _direction(log, log.terminal.device) == "in":
                     clock_in(request)
                 else:
                     clock_out(request)
@@ -234,6 +236,159 @@ def apply_log(log_pk):
             return False
         EbknLog.objects.filter(pk=log.pk).update(applied=True, apply_error="")
         return True
+
+
+def _day_window(employee, moment):
+    """
+    (working day, window start, window end) for a recognition, by the same
+    rule as attendance clock_in: on a night shift a time before 12:00 belongs
+    to the previous day, and the day runs noon to noon.
+    """
+    from datetime import datetime, time, timedelta
+
+    from django.utils import timezone
+
+    from attendance.methods.utils import shift_schedule_today
+    from base.models import EmployeeShiftDay
+
+    tz = timezone.get_default_timezone()
+    local = timezone.localtime(moment, tz)
+    day = local.date()
+    work_info = getattr(employee, "employee_work_info", None)
+    shift = getattr(work_info, "shift_id", None)
+    night = False
+    if shift is not None:
+        weekday = EmployeeShiftDay.objects.filter(
+            day=day.strftime("%A").lower()
+        ).first()
+        if weekday is not None:
+            _minimum, start, end = shift_schedule_today(day=weekday, shift=shift)
+            night = start > end
+    if night:
+        if local.hour < 12:
+            day -= timedelta(days=1)
+        begin = timezone.make_aware(datetime.combine(day, time(12)), tz)
+    else:
+        begin = timezone.make_aware(datetime.combine(day, time.min), tz)
+    return day, begin, begin + timedelta(days=1)
+
+
+def _apply_first_last(log, employee):
+    """
+    "First in, last out" (FR-007a): the working day of this recognition gets
+    one activity from its earliest to its latest recognition.
+
+    Recomputed from the stored logs only -- they are the source of truth in
+    this mode -- so the arrival order does not matter, re-running changes
+    nothing, and a corrected log moves the times back. A check-in made by
+    another path on that day is replaced by the logs' span.
+    clock_out is not used: it updates the employee's latest attendance, which
+    is the wrong record when a log for an earlier day arrives late.
+    """
+    from django.utils import timezone
+
+    from attendance.methods.utils import (
+        Request,
+        format_time,
+        overtime_calculation,
+        shift_schedule_today,
+    )
+    from attendance.models import Attendance, AttendanceActivity
+    from attendance.views.clock_in_out import clock_in, early_out, late_come
+    from attendance.views.views import attendance_validate
+
+    day, begin, end = _day_window(employee, log.punched_at)
+    moments = list(
+        EbknLog.objects.filter(
+            employee_id=employee, punched_at__gte=begin, punched_at__lt=end
+        )
+        .exclude(action__iregex=r"^(" + "|".join(NON_ATTENDANCE_ACTIONS) + r")$")
+        .values_list("punched_at", flat=True)
+    )
+    activities = list(
+        AttendanceActivity.objects.filter(
+            employee_id=employee, attendance_date=day
+        ).order_by("in_datetime", "id")
+    )
+    if not moments:
+        return
+    first, last = min(moments), max(moments)
+
+    if not activities:
+        local = timezone.localtime(first)
+        clock_in(
+            Request(
+                user=employee.employee_user_id,
+                date=local.date(),
+                time=local.time(),
+                datetime=local,
+            )
+        )
+        activities = list(
+            AttendanceActivity.objects.filter(
+                employee_id=employee, attendance_date=day
+            ).order_by("in_datetime", "id")
+        )
+        if not activities:
+            raise RuntimeError(_("Check-in did not create an attendance for that day."))
+
+    activity, extra = activities[0], activities[1:]
+    for other in extra:  # one span per day in this mode
+        other.delete()
+    attendance = Attendance.objects.get(employee_id=employee, attendance_date=day)
+    shift = attendance.shift_id
+    weekday = attendance.attendance_day
+    start_sec = end_sec = None
+    if shift is not None and weekday is not None:
+        _minimum, start_sec, end_sec = shift_schedule_today(day=weekday, shift=shift)
+
+    local_in = timezone.localtime(first)
+    if activity.in_datetime != first:
+        activity.in_datetime = first
+        activity.clock_in = local_in.time()
+        activity.clock_in_date = local_in.date()
+        attendance.attendance_clock_in = local_in.time()
+        attendance.attendance_clock_in_date = local_in.date()
+        attendance.save()
+        attendance.late_come_early_out.filter(type="late_come").delete()
+        if start_sec is not None:
+            late_come(
+                attendance=attendance,
+                start_time=start_sec,
+                end_time=end_sec,
+                shift=shift,
+            )
+
+    if last > first:
+        local_out = timezone.localtime(last)
+        activity.clock_out = local_out.time()
+        activity.clock_out_date = local_out.date()
+        activity.out_datetime = last
+        activity.save()
+        attendance.attendance_clock_out = local_out.time()
+        attendance.attendance_clock_out_date = local_out.date()
+        attendance.attendance_worked_hour = format_time(
+            int((last - first).total_seconds())
+        )
+        attendance.attendance_overtime = overtime_calculation(attendance)
+        attendance.attendance_validated = attendance_validate(attendance)
+        attendance.save()
+        attendance.late_come_early_out.filter(type="early_out").delete()
+        if start_sec is not None:
+            early_out(
+                attendance=attendance,
+                start_time=start_sec,
+                end_time=end_sec,
+                shift=shift,
+            )
+    else:
+        activity.clock_out = None
+        activity.clock_out_date = None
+        activity.out_datetime = None
+        activity.save()
+        attendance.attendance_clock_out = None
+        attendance.attendance_clock_out_date = None
+        attendance.save()
 
 
 def reapply_for(terminal_id, user_id):

@@ -6,35 +6,32 @@
 <div class="oh-modal__dialog-body" id="ebknUnmatched">
     {% for message in messages %}<div class="oh-alert oh-alert--{{ message.tags }} mb-2">{{ message }}</div>{% endfor %}
     {% if groups %}
-    <p>{% trans "Recognitions from terminal users not mapped to an employee. Map the user to apply their logs to attendance." %}</p>
-    <table class="oh-table">
-        <thead><tr>
-            <th>{% trans "Terminal" %}</th><th>{% trans "Terminal user ID" %}</th><th>{% trans "Logs" %}</th>
-            <th>{% trans "From" %}</th><th>{% trans "To" %}</th><th>{% trans "Employee" %}</th>
-        </tr></thead>
-        <tbody>
-        {% for group in groups %}
-            <tr>
-                <td>{{ group.terminal__device__name }}</td><td>{{ group.user_id }}</td><td>{{ group.count }}</td>
-                <td>{{ group.first|date:"Y-m-d H:i" }}</td><td>{{ group.last|date:"Y-m-d H:i" }}</td>
-                <td>
-                    {% if perms.biometric.change_biometricdevices %}
-                    <form hx-post="{% url 'ebkn-map-user' %}" hx-target="#BiometricDeviceTestFormTarget" class="d-flex">
-                        {% csrf_token %}
-                        <input type="hidden" name="terminal_id" value="{{ group.terminal_id }}">
-                        <input type="hidden" name="user_id" value="{{ group.user_id }}">
-                        <select name="employee_id" class="oh-select" required>
-                            <option value="">---</option>
-                            {% for employee in employees %}<option value="{{ employee.pk }}">{{ employee }}{% if employee.badge_id %} ({{ employee.badge_id }}){% endif %}</option>{% endfor %}
-                        </select>
-                        <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small ml-2">{% trans "Map" %}</button>
-                    </form>
-                    {% endif %}
-                </td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <p class="mb-3">{% trans "Recognitions from terminal users not mapped to an employee. Map the user to apply their logs to attendance." %}</p>
+    {% for group in groups %}
+    <div class="oh-card p-3 mb-2">
+        <div class="d-flex justify-content-between flex-wrap mb-2" style="gap: 4px 12px">
+            <strong>{{ group.terminal__device__name }} · {% trans "User" %} {{ group.user_id }}</strong>
+            <span>
+                {% blocktrans count n=group.count %}{{ n }} log{% plural %}{{ n }} logs{% endblocktrans %}
+                · {{ group.first|date:"Y-m-d H:i" }}{% if group.last != group.first %} – {{ group.last|date:"Y-m-d H:i" }}{% endif %}
+            </span>
+        </div>
+        {% if perms.biometric.change_biometricdevices %}
+        <form hx-post="{% url 'ebkn-map-user' %}" hx-target="#BiometricDeviceTestFormTarget"
+            class="d-flex align-items-center" style="gap: 8px">
+            {% csrf_token %}
+            <input type="hidden" name="terminal_id" value="{{ group.terminal_id }}">
+            <input type="hidden" name="user_id" value="{{ group.user_id }}">
+            <select name="employee_id" class="oh-select" style="flex: 1 1 auto; min-width: 0" required
+                aria-label="{% trans 'Employee' %}">
+                <option value="">{% trans "Choose the employee" %}</option>
+                {% for employee in employees %}<option value="{{ employee.pk }}">{{ employee }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="oh-btn oh-btn--secondary" style="flex: 0 0 auto">{% trans "Map" %}</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endfor %}
     {% else %}
     <p>{% trans "No unmatched logs." %}</p>
     {% endif %}

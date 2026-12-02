@@ -108,6 +108,14 @@ class BiometricDeviceForm(ModelForm):
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("machine_type") != "ebkn":
+            if cleaned.get("device_direction") == "first_last":
+                # Only the EBKN path knows this mode; other brands would drop punches.
+                self.add_error(
+                    "device_direction",
+                    _(
+                        "First In / Last Out is available for EBKN FaceID terminals only."
+                    ),
+                )
             return cleaned
         serial = (cleaned.get("ebkn_serial_no") or "").strip()
         if not serial:
