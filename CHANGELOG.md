@@ -32,6 +32,12 @@ date and open a fresh Unreleased above it.
 ### Security      — vulnerabilities fixed; link the advisory and credit the reporter
 -->
 
+### Changed
+
+- `.env.dist` now sets `TIME_ZONE=Asia/Ho_Chi_Minh` (it was `Asia/Kolkata`). Existing
+  installs keep whatever their `.env` sets. Biometric terminals send local time, so
+  the setting must match the terminals' location.
+
 ### Added
 
 - **EBKN FaceID terminals** (FID M50/F500, "WebSocket SDK Protocol") as a new
