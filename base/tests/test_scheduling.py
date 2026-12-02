@@ -198,6 +198,30 @@ class DeploymentWiringTests(SimpleTestCase):
         # Two schedulers reintroduce the duplicate-run problem.
         self.assertEqual(prod["services"]["scheduler"]["deploy"]["replicas"], 1)
 
+    def test_ebkn_gateway_is_one_replica_proxied_by_nginx(self):
+        # The gateway owns every terminal socket: a second copy would split
+        # terminals between processes. In production terminals come through
+        # nginx (TLS), so the gateway port must not be published.
+        from pathlib import Path
+
+        from django.conf import settings
+
+        dev = self._compose("docker-compose.yml")
+        prod = self._compose("docker-compose.prod.yml")
+        self.assertIn("run_ebkn_gateway", str(dev["services"]["ebkn"]["command"]))
+        self.assertEqual(prod["services"]["ebkn"]["deploy"]["replicas"], 1)
+        self.assertEqual(prod["services"]["ebkn"]["ports"], [])
+        self.assertEqual(
+            str(prod["services"]["ebkn"]["environment"]["HORILLA_SKIP_RELEASE_TASKS"]),
+            "1",
+        )
+        nginx = (Path(settings.BASE_DIR) / "docker" / "nginx.conf").read_text()
+        block = nginx[nginx.index("location /ebkn/") :]
+        block = block[: block.index("}")]
+        self.assertIn("http://ebkn:8770", block)
+        self.assertIn("proxy_set_header Upgrade $http_upgrade", block)
+        self.assertIn('proxy_set_header Connection "upgrade"', block)
+
     def test_production_publishes_web_on_localhost_only(self):
         # On every interface, Django's port bypasses nginx: its login rate
         # limit, /metrics/ block and security headers.

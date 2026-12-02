@@ -1,0 +1,48 @@
+{% load i18n %}
+<div id="ebknFacePhoto" class="overflow-hidden rounded-xl border border-secondary-100">
+    <div class="flex items-center justify-between bg-secondary-50 px-3 py-3">
+        <h3 class="text-sm font-semibold text-dark-500">{% trans "Attendance face photo" %}</h3>
+    </div>
+    <div class="bg-white px-3 py-3">
+        {% for message in messages %}<p class="mb-2 text-sm {% if message.tags == 'error' %}text-danger{% else %}text-success{% endif %}">{{ message }}</p>{% endfor %}
+        <p class="mb-2 text-xs text-dark-100">{% trans "Sent to EBKN FaceID terminals so the employee can be recognised. The profile photo is never sent." %}</p>
+        {% if face_photo %}
+            <img src="{{ face_photo.photo.url }}" alt="{% trans 'Attendance face photo' %}" class="mb-2 h-40 w-32 rounded object-cover">
+        {% else %}
+            <p class="mb-2 text-sm italic text-dark-100">{% trans "No face photo." %}</p>
+        {% endif %}
+
+        {% if states %}
+        <dl class="mb-2">
+            {% for state in states %}
+            <div class="flex items-baseline justify-between gap-3 py-1">
+                <dt class="text-sm text-color-600">{{ state.mapping.device_id.name }}</dt>
+                <dd class="text-right text-sm {% if state.face == 'rejected' %}text-danger{% else %}text-dark-500{% endif %}">
+                    {{ state.get_face_display }}{% if state.face_reason %}: {{ state.face_reason }}{% endif %}
+                </dd>
+            </div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+
+        {% if can_manage %}
+        <form hx-post="{% url 'ebkn-face-photo' employee.pk %}" hx-encoding="multipart/form-data"
+            hx-target="#ebknFacePhoto" hx-swap="outerHTML" class="mt-2">
+            {% csrf_token %}
+            {{ form.photo.errors }}
+            <input type="file" name="photo" accept="image/jpeg,image/png" required class="mb-2 block text-sm">
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small">
+                {% if face_photo %}{% trans "Replace" %}{% else %}{% trans "Upload" %}{% endif %}
+            </button>
+        </form>
+        {% if face_photo %}
+        <form hx-post="{% url 'ebkn-face-photo' employee.pk %}" hx-target="#ebknFacePhoto" hx-swap="outerHTML"
+            hx-confirm="{% trans 'Remove the face photo? Terminals will forget this face.' %}" class="mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="remove">
+            <button type="submit" class="oh-btn oh-btn--light oh-btn--small">{% trans "Remove" %}</button>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>

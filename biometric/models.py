@@ -4,13 +4,17 @@ This module contains Django models for managing biometric devices
 and employee attendance within a company.
 """
 
+import re
 import uuid
 
 import requests
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
 from django.db import models
+from django.db.models import Q
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from base.horilla_company_manager import HorillaCompanyManager
@@ -55,12 +59,15 @@ class BiometricDevices(HorillaModel):
         ("cosec", _("Matrix COSEC Biometric")),
         ("dahua", _("Dahua Biometric")),
         ("etimeoffice", _("e-Time Office")),
+        ("ebkn", _("EBKN FaceID")),
     ]
     BIO_DEVICE_DIRECTION = [
         ("in", _("In Device")),
         ("out", _("Out Device")),
         ("alternate", _("Alternate In/Out Device")),
         ("system", _("System Direction(In/Out) Device")),
+        # EBKN only (FR-007a): first recognition of the day in, last one out.
+        ("first_last", _("First In / Last Out Device")),
     ]
     id = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     name = models.CharField(max_length=100, verbose_name=_("Name"))
@@ -134,6 +141,11 @@ class BiometricDevices(HorillaModel):
             )
         elif self.machine_type == "anviz":
             return f"{_('API Url')} : {self.api_url}"
+        elif self.machine_type == "ebkn":
+            return render_template(
+                "biometric/ebkn/card_details.html",
+                {"terminal": getattr(self, "ebkn_terminal", None)},
+            )
         else:
             return ""
 
@@ -375,6 +387,15 @@ class BiometricEmployees(models.Model):
 
         verbose_name = _("Employee in Biometric Device")
         verbose_name_plural = _("Employees in Biometric Device")
+        constraints = [
+            # One terminal user ID belongs to one employee on a device. Rows
+            # without a device are legacy and left alone.
+            models.UniqueConstraint(
+                fields=["device_id", "user_id"],
+                condition=Q(device_id__isnull=False),
+                name="biometric_unique_device_user_id",
+            ),
+        ]
 
 
 class COSECAttendanceArguments(models.Model):
@@ -401,3 +422,328 @@ class COSECAttendanceArguments(models.Model):
 
     def __str__(self):
         return f"{self.device_id} - {self.last_fetch_roll_ovr_count} - {self.last_fetch_seq_number}"
+
+
+# ---------------------------------------------------------------------------
+# EBKN FaceID terminals (specs/002-ebkn-faceid/data-model.md)
+# ---------------------------------------------------------------------------
+
+EBKN_SERIAL_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def validate_ebkn_serial(value):
+    """Serials end up in pages and URLs: allow a plain identifier only."""
+    if not EBKN_SERIAL_RE.match(value or ""):
+        raise ValidationError(
+            _("Use 1-64 letters, digits, dot, dash or underscore."),
+        )
+
+
+class EbknTerminal(HorillaModel):
+    """An EBKN FaceID terminal; extends a BiometricDevices row of type "ebkn"."""
+
+    STATE_PENDING = "pending"
+    STATE_APPROVED = "approved"
+    STATE_BLOCKED = "blocked"
+    STATES = [
+        (STATE_PENDING, _("Waiting for approval")),
+        (STATE_APPROVED, _("Approved")),
+        (STATE_BLOCKED, _("Blocked")),
+    ]
+
+    device = models.OneToOneField(
+        BiometricDevices,
+        on_delete=models.CASCADE,
+        related_name="ebkn_terminal",
+        verbose_name=_("Device"),
+    )
+    serial_no = models.CharField(
+        max_length=64,
+        unique=True,
+        validators=[validate_ebkn_serial],
+        verbose_name=_("Serial number"),
+    )
+    state = models.CharField(
+        max_length=10, choices=STATES, default=STATE_PENDING, verbose_name=_("State")
+    )
+    state_reason = models.CharField(max_length=255, blank=True, default="")
+    # SHA-256 of the token issued at Register; the token itself is never stored.
+    token_hash = models.CharField(max_length=64, blank=True, default="")
+    connected = models.BooleanField(default=False)
+    last_seen = models.DateTimeField(null=True, blank=True)
+    last_ip = models.GenericIPAddressField(null=True, blank=True)
+    device_clock = models.DateTimeField(null=True, blank=True)
+    clock_checked_at = models.DateTimeField(null=True, blank=True)
+    terminal_type = models.CharField(max_length=64, blank=True, default="")
+    firmware = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        verbose_name = _("EBKN terminal")
+        verbose_name_plural = _("EBKN terminals")
+
+    def __str__(self):
+        return self.serial_no
+
+    @property
+    def status(self):
+        """blocked / pending / online / offline (FR-012)."""
+        if self.state == self.STATE_BLOCKED:
+            return "blocked"
+        if self.state == self.STATE_PENDING:
+            return "pending"
+        return "online" if self.connected else "offline"
+
+    def get_status_display(self):
+        return {
+            "blocked": _("Blocked"),
+            "pending": _("Waiting for approval"),
+            "online": _("Online"),
+            "offline": _("Offline"),
+        }[self.status]
+
+    @property
+    def clock_drift(self):
+        """Terminal clock minus server time when it was read, or None."""
+        if not (self.device_clock and self.clock_checked_at):
+            return None
+        return self.device_clock - self.clock_checked_at
+
+    @property
+    def clock_drift_seconds(self):
+        drift = self.clock_drift
+        return None if drift is None else int(drift.total_seconds())
+
+    @property
+    def clock_drift_flagged(self):
+        """More than 5 minutes off (spec edge case "wrong terminal clock")."""
+        seconds = self.clock_drift_seconds
+        return seconds is not None and abs(seconds) > 300
+
+    @property
+    def queued_changes(self):
+        return self.user_syncs.count()
+
+
+class EbknLog(models.Model):
+    """One recognition reported by a terminal."""
+
+    SOURCE_LIVE = "live"
+    SOURCE_REFETCH = "refetch"
+    SOURCES = [(SOURCE_LIVE, _("Live")), (SOURCE_REFETCH, _("Fetched again"))]
+
+    terminal = models.ForeignKey(
+        EbknTerminal, on_delete=models.PROTECT, related_name="logs"
+    )
+    log_id = models.CharField(max_length=32, blank=True, default="")
+    user_id = models.CharField(max_length=100, verbose_name=_("Terminal user ID"))
+    punched_at = models.DateTimeField(verbose_name=_("Time"))
+    verify_mode = models.CharField(max_length=32, blank=True, default="")
+    attend_stat = models.CharField(max_length=32, blank=True, default="")
+    action = models.CharField(max_length=32, blank=True, default="")
+    trans_id = models.CharField(max_length=64, blank=True, default="")
+    source = models.CharField(max_length=8, choices=SOURCES, default=SOURCE_LIVE)
+    employee_id = models.ForeignKey(
+        Employee,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="ebkn_logs",
+        verbose_name=_("Employee"),
+    )
+    applied = models.BooleanField(default=False)
+    apply_error = models.TextField(blank=True, default="")
+    snapshot = models.ImageField(
+        upload_to="biometric/ebknlog/snapshot/%Y/%m/", null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("EBKN log")
+        verbose_name_plural = _("EBKN logs")
+        ordering = ["-punched_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["terminal", "log_id"],
+                condition=~Q(log_id=""),
+                name="biometric_ebknlog_unique_log_id",
+            ),
+            models.UniqueConstraint(
+                fields=["terminal", "user_id", "punched_at"],
+                name="biometric_ebknlog_unique_user_time",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["employee_id", "punched_at"]),
+            models.Index(fields=["applied", "employee_id"]),
+        ]
+
+    def __str__(self):
+        return f"{self.terminal} {self.user_id} {self.punched_at}"
+
+
+class EbknUserSync(models.Model):
+    """
+    Queue row: make terminal user ``user_id`` correct on this terminal (FR-016).
+
+    Keyed by the terminal user ID, as in the reference: when the mapping or
+    the employee is gone, this row is what still says which user to delete.
+    The desired state is read when the row is processed, so several edits
+    while the terminal is offline collapse into one push of the end state.
+    """
+
+    terminal = models.ForeignKey(
+        EbknTerminal, on_delete=models.CASCADE, related_name="user_syncs"
+    )
+    user_id = models.CharField(max_length=100)
+    employee = models.ForeignKey(
+        Employee,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="ebkn_syncs",
+    )
+    with_photo = models.BooleanField(default=False)
+    version = models.PositiveIntegerField(default=1)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["terminal", "user_id"],
+                name="biometric_ebknusersync_unique_user",
+            ),
+        ]
+
+
+class EbknUserState(models.Model):
+    """Last push result for one mapping, shown in the UI."""
+
+    RESULTS = [
+        ("synced", _("Synced")),
+        ("failed", _("Failed")),
+        ("deleted", _("Deleted")),
+    ]
+    FACES = [
+        ("none", _("No face")),
+        ("accepted", _("Face accepted")),
+        ("rejected", _("Face not accepted")),
+    ]
+    mapping = models.OneToOneField(
+        BiometricEmployees, on_delete=models.CASCADE, related_name="ebkn_state"
+    )
+    synced_at = models.DateTimeField(null=True, blank=True)
+    result = models.CharField(max_length=8, choices=RESULTS, blank=True, default="")
+    face = models.CharField(max_length=8, choices=FACES, default="none")
+    face_reason = models.CharField(max_length=255, blank=True, default="")
+    photo_digest = models.CharField(max_length=64, blank=True, default="")
+
+
+class EbknCommand(models.Model):
+    """
+    One admin action on a terminal. Rows are also the audit trail of every
+    terminal action (FR-024): approve/block/unblock finish at once, the others
+    run in the gateway.
+    """
+
+    SYNC_TIME = "sync_time"
+    FETCH_LOGS = "fetch_logs"
+    IMPORT_USERS = "import_users"
+    APPROVE = "approve"
+    BLOCK = "block"
+    UNBLOCK = "unblock"
+    READ_SETTING = "read_setting"
+    SET_TIME_ZONE = "set_time_zone"
+    RECALCULATE = "recalculate"
+    KINDS = [
+        (SYNC_TIME, _("Sync time")),
+        (FETCH_LOGS, _("Fetch logs")),
+        (IMPORT_USERS, _("Import users")),
+        (APPROVE, _("Approve")),
+        (BLOCK, _("Block")),
+        (UNBLOCK, _("Unblock")),
+        (READ_SETTING, _("Read setting")),
+        (SET_TIME_ZONE, _("Set time zone")),
+        (RECALCULATE, _("Recalculate attendance")),
+    ]
+    RUNNABLE = (SYNC_TIME, FETCH_LOGS, IMPORT_USERS, READ_SETTING, SET_TIME_ZONE)
+    STATUSES = [
+        ("queued", _("Queued")),
+        ("running", _("Running")),
+        ("done", _("Done")),
+        ("failed", _("Failed")),
+    ]
+
+    terminal = models.ForeignKey(
+        EbknTerminal, on_delete=models.CASCADE, related_name="commands"
+    )
+    kind = models.CharField(max_length=16, choices=KINDS)
+    args = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=8, choices=STATUSES, default="queued")
+    result = models.JSONField(default=dict, blank=True)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def finish(self, status, result=None):
+        self.status = status
+        self.result = result or {}
+        self.finished_at = timezone.now()
+        self.save(update_fields=["status", "result", "finished_at"])
+
+
+class EbknUnknownAttempt(models.Model):
+    """A connection from a serial nobody has added yet (FR-003)."""
+
+    serial_no = models.CharField(
+        max_length=64, unique=True, validators=[validate_ebkn_serial]
+    )
+    terminal_type = models.CharField(max_length=64, blank=True, default="")
+    first_seen = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(default=timezone.now)
+    last_ip = models.GenericIPAddressField(null=True, blank=True)
+    attempts = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-last_seen"]
+
+
+class EmployeeFacePhoto(HorillaModel):
+    """
+    The attendance face photo pushed to terminals (Q2 = B). Kept apart from
+    the profile photo, which is never sent.
+    """
+
+    employee = models.OneToOneField(
+        Employee,
+        on_delete=models.CASCADE,
+        related_name="face_photo",
+        verbose_name=_("Employee"),
+    )
+    photo = models.ImageField(
+        upload_to="biometric/employeefacephoto/photo/", verbose_name=_("Face photo")
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    class Meta:
+        verbose_name = _("Attendance face photo")
+        verbose_name_plural = _("Attendance face photos")
+        permissions = [
+            ("manage_face_enrolment", _("Can manage attendance face photos")),
+        ]

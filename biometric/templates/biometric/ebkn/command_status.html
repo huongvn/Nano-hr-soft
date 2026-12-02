@@ -1,0 +1,63 @@
+{% load i18n %}
+<div class="oh-modal__dialog-header pb-0">
+    <h2 class="oh-modal__dialog-title">{{ command.terminal.device.name }}: {{ command.get_kind_display }}</h2>
+    <button class="oh-modal__close" aria-label="{% trans 'Close' %}"><ion-icon name="close-outline"></ion-icon></button>
+</div>
+<div class="oh-modal__dialog-body"
+    {% if command.status == "queued" or command.status == "running" %}
+    hx-get="{% url 'ebkn-command-status' command.pk %}" hx-trigger="load delay:2s"
+    hx-target="#BiometricDeviceTestFormTarget"
+    {% endif %}>
+    {% if command.kind == "recalculate" and command.status == "queued" %}
+        <p>{% trans "Queued: the recalculation starts within 30 seconds. You can close this and keep working." %}</p>
+    {% elif command.kind == "recalculate" and command.status == "running" %}
+        <p>{% blocktrans with d=command.result.progress|default:0 t=command.result.total|default:0 %}Recalculating... {{ d }} of {{ t }} day(s).{% endblocktrans %}</p>
+    {% elif command.status == "queued" or command.status == "running" %}
+        <p>{% trans "Waiting for the terminal..." %} ({{ command.get_status_display }})</p>
+    {% elif command.status == "done" %}
+        {% if command.kind == "fetch_logs" %}
+            <p class="text-success">{% blocktrans with new=command.result.new known=command.result.known %}{{ new }} new log(s) added; {{ known }} were already known.{% endblocktrans %}</p>
+            {% if command.result.skipped %}<p>{% blocktrans with n=command.result.skipped %}{{ n }} skipped (not attendance or outside the range).{% endblocktrans %}</p>{% endif %}
+            {% if command.result.error %}<p class="text-danger">{{ command.result.error }}</p>{% endif %}
+        {% elif command.kind == "sync_time" %}
+            <p class="text-success">{% blocktrans with t=command.result.set_to %}Terminal clock set to {{ t }}.{% endblocktrans %}</p>
+            {% if command.result.drift_seconds is not None %}<p>{% blocktrans with s=command.result.drift_seconds %}Difference now: {{ s }} s.{% endblocktrans %}</p>{% endif %}
+        {% elif command.kind == "read_setting" and command.result.param == "NTPServer" %}
+            <dl class="mb-3">
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Time zone on the terminal" %}</dt>
+                    <dd class="{% if offset_matches %}text-success{% else %}text-danger{% endif %} mb-0"><strong>{{ terminal_label }}</strong></dd></div>
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Time zone of the app" %}</dt>
+                    <dd class="mb-0">{{ install_label }} ({{ install_tz }})</dd></div>
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Network time server" %}</dt>
+                    <dd class="mb-0">{{ command.result.fields.Value1|default:"-" }}</dd></div>
+                <div class="d-flex justify-content-between py-1"><dt>{% trans "Sync interval" %}</dt>
+                    <dd class="mb-0">{% if command.result.fields.Value3 %}{{ command.result.fields.Value3 }} {% trans "min" %}{% else %}-{% endif %}</dd></div>
+            </dl>
+            {% if offset_matches %}
+                <p class="text-success mb-0">{% trans "The terminal uses the app's time zone." %}</p>
+            {% else %}
+                <p class="mb-3">{% blocktrans with t=terminal_label a=install_label %}The terminal syncs its clock to {{ t }}, so its times will drift from the app's {{ a }}. Set it to the app's zone; the clock is synced right after.{% endblocktrans %}</p>
+                {% if perms.biometric.change_biometricdevices %}
+                <form hx-post="{% url 'ebkn-time-zone' command.terminal.device_id %}" hx-target="#BiometricDeviceTestFormTarget">
+                    {% csrf_token %}
+                    <button type="submit" class="oh-btn oh-btn--secondary w-100">{% blocktrans with a=install_label %}Set the terminal to {{ a }}{% endblocktrans %}</button>
+                </form>
+                {% endif %}
+            {% endif %}
+        {% elif command.kind == "set_time_zone" %}
+            <p class="text-success">{% blocktrans with b=before_label a=after_label %}Terminal time zone changed from {{ b }} to {{ a }}.{% endblocktrans %}</p>
+            <p class="mb-0">{% blocktrans with t=command.result.set_to %}Clock set to {{ t }}.{% endblocktrans %}{% if command.result.drift_seconds is not None %} {% blocktrans with s=command.result.drift_seconds %}Difference now: {{ s }} s.{% endblocktrans %}{% endif %}</p>
+        {% elif command.kind == "recalculate" %}
+            <p class="text-success">{% blocktrans with d=command.result.days e=command.result.employees b=command.result.begin en=command.result.end %}Recalculated {{ d }} day(s) for {{ e }} employee(s), {{ b }} to {{ en }}.{% endblocktrans %}</p>
+            <p class="mb-0">{% blocktrans with l=command.result.late x=command.result.early %}Late arrivals now: {{ l }} · Early departures now: {{ x }}.{% endblocktrans %}</p>
+            {% if command.result.errors %}<p class="text-danger mb-0">{% blocktrans with n=command.result.errors %}{{ n }} day(s) could not be recalculated; see the server log.{% endblocktrans %}</p>{% endif %}
+        {% elif command.kind == "import_users" %}
+            <p class="text-success">{% blocktrans count n=command.result.users|length %}{{ n }} user read from the terminal.{% plural %}{{ n }} users read from the terminal.{% endblocktrans %}</p>
+            <a class="oh-btn oh-btn--secondary" href="{% url 'ebkn-import-review' command.pk %}">{% trans "Review and link" %}</a>
+        {% else %}
+            <p class="text-success">{% trans "Done." %}</p>
+        {% endif %}
+    {% else %}
+        <p class="text-danger">{% trans "Failed" %}: {{ command.result.error }}</p>
+    {% endif %}
+</div>

@@ -847,6 +847,24 @@ def biometric_device_test(request, device_id):
         return HttpResponse("Device not found.", status=404)
 
     script = ""
+    if device.machine_type == "ebkn":
+        terminal = getattr(device, "ebkn_terminal", None)
+        if terminal is not None and terminal.status == "online":
+            return HttpResponse(
+                render_connection_response(
+                    _("Connected"), _("The terminal is online."), "success"
+                )
+            )
+        return HttpResponse(
+            render_connection_response(
+                _("Not connected"),
+                _(
+                    "EBKN terminals connect to the server themselves. Check the "
+                    "server address in the terminal menu, and approve the terminal."
+                ),
+                "warning",
+            )
+        )
     try:
         if device.machine_type == "zk":
             script = test_zkteco_connection(device)
@@ -931,6 +949,10 @@ def biometric_device_fetch_logs(request, device_id=None):
     device = BiometricDevices.find(device_id)
     if not device:
         return HttpResponse("Device not found.", status=404)
+    if device.machine_type == "ebkn":
+        from .ebkn_views import ebkn_fetch_logs
+
+        return ebkn_fetch_logs(request, device_id=device.pk)
     script = ""
     if device.machine_type == "zk":
         attendance_count, error_message = zk_biometric_attendance_logs(device)
@@ -1232,6 +1254,8 @@ def biometric_device_employees(request, device_id, **kwargs):
     """
     previous_data = request.GET.urlencode()
     device = BiometricDevices.find(device_id)
+    if device and device.machine_type == "ebkn":
+        return redirect("ebkn-terminal-employees", device_id=device.pk)
     if device:
         try:
             if device.machine_type == "zk":
@@ -2673,7 +2697,11 @@ def poll_biometric_devices():
     import time
 
     now = time.monotonic()
-    for device in BiometricDevices.objects.filter(is_scheduler=True):
+    # EBKN terminals push their logs to the gateway; there is nothing to poll.
+    devices = BiometricDevices.objects.filter(is_scheduler=True).exclude(
+        machine_type="ebkn"
+    )
+    for device in devices:
         handler = _BIOMETRIC_SCHEDULERS.get(device.machine_type)
         if handler is None:
             continue

@@ -17,7 +17,13 @@ from employee.models import Employee
 from horilla.horilla_middlewares import _thread_locals
 from horilla_widgets.forms import default_select_option_template
 
-from .models import BiometricDevices, BiometricEmployees
+from .models import (
+    BiometricDevices,
+    BiometricEmployees,
+    EbknTerminal,
+    EbknUnknownAttempt,
+    validate_ebkn_serial,
+)
 
 
 class BiometricDeviceForm(ModelForm):
@@ -41,6 +47,7 @@ class BiometricDeviceForm(ModelForm):
         "api_url": 12,
         "api_key": 12,
         "api_secret": 12,
+        "ebkn_serial_no": 12,
     }
 
     class Meta:
@@ -72,11 +79,164 @@ class BiometricDeviceForm(ModelForm):
             ),
         }
 
+    ebkn_serial_no = forms.CharField(
+        required=False,
+        max_length=64,
+        label=_("Serial number"),
+        help_text=_("As shown in the terminal's system information menu."),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         company_widget = self.fields["company_id"].widget
         if isinstance(company_widget, forms.Select):
             company_widget.option_template_name = default_select_option_template
+        terminal = (
+            getattr(self.instance, "ebkn_terminal", None) if self.instance.pk else None
+        )
+        if terminal is not None:
+            self.fields["ebkn_serial_no"].initial = terminal.serial_no
+        else:
+            # "Add" from the unknown-terminals panel passes the serial along.
+            request = getattr(_thread_locals, "request", None)
+            serial = request.GET.get("ebkn_serial") if request else None
+            if serial and not self.is_bound:
+                self.fields["ebkn_serial_no"].initial = serial
+                self.fields["machine_type"].initial = "ebkn"
+                self.fields["name"].initial = serial
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("machine_type") != "ebkn":
+            if cleaned.get("device_direction") == "first_last":
+                # Only the EBKN path knows this mode; other brands would drop punches.
+                self.add_error(
+                    "device_direction",
+                    _(
+                        "First In / Last Out is available for EBKN FaceID terminals only."
+                    ),
+                )
+            return cleaned
+        serial = (cleaned.get("ebkn_serial_no") or "").strip()
+        if not serial:
+            self.add_error(
+                "ebkn_serial_no", _("The serial number is required for EBKN FaceID.")
+            )
+            return cleaned
+        try:
+            validate_ebkn_serial(serial)
+        except forms.ValidationError as error:
+            self.add_error("ebkn_serial_no", error)
+            return cleaned
+        taken = EbknTerminal.objects.filter(serial_no=serial)
+        if self.instance.pk:
+            taken = taken.exclude(device=self.instance)
+        if taken.exists():
+            self.add_error(
+                "ebkn_serial_no", _("Another device already uses this serial number.")
+            )
+        cleaned["ebkn_serial_no"] = serial
+        # EBKN terminals dial in: no address or credentials to keep.
+        for field in ("machine_ip", "zk_password", "bio_username", "bio_password"):
+            cleaned[field] = ""
+        cleaned["port"] = None
+        return cleaned
+
+    def save(self, commit=True):
+        device = super().save(commit=commit)
+        if commit and device.machine_type == "ebkn":
+            serial = self.cleaned_data["ebkn_serial_no"]
+            terminal = EbknTerminal.objects.filter(device=device).first()
+            if terminal is None:
+                EbknTerminal.objects.create(device=device, serial_no=serial)
+            elif terminal.serial_no != serial:
+                # A different terminal: whatever the old one proved is void.
+                EbknTerminal.objects.filter(pk=terminal.pk).update(
+                    serial_no=serial,
+                    state=EbknTerminal.STATE_PENDING,
+                    state_reason="",
+                    token_hash="",
+                    connected=False,
+                )
+            EbknUnknownAttempt.objects.filter(serial_no=serial).delete()
+        return device
+
+
+class EmployeeFacePhotoForm(Form):
+    """Upload or replace an attendance face photo (Q2 = B)."""
+
+    photo = forms.ImageField(
+        label=_("Face photo"),
+        help_text=_("Frontal face, good light, nothing covering the face."),
+    )
+
+    def clean_photo(self):
+        from biometric.ebkn import faces
+
+        photo = self.cleaned_data["photo"]
+        try:
+            faces.prepare(photo.read())
+        except faces.FaceImageError as error:
+            raise forms.ValidationError(str(error)) from error
+        finally:
+            photo.seek(0)
+        return photo
+
+
+class EbknRecalculateForm(Form):
+    """Date range for recalculating first-in/last-out attendance (FR-007c)."""
+
+    begin = forms.DateField(
+        label=_("From"), widget=forms.DateInput(attrs={"type": "date"})
+    )
+    end = forms.DateField(label=_("To"), widget=forms.DateInput(attrs={"type": "date"}))
+    use_current_shift = forms.BooleanField(
+        required=False,
+        label=_("Use each employee's current shift"),
+        help_text=_(
+            "Tick when shifts were missing or wrong on those days. Unticked, each "
+            "day keeps the shift recorded on it (or takes the current one if it had none)."
+        ),
+    )
+
+    MAX_DAYS = 62
+
+    def clean(self):
+        cleaned = super().clean()
+        begin, end = cleaned.get("begin"), cleaned.get("end")
+        if begin and end:
+            if end < begin:
+                raise forms.ValidationError(_("The end date is before the start date."))
+            if (end - begin).days >= self.MAX_DAYS:
+                raise forms.ValidationError(
+                    _("Recalculate at most %(days)s days at a time.")
+                    % {"days": self.MAX_DAYS}
+                )
+        return cleaned
+
+
+class EbknFetchLogsForm(Form):
+    """Date range for re-fetching an EBKN terminal's logs (FR-011)."""
+
+    begin = forms.DateField(
+        label=_("From"), widget=forms.DateInput(attrs={"type": "date"})
+    )
+    end = forms.DateField(label=_("To"), widget=forms.DateInput(attrs={"type": "date"}))
+
+    MAX_DAYS = 31
+
+    def clean(self):
+        cleaned = super().clean()
+        begin, end = cleaned.get("begin"), cleaned.get("end")
+        if begin and end:
+            if end < begin:
+                raise forms.ValidationError(_("The end date is before the start date."))
+            if (end - begin).days >= self.MAX_DAYS:
+                raise forms.ValidationError(
+                    _("Fetch at most %(days)s days at a time.")
+                    % {"days": self.MAX_DAYS}
+                )
+        return cleaned
 
 
 class BiometricDeviceSchedulerForm(ModelForm):

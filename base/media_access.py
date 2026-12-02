@@ -59,6 +59,17 @@ _MAX_RELATED_ROWS = 100
 
 _registry_cache = None
 
+# Apps whose files need a stricter rule than the generic one register it here
+# (prefix -> rule(user, path) -> bool), from their AppConfig.ready(). A
+# matching rule decides alone: the generic employee / manager / view-permission
+# rule is not consulted, so e.g. a reporting manager does not see an attendance
+# face photo just because they manage the employee.
+PATH_RULES = {}
+
+
+def register_path_rule(prefix, rule):
+    PATH_RULES[prefix] = rule
+
 
 def _upload_prefix(model, field):
     """Directory a field's files are stored in, or None if it is not derivable."""
@@ -111,8 +122,7 @@ def find_holders(path):
     candidates = [
         (model, field_name)
         for model, field_name, prefix in _registry()
-        if (prefix and path.startswith(prefix))
-        or model._meta.app_label == app_label
+        if (prefix and path.startswith(prefix)) or model._meta.app_label == app_label
         # Fields with no derivable prefix (upload_to="") store at the root.
         or (not prefix and "/" not in path)
     ]
@@ -247,6 +257,9 @@ def user_can_access_media(user, path):
         return False
     if getattr(user, "is_superuser", False):
         return True
+    for prefix, rule in PATH_RULES.items():
+        if path.startswith(prefix):
+            return bool(rule(user, path))
     if is_open_media(path):
         return True
     if not is_model_media(path):

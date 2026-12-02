@@ -1,0 +1,48 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <a href="{% url 'ebkn-terminal-employees' command.terminal.device_id %}" class="oh-btn oh-btn--light mr-2">{% trans "Back" %}</a>
+            <div class="oh-main__titlebar-title fw-bold mb-0">{{ command.terminal.device.name }} · {% trans "Users on the terminal" %}</div>
+        </div>
+    </section>
+    <p>{% trans "Tick the rows to link. Nothing is linked or changed until you confirm. A linked user takes the employee's name on the terminal." %}</p>
+    <form method="post">
+        {% csrf_token %}
+        <table class="oh-table">
+            <thead><tr>
+                <th></th><th>{% trans "Terminal user ID" %}</th><th>{% trans "Name on terminal" %}</th>
+                <th>{% trans "Face enrolled" %}</th><th>{% trans "Employee" %}</th>
+            </tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>{% if not row.existing %}<input type="checkbox" name="confirm" value="{{ row.user.user_id }}">{% endif %}</td>
+                    <td>{{ row.user.user_id }}</td>
+                    <td>{{ row.user.name }}</td>
+                    <td>{% if row.user.face %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</td>
+                    <td>
+                        {% if row.existing %}
+                            {% trans "Already linked to" %} {{ row.existing.employee_id }}
+                        {% else %}
+                            <select name="employee_{{ row.user.user_id }}" class="oh-select">
+                                <option value="">---</option>
+                                {% for employee in employees %}
+                                <option value="{{ employee.pk }}" {% if row.suggestion and row.suggestion.pk == employee.pk %}selected{% endif %}>{{ employee }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if row.suggestion %}<small>{% trans "suggested by badge ID" %}</small>{% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5">{% trans "The terminal has no users." %}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <button type="submit" class="oh-btn oh-btn--secondary mt-3">{% trans "Link ticked users" %}</button>
+    </form>
+</div>
+{% endblock %}

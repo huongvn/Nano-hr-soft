@@ -1,0 +1,25 @@
+{% load i18n %}
+<div class="oh-modal__dialog-header pb-0">
+    <h2 class="oh-modal__dialog-title">{% trans "Fetch logs" %}: {{ terminal.device.name }}</h2>
+    <button class="oh-modal__close" aria-label="{% trans 'Close' %}"><ion-icon name="close-outline"></ion-icon></button>
+</div>
+<div class="oh-modal__dialog-body">
+    <form hx-post="{% url 'ebkn-fetch-logs' terminal.device_id %}" hx-target="#BiometricDeviceTestFormTarget" class="p-3 pt-0">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <p>{% trans "Only logs the app does not have yet are added." %}</p>
+        <div class="row">
+            <div class="col-6">
+                <label class="oh-label" for="{{ form.begin.id_for_label }}">{{ form.begin.label }}</label>
+                {{ form.begin.errors }}{{ form.begin }}
+            </div>
+            <div class="col-6">
+                <label class="oh-label" for="{{ form.end.id_for_label }}">{{ form.end.label }}</label>
+                {{ form.end.errors }}{{ form.end }}
+            </div>
+        </div>
+        <div class="oh-modal__dialog-footer p-0 pt-3">
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Fetch" %}</button>
+        </div>
+    </form>
+</div>

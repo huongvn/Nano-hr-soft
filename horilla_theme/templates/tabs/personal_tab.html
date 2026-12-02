@@ -520,4 +520,11 @@
             </section>
         {% endif %}
     </div>
+    {% if "biometric"|app_installed %}
+        {% if perms.biometric.manage_face_enrolment or request.user == employee.employee_user_id %}
+            <section class="lg:col-span-4">
+                <div hx-get="{% url 'ebkn-face-photo' employee.pk %}" hx-trigger="load" hx-swap="outerHTML"></div>
+            </section>
+        {% endif %}
+    {% endif %}
 </div>

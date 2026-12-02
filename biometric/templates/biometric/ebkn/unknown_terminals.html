@@ -1,0 +1,33 @@
+{% load i18n %}<div id="ebknUnknownTerminals">
+{% if attempts %}
+<div class="oh-card p-3 mb-3">
+    <strong>{% trans "Unknown EBKN terminals trying to connect" %}</strong>
+    <p class="mb-2">{% trans "These terminals are refused until you add them. Add only terminals you recognise." %}</p>
+    <table class="oh-table">
+        <thead><tr>
+            <th>{% trans "Serial number" %}</th><th>{% trans "Type" %}</th><th>{% trans "Address" %}</th>
+            <th>{% trans "First seen" %}</th><th>{% trans "Last seen" %}</th><th>{% trans "Attempts" %}</th><th></th>
+        </tr></thead>
+        <tbody>
+        {% for attempt in attempts %}
+            <tr>
+                <td>{{ attempt.serial_no }}</td><td>{{ attempt.terminal_type }}</td><td>{{ attempt.last_ip|default:"-" }}</td>
+                <td>{{ attempt.first_seen|date:"Y-m-d H:i" }}</td><td>{{ attempt.last_seen|date:"Y-m-d H:i" }}</td><td>{{ attempt.attempts }}</td>
+                <td>
+                    {% if perms.biometric.add_biometricdevices %}
+                    <a class="oh-btn oh-btn--secondary oh-btn--small" data-toggle="oh-modal-toggle" data-target="#genericModal"
+                        hx-target="#genericModalBody"
+                        hx-get="{% url 'biometric-device-add' %}?ebkn_serial={{ attempt.serial_no|urlencode }}">{% trans "Add" %}</a>
+                    {% endif %}
+                    {% if perms.biometric.change_biometricdevices %}
+                    <a class="oh-btn oh-btn--light oh-btn--small" hx-post="{% url 'ebkn-unknown-dismiss' attempt.pk %}"
+                        hx-target="#ebknUnknownTerminals" hx-swap="outerHTML">{% trans "Dismiss" %}</a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+</div>

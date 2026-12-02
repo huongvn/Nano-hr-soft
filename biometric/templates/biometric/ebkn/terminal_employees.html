@@ -1,0 +1,159 @@
+{% extends 'index.html' %}
+{% load i18n static %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'view-biometric-devices' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline"></ion-icon>{% trans "Biometric Devices" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0 d-flex align-items-center" style="gap: 10px">
+                    {{ device.name }}
+                    <span class="d-inline-flex align-items-center" style="gap: 6px; font-size: 0.85rem; font-weight: 500">
+                        <span class="oh-dot oh-dot--small {% if terminal.status == 'online' %}oh-dot--success{% elif terminal.status == 'blocked' %}oh-dot--danger{% elif terminal.status == 'pending' %}oh-dot--warning{% else %}oh-dot--info{% endif %}"></span>
+                        {{ terminal.get_status_display }}
+                    </span>
+                </div>
+                <div class="text-muted" style="font-size: 0.85rem">
+                    {% trans "Serial number" %} {{ terminal.serial_no }} · {% blocktrans count n=rows|length %}{{ n }} employee on this terminal{% plural %}{{ n }} employees on this terminal{% endblocktrans %}
+                </div>
+            </div>
+        </div>
+        <div class="oh-main__titlebar oh-main__titlebar--right">
+            {% if perms.biometric.change_biometricdevices %}
+            <button class="oh-btn oh-btn--secondary oh-btn--shadow d-inline-flex align-items-center"
+                style="gap: 6px" {% if terminal.status != "online" %}disabled title="{% trans 'The terminal must be online.' %}"{% endif %}
+                hx-post="{% url 'ebkn-import-users' device.id %}"
+                hx-target="#BiometricDeviceTestFormTarget" data-toggle="oh-modal-toggle"
+                data-target="#BiometricDeviceTestModal">
+                <ion-icon name="cloud-download-outline"></ion-icon>{% trans "Import users from terminal" %}
+            </button>
+            {% endif %}
+        </div>
+    </section>
+
+    {% for message in messages %}<div class="oh-alert oh-alert--{{ message.tags }} mb-3">{{ message }}</div>{% endfor %}
+
+    {% if perms.biometric.change_biometricdevices %}
+    <form method="post" action="{% url 'ebkn-assign' device.id %}" class="oh-card p-3 mb-4">
+        {% csrf_token %}
+        <div class="mb-3">
+            <h3 class="fw-bold mb-1" style="font-size: 1rem">{% trans "Assign employees" %}</h3>
+            <p class="text-muted mb-0" style="font-size: 0.85rem">
+                {% trans "Pick employees, or a whole department or company. Each gets a numeric terminal user ID (the badge ID when it is a number), and is sent to the terminal with their attendance face photo." %}
+            </p>
+        </div>
+        <div class="row align-items-end" style="row-gap: 12px">
+            <div class="col-12 col-lg-5">
+                <label class="oh-label" for="ebknAssignEmployees">{% trans "Employees" %}</label>
+                <select id="ebknAssignEmployees" name="employee_ids" multiple class="oh-select oh-select-2 w-100"
+                    data-placeholder="{% trans 'Search employees' %}">
+                    {% for employee in employees %}<option value="{{ employee.pk }}">{{ employee }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-6 col-lg-3">
+                <label class="oh-label" for="ebknAssignDepartment">{% trans "or a whole department" %}</label>
+                <select id="ebknAssignDepartment" name="department_id" class="oh-select w-100">
+                    <option value="">{% trans "Any department" %}</option>
+                    {% for department in departments %}<option value="{{ department.pk }}">{{ department }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-6 col-lg-2">
+                <label class="oh-label" for="ebknAssignCompany">{% trans "or a whole company" %}</label>
+                <select id="ebknAssignCompany" name="company_id" class="oh-select w-100">
+                    <option value="">{% trans "Any company" %}</option>
+                    {% for company in companies %}<option value="{{ company.pk }}">{{ company }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-lg-2">
+                <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow w-100 d-inline-flex align-items-center justify-content-center" style="gap: 6px">
+                    <ion-icon name="person-add-outline"></ion-icon>{% trans "Assign" %}
+                </button>
+            </div>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if rows %}
+    <div class="oh-sticky-table">
+        <div class="oh-sticky-table__table">
+            <div class="oh-sticky-table__thead">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__th">{% trans "Employee" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 160px">{% trans "Terminal user ID" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 200px">{% trans "Sync" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 240px">{% trans "Face" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 120px">{% trans "Actions" %}</div>
+                </div>
+            </div>
+            <div class="oh-sticky-table__tbody">
+                {% for row in rows %}
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__sd">
+                        <div class="oh-profile oh-profile--md">
+                            <div class="oh-profile__avatar mr-2">
+                                <img src="{{ row.mapping.employee_id.get_avatar }}" class="oh-profile__image" alt="">
+                            </div>
+                            <span class="oh-profile__name oh-text--dark">{{ row.mapping.employee_id.get_full_name }}</span>
+                        </div>
+                    </div>
+                    <div class="oh-sticky-table__td"><strong>{{ row.mapping.user_id }}</strong></div>
+                    <div class="oh-sticky-table__td">
+                        {% if row.queued %}
+                            <span class="d-inline-flex align-items-center" style="gap: 6px">
+                                <span class="oh-dot oh-dot--small oh-dot--warning"></span>{% trans "Waiting to send" %}
+                            </span>
+                            {% if row.error %}<div class="text-danger" style="font-size: 0.8rem">{{ row.error|truncatechars:80 }}</div>{% endif %}
+                        {% elif row.state %}
+                            <span class="d-inline-flex align-items-center" style="gap: 6px">
+                                <span class="oh-dot oh-dot--small {% if row.state.result == 'failed' %}oh-dot--danger{% else %}oh-dot--success{% endif %}"></span>{{ row.state.get_result_display }}
+                            </span>
+                            {% if row.state.synced_at %}<div class="text-muted" style="font-size: 0.8rem">{{ row.state.synced_at|date:"d/m/Y H:i" }}</div>{% endif %}
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </div>
+                    <div class="oh-sticky-table__td">
+                        {% if row.state %}
+                            <span class="d-inline-flex align-items-center" style="gap: 6px">
+                                <span class="oh-dot oh-dot--small {% if row.state.face == 'accepted' %}oh-dot--success{% elif row.state.face == 'rejected' %}oh-dot--danger{% else %}oh-dot--info{% endif %}"></span>{{ row.state.get_face_display }}
+                            </span>
+                            {% if row.state.face_reason %}<div class="text-danger" style="font-size: 0.8rem">{{ row.state.face_reason|truncatechars:80 }}</div>{% endif %}
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </div>
+                    <div class="oh-sticky-table__td">
+                        {% if perms.biometric.change_biometricdevices %}
+                        <div class="oh-btn-group">
+                            <form method="post" action="{% url 'ebkn-resend' device.id row.mapping.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="oh-btn oh-btn--light-bkg" title="{% trans 'Send again' %}" aria-label="{% trans 'Send again' %}">
+                                    <ion-icon name="refresh-outline"></ion-icon>
+                                </button>
+                            </form>
+                            <form method="post" action="{% url 'ebkn-unassign' device.id row.mapping.pk %}"
+                                onsubmit="return confirm('{% trans "Remove this employee from the terminal? Their face is deleted from the terminal too." %}')">
+                                {% csrf_token %}
+                                <button type="submit" class="oh-btn oh-btn--danger-outline" title="{% trans 'Remove from terminal' %}" aria-label="{% trans 'Remove from terminal' %}">
+                                    <ion-icon name="trash-outline"></ion-icon>
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="oh-card p-4 text-center text-muted">{% trans "No employees on this terminal yet. Assign some above, or import the users already on the terminal." %}</div>
+    {% endif %}
+
+    <div class="oh-modal" id="BiometricDeviceTestModal" role="dialog" aria-hidden="true">
+        <div class="oh-modal__dialog" style="max-width: 550px" id="BiometricDeviceTestFormTarget"></div>
+    </div>
+</div>
+{% endblock %}

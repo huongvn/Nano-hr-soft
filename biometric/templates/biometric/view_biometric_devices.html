@@ -70,6 +70,9 @@
         </span>
     </div> {% endcomment %}
 
+        {% if perms.biometric.view_biometricdevices %}
+        <div hx-get="{% url 'ebkn-unknown-terminals' %}" hx-trigger="load, every 30s" hx-swap="innerHTML"></div>
+        {% endif %}
         <div id="biometricDeviceList">
             <div
                 class="oh-wrapper"
