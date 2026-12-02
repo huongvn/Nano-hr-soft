@@ -655,6 +655,7 @@ class EbknCommand(models.Model):
     UNBLOCK = "unblock"
     READ_SETTING = "read_setting"
     SET_TIME_ZONE = "set_time_zone"
+    RECALCULATE = "recalculate"
     KINDS = [
         (SYNC_TIME, _("Sync time")),
         (FETCH_LOGS, _("Fetch logs")),
@@ -664,6 +665,7 @@ class EbknCommand(models.Model):
         (UNBLOCK, _("Unblock")),
         (READ_SETTING, _("Read setting")),
         (SET_TIME_ZONE, _("Set time zone")),
+        (RECALCULATE, _("Recalculate attendance")),
     ]
     RUNNABLE = (SYNC_TIME, FETCH_LOGS, IMPORT_USERS, READ_SETTING, SET_TIME_ZONE)
     STATUSES = [

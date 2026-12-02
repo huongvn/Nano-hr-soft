@@ -48,6 +48,71 @@ def trim_ebkn_snapshots():
     return removed
 
 
+STALE_RECALCULATION = timedelta(hours=2)
+
+
+def run_ebkn_recalculations():
+    """
+    Run queued "Recalculate attendance" commands (FR-007c) here, in the
+    scheduler process: a long recalculation must not hold a web worker or the
+    gateway's database thread. Each day is its own short transaction; progress
+    is written to the command so the popup can show it.
+    """
+    from datetime import date
+
+    from biometric.ebkn import logs
+    from biometric.models import EbknCommand
+
+    now = timezone.now()
+    EbknCommand.objects.filter(
+        kind=EbknCommand.RECALCULATE,
+        status="running",
+        created_at__lt=now - STALE_RECALCULATION,
+    ).update(
+        status="failed",
+        result={"error": "Interrupted; run it again."},
+        finished_at=now,
+    )
+    for command in EbknCommand.objects.filter(
+        kind=EbknCommand.RECALCULATE, status="queued"
+    ).order_by("created_at"):
+        claimed = EbknCommand.objects.filter(pk=command.pk, status="queued").update(
+            status="running", result={"progress": 0, "total": 0}
+        )
+        if not claimed:
+            continue
+        args = command.args or {}
+
+        def report(done, total, pk=command.pk):
+            EbknCommand.objects.filter(pk=pk).update(
+                result={"progress": done, "total": total}
+            )
+
+        try:
+            result = logs.recompute_range(
+                command.terminal,
+                date.fromisoformat(args["begin"]),
+                date.fromisoformat(args["end"]),
+                bool(args.get("use_current_shift")),
+                progress=report,
+            )
+        except Exception as error:
+            logger.exception("EBKN recalculation %s failed", command.pk)
+            command.finish("failed", {"error": str(error)[:500]})
+            continue
+        result.update(args)
+        command.finish("done", result)
+        logger.info("EBKN recalculation %s done: %s", command.pk, result)
+
+
+register_job(
+    run_ebkn_recalculations,
+    "interval",
+    job_id="biometric.run_ebkn_recalculations",
+    seconds=30,
+)
+
+
 register_job(
     trim_ebkn_snapshots,
     "cron",

@@ -32,6 +32,12 @@
                     class="oh-checkpoint-badge text-secondary mr-2">{% trans "Fetch logs" %}</a>
             {% endif %}
         {% endif %}
+        {% if device.device_direction == "first_last" and perms.attendance.change_attendance %}
+        <a hx-get="{% url 'ebkn-recalculate' device.id %}"
+            data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
+            hx-target="#BiometricDeviceTestFormTarget"
+            class="oh-checkpoint-badge text-secondary mr-2">{% trans "Recalculate" %}</a>
+        {% endif %}
         <a href="{% url 'ebkn-terminal-employees' device.id %}" class="oh-checkpoint-badge text-secondary mr-2">{% trans "Employees" %}</a>
         <a href="#" onclick="navigator.clipboard && navigator.clipboard.writeText('ws://' + location.hostname + ':8770/'); return false;"
             title="{% trans 'Server address to enter in the terminal menu (LAN). Production: wss://<domain>/ebkn/' %}"

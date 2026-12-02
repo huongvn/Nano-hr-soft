@@ -8,7 +8,11 @@
     hx-get="{% url 'ebkn-command-status' command.pk %}" hx-trigger="load delay:2s"
     hx-target="#BiometricDeviceTestFormTarget"
     {% endif %}>
-    {% if command.status == "queued" or command.status == "running" %}
+    {% if command.kind == "recalculate" and command.status == "queued" %}
+        <p>{% trans "Queued: the recalculation starts within 30 seconds. You can close this and keep working." %}</p>
+    {% elif command.kind == "recalculate" and command.status == "running" %}
+        <p>{% blocktrans with d=command.result.progress|default:0 t=command.result.total|default:0 %}Recalculating... {{ d }} of {{ t }} day(s).{% endblocktrans %}</p>
+    {% elif command.status == "queued" or command.status == "running" %}
         <p>{% trans "Waiting for the terminal..." %} ({{ command.get_status_display }})</p>
     {% elif command.status == "done" %}
         {% if command.kind == "fetch_logs" %}
@@ -43,6 +47,10 @@
         {% elif command.kind == "set_time_zone" %}
             <p class="text-success">{% blocktrans with b=before_label a=after_label %}Terminal time zone changed from {{ b }} to {{ a }}.{% endblocktrans %}</p>
             <p class="mb-0">{% blocktrans with t=command.result.set_to %}Clock set to {{ t }}.{% endblocktrans %}{% if command.result.drift_seconds is not None %} {% blocktrans with s=command.result.drift_seconds %}Difference now: {{ s }} s.{% endblocktrans %}{% endif %}</p>
+        {% elif command.kind == "recalculate" %}
+            <p class="text-success">{% blocktrans with d=command.result.days e=command.result.employees b=command.result.begin en=command.result.end %}Recalculated {{ d }} day(s) for {{ e }} employee(s), {{ b }} to {{ en }}.{% endblocktrans %}</p>
+            <p class="mb-0">{% blocktrans with l=command.result.late x=command.result.early %}Late arrivals now: {{ l }} · Early departures now: {{ x }}.{% endblocktrans %}</p>
+            {% if command.result.errors %}<p class="text-danger mb-0">{% blocktrans with n=command.result.errors %}{{ n }} day(s) could not be recalculated; see the server log.{% endblocktrans %}</p>{% endif %}
         {% elif command.kind == "import_users" %}
             <p class="text-success">{% blocktrans count n=command.result.users|length %}{{ n }} user read from the terminal.{% plural %}{{ n }} users read from the terminal.{% endblocktrans %}</p>
             <a class="oh-btn oh-btn--secondary" href="{% url 'ebkn-import-review' command.pk %}">{% trans "Review and link" %}</a>

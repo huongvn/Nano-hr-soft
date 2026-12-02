@@ -261,4 +261,9 @@ urlpatterns = [
         ebkn_views.ebkn_time_zone,
         name="ebkn-time-zone",
     ),
+    path(
+        "ebkn/<uuid:device_id>/recalculate/",
+        ebkn_views.ebkn_recalculate,
+        name="ebkn-recalculate",
+    ),
 ]

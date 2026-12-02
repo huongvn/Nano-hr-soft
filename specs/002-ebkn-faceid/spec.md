@@ -60,6 +60,9 @@ behaviour is the reference for this feature, including the lessons in its histor
 - Q: The terminal's clock jumped back to one hour fast after a successful Sync time
   (its own NTP sync with a GMT+8 zone, most likely). Can the app set the
   terminal's time zone? → A: Add a "Time zone" action on the device card (FR-013a).
+- Q: A shift assigned or corrected after the day's first recognition left late
+  arrival unrecorded, or wrong. Should late arrival be re-evaluated? → A: Yes, on
+  every recomputation, like early departure (FR-007b).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -276,6 +279,18 @@ open that attendance entry. The snapshot taken at that moment is shown.
   day checked in. Recognitions in between are kept as logs. Working days follow the
   app's existing rules, including night shifts. The option is offered for EBKN
   terminals only.
+- **FR-007b**: In the "first in, last out" direction, each recomputation of a day
+  MUST also re-evaluate late arrival against the shift and grace time in force at
+  that moment, as early departure already is. For the current day, the attendance
+  follows the employee's current shift; for an earlier day, it keeps its recorded
+  shift and takes the employee's shift only if it had none. A late-arrival record
+  that no longer applies is removed. Days with no new recognition are not
+  revisited.
+- **FR-007c**: Administrators who may change attendance MUST be able to recalculate
+  first-in/last-out attendance for a date range from a terminal's card. The
+  recalculation rebuilds each day from the stored logs and re-evaluates late
+  arrival and early departure. Optionally it applies each employee's current shift
+  to those days. The run is recorded with who did it and its counts.
 - **FR-008**: The system MUST acknowledge each recognition to the terminal only after
   storing it, so the terminal re-sends anything not stored.
 - **FR-009**: Repeated deliveries of the same recognition MUST NOT create a second log

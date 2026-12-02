@@ -18,7 +18,11 @@ from django.views.decorators.http import require_POST
 
 from biometric.ebkn import commands, logs
 from biometric.ebkn.wake import wake
-from biometric.forms import EbknFetchLogsForm, EmployeeFacePhotoForm
+from biometric.forms import (
+    EbknFetchLogsForm,
+    EbknRecalculateForm,
+    EmployeeFacePhotoForm,
+)
 from biometric.models import (
     BiometricEmployees,
     EbknCommand,
@@ -133,6 +137,62 @@ def ebkn_time_zone(request, device_id):
             terminal, EbknCommand.READ_SETTING, request.user, param="NTPServer"
         )
     return _command_response(request, command)
+
+
+@login_required
+@install_required
+@permission_required(CHANGE)
+def ebkn_recalculate(request, device_id):
+    """
+    FR-007c. Recompute first-in/last-out attendance for past days from the
+    stored logs, re-evaluating late arrival and early departure against the
+    current shift rules. Runs in the request: it touches the database only.
+    """
+    from datetime import date, timedelta
+
+    terminal = _terminal(device_id)
+    if terminal.device.device_direction != "first_last":
+        return render(
+            request,
+            "biometric/ebkn/recalculate.html",
+            {"terminal": terminal, "wrong_mode": True},
+        )
+    if request.method == "POST":
+        if not request.user.has_perm("attendance.change_attendance"):
+            return HttpResponse(status=403)
+        form = EbknRecalculateForm(request.POST)
+        if form.is_valid():
+            data = form.cleaned_data
+            # Queued for the scheduler process (biometric.scheduler
+            # run_ebkn_recalculations): the request returns at once and the
+            # popup polls the command for progress.
+            command = EbknCommand.objects.create(
+                terminal=terminal,
+                kind=EbknCommand.RECALCULATE,
+                requested_by=request.user,
+                args={
+                    "begin": data["begin"].isoformat(),
+                    "end": data["end"].isoformat(),
+                    "use_current_shift": data["use_current_shift"],
+                },
+            )
+            return _command_response(request, command)
+    else:
+        today = date.today()
+        form = EbknRecalculateForm(
+            initial={"begin": today - timedelta(days=6), "end": today}
+        )
+    return render(
+        request,
+        "biometric/ebkn/recalculate.html",
+        {
+            "terminal": terminal,
+            "form": form,
+            "can_change_attendance": request.user.has_perm(
+                "attendance.change_attendance"
+            ),
+        },
+    )
 
 
 @login_required

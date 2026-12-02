@@ -183,6 +183,38 @@ class EmployeeFacePhotoForm(Form):
         return photo
 
 
+class EbknRecalculateForm(Form):
+    """Date range for recalculating first-in/last-out attendance (FR-007c)."""
+
+    begin = forms.DateField(
+        label=_("From"), widget=forms.DateInput(attrs={"type": "date"})
+    )
+    end = forms.DateField(label=_("To"), widget=forms.DateInput(attrs={"type": "date"}))
+    use_current_shift = forms.BooleanField(
+        required=False,
+        label=_("Use each employee's current shift"),
+        help_text=_(
+            "Tick when shifts were missing or wrong on those days. Unticked, each "
+            "day keeps the shift recorded on it (or takes the current one if it had none)."
+        ),
+    )
+
+    MAX_DAYS = 62
+
+    def clean(self):
+        cleaned = super().clean()
+        begin, end = cleaned.get("begin"), cleaned.get("end")
+        if begin and end:
+            if end < begin:
+                raise forms.ValidationError(_("The end date is before the start date."))
+            if (end - begin).days >= self.MAX_DAYS:
+                raise forms.ValidationError(
+                    _("Recalculate at most %(days)s days at a time.")
+                    % {"days": self.MAX_DAYS}
+                )
+        return cleaned
+
+
 class EbknFetchLogsForm(Form):
     """Date range for re-fetching an EBKN terminal's logs (FR-011)."""
 

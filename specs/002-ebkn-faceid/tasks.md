@@ -440,7 +440,7 @@ attendance entry → the snapshot is shown, and a colleague cannot open it.
 
   Run the full `biometric attendance employee base` suites with all modules installed,
   plus a startup check with `HORILLA_DISABLED_APPS` set.
-- [ ] T041 Run quickstart §1–§4, including the live-terminal steps Q1–Q8 with the
+- [X] T041 Run quickstart §1–§4, including the live-terminal steps Q1–Q8 with the
   owner's EBKN terminal. Verify the Vietnamese name rendering (R10) and record it in
   `specs/002-ebkn-faceid/live-check.md`. Also record SC-005 (C3): time HR spends
   putting 50 employees with face photos onto the terminal (target < 5 min) and the
@@ -488,8 +488,31 @@ anything is written.
 - [X] T048 [US2] Add a "Time zone" action on the EBKN card: show the current
   setting, with a confirm button to set it to the install's zone, POST-only and
   audited (FR-024).
-- [ ] T049 Live check: set the zone on E2025040033, Sync time, and confirm that the
+- [X] T049 Live check: set the zone on E2025040033, Sync time, and confirm that the
   drift stays under 5 s for at least an hour.
+
+## Phase 10: Re-evaluate late arrival (FR-007b, added 2026-12-02)
+
+- [X] T050 [US1] In `_apply_first_last`:
+  - for the current day, sync the attendance's shift with the employee's current
+    shift; an earlier day keeps its shift, or takes the employee's shift if it had
+    none;
+  - set `attendance_day` and `minimum_hour` from the schedule;
+  - always replace the late-come record via `late_come()`.
+
+  Tests in `test_ebkn_first_last.py`, one per example:
+  - a shift is assigned after the first scan → late arrival recorded at the next
+    scan;
+  - a wrong shift is corrected the same day → the late record is removed;
+  - the grace time is widened → the late record is removed.
+
+- [X] T051 [US1] FR-007c: add `recompute_range`, a "Recalculate" card action
+  (first-in/last-out terminals only; needs `attendance.change_attendance`), a
+  date-range form with "use each employee's current shift" (at most 62 days), an
+  audit row of kind `recalculate` (migration 0007), and tests. It runs in the
+  scheduler process (`biometric.run_ebkn_recalculations`, every 30 s), one short
+  transaction per day, with progress shown in the popup, so it never holds a web
+  worker or the gateway's database thread.
 
 ## Dependencies & Execution Order
 

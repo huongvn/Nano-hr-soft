@@ -202,3 +202,130 @@ class FirstLastFormTests(TestCase):
         form = self.form("ebkn")
         form.is_valid()
         self.assertNotIn("device_direction", form.errors)
+
+
+@override_settings(TIME_ZONE="Asia/Ho_Chi_Minh")
+class LateArrivalReevaluationTests(TestCase):
+    """FR-007b: the three examples from the 2026-12-02 discussion."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from employee.models import EmployeeWorkInformation
+
+        cls.company = make_company("Late Ltd")
+        cls.office = make_shift(cls.company, "Office", time(8), time(17))
+        cls.morning = make_shift(cls.company, "Morning", time(6), time(14))
+        cls.employee = make_employee(company=cls.company, email="late@ebkn.test")
+        EmployeeWorkInformation.objects.filter(employee_id=cls.employee).update(
+            shift_id=None
+        )
+
+    def setUp(self):
+        wake = patch("biometric.ebkn.wake.wake")
+        wake.start()
+        self.addCleanup(wake.stop)
+        today = patch("biometric.ebkn.logs.current_day", return_value=DAY)
+        today.start()
+        self.addCleanup(today.stop)
+        self.terminal = make_terminal(
+            "LATE-1", state="approved", device_direction="first_last"
+        )
+        BiometricEmployees.objects.create(
+            device_id=self.terminal.device, user_id="1", employee_id=self.employee
+        )
+        self.next_id = 0
+
+    def punch(self, moment):
+        self.next_id += 1
+        log, _ = logs.store_log(
+            self.terminal.pk,
+            {
+                "LogID": str(self.next_id),
+                "UserID": "1",
+                "Time": codec.format_device_time(moment),
+                "Action": "FACE",
+            },
+        )
+        logs.apply_log(log.pk)
+
+    def set_shift(self, shift):
+        from employee.models import EmployeeWorkInformation
+
+        EmployeeWorkInformation.objects.filter(employee_id=self.employee).update(
+            shift_id=shift
+        )
+        self.employee.refresh_from_db()
+
+    def marks(self, day=DAY):
+        attendance = Attendance.objects.get(
+            employee_id=self.employee, attendance_date=day
+        )
+        return (
+            sorted(attendance.late_come_early_out.values_list("type", flat=True)),
+            attendance,
+        )
+
+    def test_shift_assigned_after_the_first_scan(self):
+        self.punch(at(DAY, 9, 0))  # no shift yet: nothing to be late against
+        self.assertEqual(self.marks()[0], [])
+        self.set_shift(self.office)
+        self.punch(at(DAY, 17, 30))
+        marks, attendance = self.marks()
+        self.assertEqual(marks, ["late_come"])
+        self.assertEqual(attendance.shift_id, self.office)
+        self.assertEqual(attendance.minimum_hour, "08:00")
+
+    def test_wrong_shift_corrected_the_same_day(self):
+        self.set_shift(self.morning)
+        self.punch(at(DAY, 7, 30))  # late for 06:00
+        self.assertIn("late_come", self.marks()[0])
+        self.set_shift(self.office)
+        self.punch(at(DAY, 17, 30))  # 07:30 is early for 08:00
+        marks, attendance = self.marks()
+        self.assertNotIn("late_come", marks)
+        self.assertEqual(attendance.shift_id, self.office)
+
+    def test_widened_grace_time_removes_the_late_mark(self):
+        from attendance.models import GraceTime
+
+        grace = GraceTime.objects.create(
+            allowed_time="00:05:00", allowed_time_in_secs=300, allowed_clock_in=True
+        )
+        self.office.grace_time_id = grace
+        self.office.save()
+        self.set_shift(self.office)
+        self.punch(at(DAY, 8, 10))
+        self.assertIn("late_come", self.marks()[0])
+        GraceTime.objects.filter(pk=grace.pk).update(
+            allowed_time="00:15:00", allowed_time_in_secs=900
+        )
+        self.punch(at(DAY, 17, 0))
+        self.assertNotIn("late_come", self.marks()[0])
+
+    def test_an_earlier_day_keeps_its_shift_unless_asked(self):
+        past = DAY - timedelta(days=7)
+        self.set_shift(self.morning)
+        self.punch(at(past, 7, 30))  # late for the morning shift
+        self.set_shift(self.office)
+        self.punch(at(past, 15, 0))  # a late log for that past day
+        marks, attendance = self.marks(past)
+        self.assertEqual(attendance.shift_id, self.morning)
+        self.assertIn("late_come", marks)
+
+        result = logs.recompute_range(self.terminal, past, past, use_current_shift=True)
+        self.assertEqual((result["days"], result["employees"]), (1, 1))
+        marks, attendance = self.marks(past)
+        self.assertEqual(attendance.shift_id, self.office)
+        self.assertNotIn("late_come", marks)
+        self.assertEqual(result["late"], 0)
+
+    def test_recalculate_assigns_a_missing_shift_to_past_days(self):
+        past = DAY - timedelta(days=3)
+        self.punch(at(past, 9, 0))
+        self.punch(at(past, 17, 0))
+        self.assertEqual(self.marks(past)[0], [])
+        self.set_shift(self.office)
+        result = logs.recompute_range(self.terminal, past - timedelta(days=1), DAY)
+        self.assertEqual(result["days"], 1)
+        self.assertEqual(self.marks(past)[0], ["late_come"])
+        self.assertEqual(result["late"], 1)

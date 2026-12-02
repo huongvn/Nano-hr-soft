@@ -339,3 +339,83 @@ class TimeZoneScreenTests(EbknAdminTestBase):
         self.login(self.admin)
         page = self.client.get(reverse("ebkn-command-status", args=[command.pk]), **HX)
         self.assertContains(page, "from UTC+08:00 to UTC+07:00")
+
+
+class RecalculateScreenTests(EbknAdminTestBase):
+    def test_refused_unless_first_last(self):
+        self.login(self.admin)
+        page = self.client.get(reverse("ebkn-recalculate", args=[self.device.pk]), **HX)
+        self.assertContains(page, "First In / Last Out")
+        self.assertNotContains(page, 'type="date"')
+
+    def test_queues_without_blocking_and_the_scheduler_runs_it(self):
+        from biometric.scheduler import run_ebkn_recalculations
+
+        BiometricDevices.objects.filter(pk=self.device.pk).update(
+            device_direction="first_last"
+        )
+        self.login(self.admin)
+        url = reverse("ebkn-recalculate", args=[self.device.pk])
+        self.assertContains(self.client.get(url, **HX), 'type="date"')
+        with patch("biometric.ebkn.logs.recompute_range") as run:
+            page = self.client.post(
+                url,
+                {"begin": "2026-11-01", "end": "2026-11-30", "use_current_shift": "on"},
+                **HX,
+            )
+            run.assert_not_called()  # nothing heavy inside the web request
+        self.assertContains(page, "Queued")
+        row = EbknCommand.objects.get(kind="recalculate")
+        self.assertEqual((row.status, row.requested_by), ("queued", self.admin))
+
+        def fake(terminal, begin, end, use_current, progress=None):
+            progress(0, 3)
+            return {"days": 3, "employees": 2, "late": 1, "early": 0, "errors": 0}
+
+        with patch("biometric.ebkn.logs.recompute_range", side_effect=fake) as run:
+            run_ebkn_recalculations()
+        self.assertTrue(run.call_args.args[3])
+        row.refresh_from_db()
+        self.assertEqual(row.status, "done")
+        self.assertEqual(row.result["days"], 3)
+        page = self.client.get(reverse("ebkn-command-status", args=[row.pk]), **HX)
+        self.assertContains(page, "Recalculated 3 day(s) for 2 employee(s)")
+
+    def test_failure_is_reported_and_stale_runs_expire(self):
+        from biometric.scheduler import run_ebkn_recalculations
+
+        failing = EbknCommand.objects.create(
+            terminal=self.terminal,
+            kind="recalculate",
+            args={"begin": "2026-11-01", "end": "2026-11-02"},
+        )
+        stale = EbknCommand.objects.create(
+            terminal=self.terminal, kind="recalculate", status="running", args={}
+        )
+        EbknCommand.objects.filter(pk=stale.pk).update(
+            created_at=timezone.now() - timezone.timedelta(hours=3)
+        )
+        with patch(
+            "biometric.ebkn.logs.recompute_range", side_effect=RuntimeError("boom")
+        ):
+            run_ebkn_recalculations()
+        failing.refresh_from_db()
+        stale.refresh_from_db()
+        self.assertEqual((failing.status, failing.result["error"]), ("failed", "boom"))
+        self.assertEqual(stale.status, "failed")
+
+    def test_needs_attendance_permission(self):
+        BiometricDevices.objects.filter(pk=self.device.pk).update(
+            device_direction="first_last"
+        )
+        self.viewer.user_permissions.add(
+            Permission.objects.get(codename="change_biometricdevices")
+        )
+        self.login(self.viewer)
+        response = self.client.post(
+            reverse("ebkn-recalculate", args=[self.device.pk]),
+            {"begin": "2026-11-01", "end": "2026-11-02"},
+            **HX,
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(EbknCommand.objects.filter(kind="recalculate").exists())

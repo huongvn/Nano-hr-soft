@@ -119,7 +119,15 @@ regression test.
 recognition photos. With the terminal as configured, no `LogImage` arrived. The
 store, show, access and retention paths stay covered by `test_ebkn_snapshots`.
 
-Still to run: T049 (clock stable after setting the time zone; watch until 17:35).
+**T049 passed.**
+
+- At 16:16:49, "Time zone" set NTPServer Value2 from 480 to **420** (UTC+7),
+  recorded by admin, and synced the clock (drift −1 s).
+- Watched every minute for 75 min, across at least one of the terminal's 60-minute
+  NTP syncs: worst |drift| **2 s**; at 17:32 it was −2 s, online.
+- The one-hour jump seen after the first Sync time does not come back.
+
+All live-terminal steps are done. Snapshots were not checked, by the owner's choice.
 
 ## T046: terminal settings read (2026-12-02)
 
