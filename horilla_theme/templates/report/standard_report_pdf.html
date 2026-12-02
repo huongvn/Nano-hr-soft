@@ -19,15 +19,22 @@
         height: 12mm;
       }
     }
-    /* Helvetica is a base-14 face with no glyphs outside Latin, so non-Latin
-       employee names printed as black boxes. Poppins ships with the repo and
-       adds Latin-ext, Devanagari and the rupee sign; CJK, Arabic, Hebrew and
-       Cyrillic still need a further font bundled. Resolved by
+    /* Helvetica is a base-14 face with no glyphs outside basic Latin, so
+       Vietnamese and other non-Latin names printed as wrong letters or boxes.
+       DejaVu Sans covers Latin with every Vietnamese diacritic, Greek and
+       Cyrillic. It ships with this app (report/static/report/fonts), not with
+       an optional module: the earlier face lived in payroll and vanished when
+       payroll was switched off (specs/003-report-pdf-fixes). Resolved by
        report.export._pdf_link_callback -- without a link_callback xhtml2pdf
        silently ignores this and falls back to Helvetica. */
     @font-face {
       font-family: "ReportSans";
-      src: url("{% static 'payroll/fonts/Poppins_Regular.ttf' %}");
+      src: url("{% static 'report/fonts/DejaVuSans.ttf' %}");
+    }
+    @font-face {
+      font-family: "ReportSans";
+      src: url("{% static 'report/fonts/DejaVuSans-Bold.ttf' %}");
+      font-weight: bold;
     }
     body {
       font-family: "ReportSans", Helvetica, Arial, sans-serif;
@@ -72,11 +79,10 @@
       padding: 0 4mm 8mm 0;
     }
     .chart-img {
-      /* Source PNGs are ~1167x542px (560x260pt at dpi=150). Unconstrained
-         they filled the full content width and stood ~86mm tall -- a third
-         of the page each. At ~88mm (half the content width, less padding)
-         the 2.15 aspect ratio renders ~41mm tall, so two sit side by side
-         and several rows share a page, still well above print resolution. */
+      /* Charts are 560x260pt vector SVGs (report/chart_render.py). At ~84mm,
+         half the content width less padding, the 2.15 aspect ratio renders
+         ~39mm tall, so two sit side by side and several rows share a page;
+         being vectors they stay sharp at any zoom. */
       width: 84mm;
     }
     .chart-empty {
@@ -330,14 +336,16 @@
   <h2>{% trans "Key metrics" %}</h2>
   <table class="kpi-table">
     <thead>
+      {% comment %} Fixed shares keep Value narrow and Notes readable in
+        portrait (specs/003-report-pdf-fixes). {% endcomment %}
       <tr>
-        <th>{% trans "Metric" %}</th>
-        <th class="num">{% trans "Value" %}</th>
+        <th width="{% if has_compare %}28%{% else %}38%{% endif %}">{% trans "Metric" %}</th>
+        <th class="num" width="{% if has_compare %}14%{% else %}17%{% endif %}">{% trans "Value" %}</th>
         {% if has_compare %}
-        <th class="num">{% trans "Prior" %}</th>
-        <th class="num">{% trans "Change" %}</th>
+        <th class="num" width="14%">{% trans "Prior" %}</th>
+        <th class="num" width="14%">{% trans "Change" %}</th>
         {% endif %}
-        <th>{% trans "Notes" %}</th>
+        <th width="{% if has_compare %}30%{% else %}45%{% endif %}">{% trans "Notes" %}</th>
       </tr>
     </thead>
     <tbody>
@@ -351,7 +359,9 @@
           {% if kpi.delta_label %}{{ kpi.delta_label }}{% else %}—{% endif %}
         </td>
         {% endif %}
-        <td class="muted">{{ kpi.hint }}</td>
+        {% comment %} An empty cell makes xhtml2pdf collapse its column, so a
+          blank note is a non-breaking space (specs/003-report-pdf-fixes). {% endcomment %}
+        <td class="muted">{% if kpi.hint %}{{ kpi.hint }}{% else %}&nbsp;{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -367,10 +377,12 @@
       {% for chart in row %}
       <td class="chart-cell">
         <div class="chart-title">{{ chart.title }}</div>
-        {% if chart.empty %}
+        {% if chart.status == "ok" %}
+        <img class="chart-img" src="{{ chart.data_uri }}" />
+        {% elif chart.status == "empty" %}
         <div class="chart-empty">{% trans "No data for the selected period." %}</div>
         {% else %}
-        <img class="chart-img" src="{{ chart.path }}" />
+        <div class="chart-empty">{% trans "This chart could not be shown." %}</div>
         {% endif %}
       </td>
       {% endfor %}
@@ -398,7 +410,7 @@
     {% for row in rows %}
     <tr class="{% cycle 'row-odd' 'row-even' %}">
       {% for cell, cls in row %}
-      <td class="{{ cls }}">{{ cell }}</td>
+      <td class="{{ cls }}">{% if cell == "" or cell == None %}&nbsp;{% else %}{{ cell }}{% endif %}</td>
       {% endfor %}
     </tr>
     {% empty %}

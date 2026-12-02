@@ -260,11 +260,13 @@ def cost_composition(filters: ReportFilters) -> dict:
             {
                 "label": _("Allowance components"),
                 "value": len(allowance_map),
+                "unit": "count",
                 "hint": _("Unsplit fallback") if unsplit_fallback else "",
             },
             {
                 "label": _("Deduction components"),
                 "value": len(deduction_map),
+                "unit": "count",
                 "hint": "",
             },
         ],

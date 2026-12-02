@@ -668,16 +668,28 @@ def joiners_leavers(filters: ReportFilters) -> dict:
     return {
         "title": _("Joiners & Leavers"),
         "kpis": [
-            {"label": _("Joiners"), "value": hires, "hint": _("In selected period")},
-            {"label": _("Leavers"), "value": exits, "hint": _("In selected period")},
+            {
+                "label": _("Joiners"),
+                "value": hires,
+                "unit": "count",
+                "hint": _("In selected period"),
+            },
+            {
+                "label": _("Leavers"),
+                "value": exits,
+                "unit": "count",
+                "hint": _("In selected period"),
+            },
             {
                 "label": _("Net change"),
                 "value": hires - exits,
+                "unit": "count",
                 "hint": _("Joiners − leavers"),
             },
             {
                 "label": _("Closing HC (proxy)"),
                 "value": closing_hc,
+                "unit": "count",
                 "hint": _("Joined on/before period end (active filter)"),
             },
         ],

@@ -32,6 +32,23 @@ date and open a fresh Unreleased above it.
 ### Security      — vulnerabilities fixed; link the advisory and credit the reporter
 -->
 
+### Fixed
+
+- **Standard Report PDFs** now read correctly:
+  - **Names**: Vietnamese and other accented names keep every diacritic. The PDF font
+    is now DejaVu Sans, shipped with the report module. Before, it was payroll's
+    Poppins, which was unavailable with payroll switched off and lacks Vietnamese.
+  - **Charts**: charts appear again, drawn as vectors. The chart area says "No data
+    for the selected period" only when there is no data. A chart that cannot be drawn
+    says so instead.
+  - **Units**: counts such as Joiners & Leavers "Net change" read as counts, not as
+    money, in the PDF and Excel alike.
+  - **Layout**: the Key metrics table fits the page in portrait, and its notes wrap as
+    words.
+  - **Period**: the header states the reporting period once.
+  - **Upgrade**: no new dependency and no image rebuild. `collectstatic`, which the
+    entrypoint already runs, picks up the font.
+
 ### Changed
 
 - `.env.dist` now sets `TIME_ZONE=Asia/Ho_Chi_Minh` (it was `Asia/Kolkata`). Existing

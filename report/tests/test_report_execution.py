@@ -1277,8 +1277,8 @@ class PdfFontEmbeddingTests(TestCase):
             "kpis": [{"label": "Headcount", "value": 2, "hint": ""}],
             "table": {
                 "columns": [{"key": "name", "label": "Employee"}],
-                # Devanagari is covered by the bundled Poppins face; the
-                # accented Latin exercises Latin-ext.
+                # Devanagari is outside the bundled DejaVu Sans (it shows as
+                # missing glyphs); the accented Latin exercises Latin-ext.
                 "rows": [{"name": "अमित शर्मा"}, {"name": "José Núñez"}],
             },
         }
@@ -1359,7 +1359,7 @@ class ExportPolishTests(TestCase):
         so a real failure printed "No data for the selected period"."""
         from unittest.mock import patch
 
-        from report.chart_render import render_chart_png
+        from report.chart_render import render_chart
 
         chart = {
             "id": "c1",
@@ -1371,11 +1371,11 @@ class ExportPolishTests(TestCase):
             "report.chart_render._bar_drawing", side_effect=RuntimeError("boom")
         ):
             with self.assertLogs("report.chart_render", level="ERROR") as logs:
-                self.assertIsNone(render_chart_png(chart))
+                self.assertEqual(render_chart(chart).status, "failed")
         self.assertTrue(any("Chart render failed" in line for line in logs.output))
 
     def test_chart_render_still_returns_none_for_empty_data(self):
         """The genuine no-data case must stay quiet."""
-        from report.chart_render import render_chart_png
+        from report.chart_render import render_chart
 
-        self.assertIsNone(render_chart_png({"categories": [], "series": []}))
+        self.assertEqual(render_chart({"categories": [], "series": []}).status, "empty")
