@@ -36,7 +36,10 @@
                 <button type="submit" name="remove" value="1" class="oh-btn oh-btn--danger-outline" formnovalidate>{% trans "Remove override" %}</button>
                 {% endif %}
             </div>
-            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Save" %}</button>
+            <div class="d-flex" style="gap: 8px">
+                <a href="{% url 'access-employee' employee.pk %}" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
+                <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Save" %}</button>
+            </div>
         </div>
     </form>
 </div>

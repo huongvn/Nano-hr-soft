@@ -123,3 +123,100 @@
 The terminal keeps the app's reserved zones 0 ("any time") and 1 ("never"). Zones 2–4
 still hold the old test sections, but no user points at them: they are marked
 released, and will be reused and rewritten when needed.
+
+## UI review in the browser (T044, T045), 2026-12-03
+
+- **Tool**: BrowserOS, as admin; the owner signed in.
+- **Every Access Control button** was clicked through on the live stack:
+  - new and edit schedule, "Copy Monday";
+  - new and edit level, with select2 terminals and employees;
+  - delete a schedule in use (refused, naming the level);
+  - delete a level and a schedule;
+  - "Check an employee";
+  - validity review, then switch on and off;
+  - override save and remove;
+  - the terminal card line;
+  - the Access link on the terminal employees page.
+
+**Found and fixed**:
+
+| Problem | Fix |
+|---|---|
+| "Check" with the box empty showed an error page (404), reported by the owner | It goes back with "Choose an employee first.", and the button stays disabled until an employee is chosen. Test `EmployeeSearchTests`. |
+| The three tabs were stacked vertically | The theme's horizontal `oh-general__tabs`, with `aria-current` on the active tab |
+| The week grid ran on one line (`flex-column` is not in the theme) | One row per day, on the schedule list and the employee page |
+| Status dots never showed: `oh-dot` and `oh-badge` are not in the loaded CSS | A shared `_status.html` pill: text plus an icon plus a tint (in sync, waiting, failed, on/off, unrestricted, expired, not yet valid), never colour alone |
+| Messages appeared twice: an inline copy with a wrong class, plus the theme toast | The inline copies are removed; the toast remains |
+| Schedule errors were listed only at the top | Each error shows under its day. The summary has `role="alert"`, takes focus and links to the days. |
+| Multi-selects were blank, and terminals read "E2025040033 - ebkn" | Placeholders ("Choose terminals"…), and terminal names alone |
+| Bare "No schedules yet" | An empty state with an icon, a title and a hint. The "New" button is not repeated. |
+| The override form had no Cancel | Cancel added |
+
+**Not app bugs**:
+
+- A click sent while the page was still loading was lost. This happened only with the
+  automated tool.
+- One "Remove override" was aborted by navigating away straight after the click.
+  Repeated properly, it works.
+- One empty response came during a gunicorn reload.
+
+**Clean-up**:
+
+- deleted: the `fhui-ui` schedule and level, through the UI;
+- the override was removed;
+- the ABC validity row the switch created was deleted (it was absent before).
+
+The terminal state is back to `TimeSet 0,1,1,1,1` and `UserPeriod No`.
+`biometric` tests: 208 OK.
+
+## Step wizard (T046), 2026-12-03, checked in BrowserOS
+
+**Access Control page**: the tabs became a stepper: 1 Schedules → 2 Access levels → 3
+Validity dates (optional).
+
+- Each step has a number, a title and a one-line hint.
+- A step with data shows ✓ and green; the current step is filled and bold, with
+  `aria-current="step"`.
+- After a schedule was created, step 1 showed ✓ and step 2 became current.
+
+**Access level form**: four steps: Details & schedule → Terminals → Given to →
+Review & save.
+
+| Check | Result |
+|---|---|
+| Next on an empty step 1 | stays on step 1: "Enter a name.", "Choose a schedule." |
+| Schedule chosen | its week preview shows under the field |
+| Next on step 2 with no terminal | "Choose at least one terminal." |
+| Review | name, schedule with its week, terminals and people. With nobody chosen, a warning that the level limits no one. |
+| Save | the level is saved; the list shows "1 waiting", then the terminal syncs |
+| Server-side error | the form opens on the step that holds it (test) |
+
+**Fixed during the check**:
+
+- A screen-reader-only "(done)" was visible, because the theme has no
+  `visually-hidden`; there is now a local `access-sr-only`.
+- select2 placeholders were measured while the step was hidden; they are redrawn on
+  show.
+- The step heading was focused on page load. Focus now moves only on step changes.
+
+**Clean-up**: the `fhui-ui` schedule and level were deleted. The terminal is back to
+`TimeSet 0,1,1,1,1`, `UserPeriod No`. `biometric` tests: 210 OK.
+
+## Top-level menu (T047), 2026-12-03, checked in BrowserOS
+
+- **Menu order**: Employee, Attendance, **Access Control** (lock icon), Leave,
+  Reports. Access Control is highlighted on its pages.
+- **Access Control submenus**:
+  - Schedules → `/biometric/access/schedules/`;
+  - Access levels → `/biometric/access/levels/`;
+  - Validity dates → `/biometric/access/validity/`.
+
+  Reloading a step now stays on that step, which fixes the earlier note about
+  `?tab=` being dropped.
+- **Attendance submenus**: Biometric Devices is still there, and Access Control is no
+  longer listed.
+- **Demo inventory**: `base/demo_data/inventory.py` lists `biometric.AccessSchedule`
+  and `biometric.AccessLevel`, because `base` checks that every `SIDEBARS` app is
+  inventoried.
+- **Tests**: biometric, employee, attendance and base give 901 tests, all OK.
+  `manage.py check` reports no issues.

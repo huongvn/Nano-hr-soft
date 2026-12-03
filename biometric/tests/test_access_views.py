@@ -105,6 +105,26 @@ class PermissionTests(AccessViewBase):
         self.assertFalse(EbknUserSync.objects.exists())
 
 
+class EmployeeSearchTests(AccessViewBase):
+    def test_check_with_no_employee_goes_back_with_a_message(self):
+        for query in ("", "?employee=", "?employee=abc"):
+            response = self.client.get(
+                reverse("access-employee-search") + query, follow=True
+            )
+            self.assertEqual(response.status_code, 200, query)
+            self.assertContains(response, "Choose an employee first.")
+
+    def test_check_with_an_employee_opens_their_access(self):
+        response = self.client.get(
+            reverse("access-employee-search") + f"?employee={self.w.lan.pk}"
+        )
+        self.assertRedirects(
+            response,
+            reverse("access-employee", args=[self.w.lan.pk]),
+            fetch_redirect_response=False,
+        )
+
+
 class ScheduleViewTests(AccessViewBase):
     def test_create_edit_and_delete(self):
         response = self.client.post(
@@ -218,6 +238,31 @@ class LevelViewTests(AccessViewBase):
         self.assertFalse(AccessLevel.objects.filter(name="Two more").exists())
         self.assertEqual(AccessAssignment.objects.count(), 1)
         self.assertFalse(EbknUserSync.objects.exists())
+
+    def test_the_wizard_opens_on_the_step_with_the_error(self):
+        schedule = make_schedule(company=self.w.company)
+        no_devices = self.level_post(schedule)
+        no_devices.pop("devices")
+        response = self.client.post(reverse("access-level-create"), no_devices)
+        self.assertEqual(response.context["start_step"], 2)
+        no_name = self.level_post(schedule, name="")
+        response = self.client.post(reverse("access-level-create"), no_name)
+        self.assertEqual(response.context["start_step"], 1)
+        self.assertEqual(
+            self.client.get(reverse("access-level-create")).context["start_step"], 1
+        )
+
+    def test_the_stepper_marks_finished_steps(self):
+        make_schedule(company=self.w.company)
+        steps = self.client.get(reverse("access-control")).context["steps"]
+        self.assertEqual(
+            [(s["key"], s["state"]) for s in steps],
+            [("schedules", "current"), ("levels", "todo"), ("validity", "todo")],
+        )
+        steps = self.client.get(reverse("access-control") + "?tab=levels").context[
+            "steps"
+        ]
+        self.assertEqual(steps[0]["state"], "done")
 
     def test_choices_exclude_other_companies(self):
         other = make_company("Elsewhere Ltd")
@@ -354,3 +399,36 @@ class EmployeeAccessViewTests(AccessViewBase):
         response = self.client.get(reverse("access-employee", args=[self.w.lan.pk]))
         self.assertIn(response.status_code, (302, 403))
         self.assertNotContains(response, "Admin gate", status_code=response.status_code)
+
+
+class AccessMenuTests(AccessViewBase):
+    """Access Control is a top-level menu after Attendance (T047)."""
+
+    def menu_names(self, user):
+        from django.test import RequestFactory
+
+        from horilla.config import get_MENUS
+
+        self.client.force_login(user)
+        request = RequestFactory().get("/")
+        request.user = user
+        request.session = self.client.session
+        return [m["menu"] for m in get_MENUS(request)["sidebar"]]
+
+    def test_the_menu_follows_attendance_for_permitted_users(self):
+        for user in (self.w.manager, self.w.viewer):
+            names = [str(n) for n in self.menu_names(user)]
+            self.assertIn("Access Control", names)
+        self.assertNotIn(
+            "Access Control", [str(n) for n in self.menu_names(self.w.nobody)]
+        )
+
+    def test_each_step_has_its_own_page(self):
+        for name, title in (
+            ("access-schedules", "New schedule"),
+            ("access-levels", "New access level"),
+            ("access-validity", "Review and switch on"),
+        ):
+            response = self.client.get(reverse(name))
+            self.assertContains(response, title)
+            self.assertContains(response, 'aria-current="step"')

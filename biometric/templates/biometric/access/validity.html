@@ -16,10 +16,7 @@
             <div class="oh-sticky-table__tr">
                 <div class="oh-sticky-table__sd">{{ row.company }}</div>
                 <div class="oh-sticky-table__td">
-                    <span class="d-inline-flex align-items-center" style="gap: 6px">
-                        <span class="oh-dot oh-dot--small {% if row.enabled %}oh-dot--success{% else %}oh-dot--info{% endif %}"></span>
-                        {% if row.enabled %}{% trans "On" %}{% else %}{% trans "Off" %}{% endif %}
-                    </span>
+                    {% if row.enabled %}{% include "biometric/access/_status.html" with state="on" %}{% else %}{% include "biometric/access/_status.html" with state="off" %}{% endif %}
                 </div>
                 {% if can_manage %}
                 <div class="oh-sticky-table__td">

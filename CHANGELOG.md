@@ -58,7 +58,7 @@ date and open a fresh Unreleased above it.
 ### Added
 
 - **Access control on EBKN FaceID terminals**: decide *when* enrolled employees may
-  pass. It is found under Attendance → **Access Control**.
+  pass. It has its own **Access Control** menu, after Attendance.
   - **Schedules**: weekly time windows, up to 5 per day.
   - **Access levels**: a set of terminals plus one schedule, given to employees,
     departments or companies. Several levels combine.

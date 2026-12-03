@@ -62,6 +62,7 @@ def parse_day(text, day):
 
 
 class ScheduleForm(forms.ModelForm):
+    never_warning = False
     confirm_never = forms.BooleanField(
         required=False,
         label=_lazy("Yes, this schedule allows no time at all"),
@@ -95,21 +96,24 @@ class ScheduleForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        week, errors = {}, []
+        # Each day is checked on its own, so its errors show next to its field.
+        week, failed = {}, False
         for day in DAYS:
+            field = f"day_{day}"
             try:
-                week[str(day)] = parse_day(cleaned.get(f"day_{day}"), day)
+                windows = parse_day(cleaned.get(field), day)
+                one_day = clean_week({str(day): windows})
+                week[str(day)] = one_day[str(day)]
             except ValidationError as error:
-                errors.extend(error.messages)
-                week[str(day)] = []
-        if not errors:
-            try:
-                week = clean_week(week)
+                self.add_error(field, error.messages)
+                failed = True
             except WindowError as error:
-                errors.extend(error.messages)
-        if errors:
-            raise ValidationError(errors)
+                self.add_error(field, error.messages)
+                failed = True
+        if failed:
+            raise ValidationError(_("Some days need fixing: see the messages below."))
         if is_never(week) and not cleaned.get("confirm_never"):
+            self.never_warning = True  # the template then shows the checkbox
             raise ValidationError(
                 _(
                     "This schedule has no time window on any day: everyone on a "
@@ -156,10 +160,23 @@ class LevelForm(forms.ModelForm):
             self.fields[name].widget.attrs.update({"class": "oh-input w-100"})
         for name in ("company_id", "schedule"):
             self.fields[name].widget.attrs.update({"class": "oh-select w-100"})
-        for name in ("devices", "employees", "departments", "companies"):
+        placeholders = {
+            "devices": _("Choose terminals"),
+            "employees": _("Choose employees"),
+            "departments": _("Choose departments"),
+            "companies": _("Choose companies"),
+        }
+        for name, placeholder in placeholders.items():
             self.fields[name].widget.attrs.update(
-                {"class": "oh-select oh-select-2 w-100"}
+                {
+                    "class": "oh-select oh-select-2 w-100",
+                    "data-placeholder": placeholder,
+                    # select2 sizes itself from this when the wizard step is hidden.
+                    "style": "width: 100%",
+                }
             )
+        # "E2025040033", not "E2025040033 - ebkn".
+        self.fields["devices"].label_from_instance = lambda device: device.name
         if self.instance.pk:
             current = self.instance.assignments.all()
             self.initial.update(

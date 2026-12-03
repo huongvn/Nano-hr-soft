@@ -1,0 +1,47 @@
+{% load i18n %}{% include "biometric/access/_steps_style.html" %}
+<script>
+// Builds one stepper item like _steps.html does, for the client-side wizard (T046).
+window.accessStepNode = function (step, state, last) {
+    var li = document.createElement("li");
+    li.className = "access-steps__item";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "access-steps__link";
+    btn.dataset.stepTarget = step.num;
+    if (state === "current") { btn.setAttribute("aria-current", "step"); }
+    var circle = document.createElement("span");
+    circle.className = "access-steps__circle " + (state === "current" ? "bg-primary-600 text-white"
+        : state === "done" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600");
+    if (state === "done") {
+        var icon = document.createElement("ion-icon");
+        icon.setAttribute("name", "checkmark-outline");
+        icon.setAttribute("aria-hidden", "true");
+        circle.appendChild(icon);
+    } else {
+        circle.textContent = step.num;
+    }
+    var text = document.createElement("span");
+    var title = document.createElement("span");
+    title.className = "access-steps__title " + (state === "current" ? "fw-bold text-primary-700" : "text-gray-700");
+    title.textContent = step.title;
+    if (state === "done") {
+        var sr = document.createElement("span");
+        sr.className = "access-sr-only";
+        sr.textContent = " ({% trans 'done' as d %}{{ d|escapejs }})";
+        title.appendChild(sr);
+    }
+    var hint = document.createElement("span");
+    hint.className = "access-steps__hint text-gray-500";
+    hint.textContent = step.hint || "";
+    text.appendChild(title); text.appendChild(hint);
+    btn.appendChild(circle); btn.appendChild(text);
+    li.appendChild(btn);
+    if (!last) {
+        var bar = document.createElement("span");
+        bar.className = "access-steps__bar bg-gray-200";
+        bar.setAttribute("aria-hidden", "true");
+        li.appendChild(bar);
+    }
+    return li;
+};
+</script>

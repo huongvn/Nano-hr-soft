@@ -5,7 +5,7 @@
     <section class="oh-main__topbar">
         <div class="oh-main__titlebar oh-main__titlebar--left">
             <div>
-                <a href="{% url 'access-control' %}?tab=validity" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                <a href="{% url 'access-validity' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
                     <ion-icon name="chevron-back-outline"></ion-icon>{% trans "Access Control" %}
                 </a>
                 <div class="oh-main__titlebar-title fw-bold mb-0">{% blocktrans with company=company %}Switch on validity dates for {{ company }}{% endblocktrans %}</div>
@@ -51,7 +51,7 @@
         <form method="post" action="{% url 'access-validity-switch' %}" class="d-flex justify-content-end" style="gap: 8px">
             {% csrf_token %}
             <input type="hidden" name="company_id" value="{{ company.pk }}"><input type="hidden" name="on" value="1">
-            <a href="{% url 'access-control' %}?tab=validity" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
+            <a href="{% url 'access-validity' %}" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
             <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Switch on" %}</button>
         </form>
     </div>

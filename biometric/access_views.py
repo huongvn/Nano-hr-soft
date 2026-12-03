@@ -10,7 +10,6 @@ user has selected.
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -91,9 +90,16 @@ def _companies_settings():
 @login_required
 @install_required
 @any_permission_required([MANAGE, VIEW])
-def access_control(request):
-    tab = request.GET.get("tab") if request.GET.get("tab") in TABS else "schedules"
-    context = {"tab": tab, "can_manage": request.user.has_perm(MANAGE)}
+def access_control(request, tab=None):
+    # Each step has its own path (submenu links drop query strings); ?tab=
+    # still works for old links.
+    if tab not in TABS:
+        tab = request.GET.get("tab") if request.GET.get("tab") in TABS else "schedules"
+    context = {
+        "tab": tab,
+        "can_manage": request.user.has_perm(MANAGE),
+        "steps": setup_steps(tab),
+    }
     if tab == "schedules":
         context["schedules"] = [
             {
@@ -137,8 +143,33 @@ def access_control(request):
     return render(request, "biometric/access/index.html", context)
 
 
+def setup_steps(current):
+    """The 1 -> 2 -> 3 stepper above the Access Control page (T046)."""
+    done = {
+        "schedules": AccessSchedule.objects.exists(),
+        "levels": AccessLevel.objects.exists(),
+        "validity": AccessControlSetting.objects.filter(validity_enabled=True).exists(),
+    }
+    items = [
+        ("schedules", _("Schedules"), _("Weekly time windows")),
+        ("levels", _("Access levels"), _("Terminals + schedule, given to people")),
+        ("validity", _("Validity dates"), _("Optional: employment dates")),
+    ]
+    return [
+        {
+            "num": n,
+            "key": key,
+            "title": title,
+            "hint": hint,
+            "href": reverse(f"access-{key}"),
+            "state": "current" if key == current else ("done" if done[key] else "todo"),
+        }
+        for n, (key, title, hint) in enumerate(items, 1)
+    ]
+
+
 def _back(tab):
-    return redirect(reverse("access-control") + f"?tab={tab}")
+    return redirect(f"access-{tab}")
 
 
 # -- schedules -------------------------------------------------------------------
@@ -198,11 +229,36 @@ def access_level_form(request, pk=None):
             messages.success(request, _("Access level saved."))
             return _back("levels")
     assignments = list(level.assignments.all()) if level else []
+    # For the Review step: each schedule's week, shown before saving (T046).
+    schedule_weeks = {
+        str(s.pk): week_strip(s.windows) for s in AccessSchedule.objects.all()
+    }
     return render(
         request,
         "biometric/access/level_form.html",
-        {"form": form, "level": level, "assignments": assignments},
+        {
+            "form": form,
+            "level": level,
+            "assignments": assignments,
+            "schedule_weeks": schedule_weeks,
+            "start_step": _level_error_step(form),
+        },
     )
+
+
+def _level_error_step(form):
+    """The wizard step that holds the first error, so it opens there."""
+    if not form.is_bound:
+        return 1
+    if form.problems:
+        return 4
+    if any(f in form.errors for f in ("name", "company_id", "schedule")):
+        return 1
+    if "devices" in form.errors:
+        return 2
+    if any(f in form.errors for f in ("employees", "departments", "companies")):
+        return 3
+    return 4 if form.errors else 1
 
 
 @login_required
@@ -322,9 +378,10 @@ def access_employee(request, employee_id):
 @install_required
 @any_permission_required([MANAGE, VIEW])
 def access_employee_search(request):
-    employee_id = request.GET.get("employee")
-    if not employee_id or not str(employee_id).isdigit():
-        raise Http404
+    employee_id = (request.GET.get("employee") or "").strip()
+    if not employee_id.isdigit():
+        messages.info(request, _("Choose an employee first."))
+        return redirect("access-control")
     return redirect("access-employee", employee_id=int(employee_id))
 
 

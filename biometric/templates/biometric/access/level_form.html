@@ -1,12 +1,12 @@
 {% extends 'index.html' %}
 {% load i18n %}
 {% block content %}
-<div class="oh-wrapper" style="max-width: 900px">
+<div class="oh-wrapper" style="max-width: 960px">
     <section class="oh-main__topbar">
         <div class="oh-main__titlebar oh-main__titlebar--left">
             <div>
-                <a href="{% url 'access-control' %}?tab=levels" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
-                    <ion-icon name="chevron-back-outline"></ion-icon>{% trans "Access Control" %}
+                <a href="{% url 'access-levels' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{% trans "Access Control" %}
                 </a>
                 <div class="oh-main__titlebar-title fw-bold mb-0">
                     {% if level %}{% trans "Edit access level" %}{% else %}{% trans "New access level" %}{% endif %}
@@ -15,70 +15,246 @@
         </div>
     </section>
 
+    {% comment %} Step wizard (T046): one form, four client-side steps. The server
+      still validates the whole form; on an error the page opens on its step. {% endcomment %}
+    <div id="levelWizard" data-start-step="{{ start_step }}">
+        {% trans "Details & schedule" as s1 %}{% trans "Terminals" as s2 %}{% trans "Given to" as s3 %}{% trans "Review & save" as s4 %}
+        {% trans "Name and weekly schedule" as h1 %}{% trans "Where the rule applies" as h2 %}{% trans "Employees, departments, companies" as h3 %}{% trans "Check before saving" as h4 %}
+        {% trans "Access level steps" as wizard_label %}
+        <div id="levelSteps">
+            <ol class="access-steps" aria-label="{{ wizard_label }}"></ol>
+        </div>
+    </div>
+
     {% if form.problems %}
-    <div class="oh-alert oh-alert--danger mb-3">
-        <strong>{% trans "Not saved." %}</strong> {% trans "The terminals cannot hold these rules:" %}
-        <ul class="mb-0 mt-1">{% for problem in form.problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+    <div class="oh-card p-3 mb-3 bg-red-50 border-red-200" role="alert" style="border-width: 1px; border-style: solid">
+        <div class="d-flex align-items-center text-red-700 fw-bold" style="gap: 6px">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{% trans "Not saved." %} {% trans "The terminals cannot hold these rules:" %}
+        </div>
+        <ul class="mb-0 mt-1 text-red-700" style="font-size: 0.85rem">{% for problem in form.problems %}<li>{{ problem }}</li>{% endfor %}</ul>
     </div>
     {% endif %}
     {% if form.non_field_errors %}
-    <div class="oh-alert oh-alert--danger mb-3">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+    <div class="oh-card p-3 mb-3 bg-red-50 border-red-200 text-red-700" role="alert" style="border-width: 1px; border-style: solid">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
     {% endif %}
 
-    <form method="post" class="oh-card p-4">
+    <form method="post" class="oh-card p-4" id="levelForm" novalidate>
         {% csrf_token %}
-        <div class="row" style="row-gap: 14px">
-            <div class="col-12 col-md-6">
-                <label class="oh-label" for="{{ form.name.id_for_label }}">{% trans "Name" %}</label>
-                {{ form.name }}
-                {% for error in form.name.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
-            </div>
-            <div class="col-12 col-md-6">
-                <label class="oh-label" for="{{ form.company_id.id_for_label }}">{% trans "Company" %}</label>
-                {{ form.company_id }}
-            </div>
-            <div class="col-12 col-md-6">
-                <label class="oh-label" for="{{ form.schedule.id_for_label }}">{% trans "Schedule" %}</label>
-                {{ form.schedule }}
-                {% for error in form.schedule.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
-            </div>
-            <div class="col-12 col-md-6">
-                <label class="oh-label" for="{{ form.devices.id_for_label }}">{% trans "Terminals" %}</label>
-                {{ form.devices }}
-                {% for error in form.devices.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
-            </div>
-        </div>
 
-        <h3 class="fw-bold mt-4 mb-1" style="font-size: 1rem">{% trans "Given to" %}</h3>
-        <p class="text-muted mb-3" style="font-size: 0.85rem">
-            {% trans "A department or company includes everyone in it now and later. On these terminals, the people covered may pass only during the schedule's windows (combined with their other levels). On their other terminals nothing changes." %}
-        </p>
-        <div class="row" style="row-gap: 14px">
-            <div class="col-12">
-                <label class="oh-label" for="{{ form.employees.id_for_label }}">{% trans "Employees" %}</label>
-                {{ form.employees }}
+        <!-- Step 1: details & schedule -->
+        <section data-step="1" aria-labelledby="levelStep1">
+            <h3 id="levelStep1" class="fw-bold mb-1" style="font-size: 1rem">{% trans "1. Details & schedule" %}</h3>
+            <p class="text-gray-500 mb-3" style="font-size: 0.85rem">{% trans "Name the level and pick the weekly schedule it allows." %}</p>
+            <div class="row" style="row-gap: 14px">
+                <div class="col-12 col-md-6">
+                    <label class="oh-label" for="{{ form.name.id_for_label }}">{% trans "Name" %} <span class="text-red-600" aria-hidden="true">*</span></label>
+                    {{ form.name }}
+                    <div class="text-red-600 mt-1" style="font-size: 0.8rem" data-error-for="name">{% for error in form.name.errors %}{{ error }}{% endfor %}</div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="oh-label" for="{{ form.company_id.id_for_label }}">{% trans "Company" %}</label>
+                    {{ form.company_id }}
+                </div>
+                <div class="col-12">
+                    <label class="oh-label" for="{{ form.schedule.id_for_label }}">{% trans "Schedule" %} <span class="text-red-600" aria-hidden="true">*</span></label>
+                    {{ form.schedule }}
+                    <div class="text-red-600 mt-1" style="font-size: 0.8rem" data-error-for="schedule">{% for error in form.schedule.errors %}{{ error }}{% endfor %}</div>
+                    <div class="mt-2" id="schedulePreview" style="font-size: 0.82rem"></div>
+                    <a href="{% url 'access-schedule-create' %}" class="d-inline-flex align-items-center mt-1" style="gap: 4px; font-size: 0.82rem">
+                        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>{% trans "Need another schedule? Create one first." %}
+                    </a>
+                </div>
             </div>
-            <div class="col-12 col-md-6">
-                <label class="oh-label" for="{{ form.departments.id_for_label }}">{% trans "Departments" %}</label>
-                {{ form.departments }}
-            </div>
-            <div class="col-12 col-md-6">
-                <label class="oh-label" for="{{ form.companies.id_for_label }}">{% trans "Companies" %}</label>
-                {{ form.companies }}
-            </div>
-        </div>
+        </section>
 
-        {% if assignments %}
-        <p class="text-muted mt-3 mb-0" style="font-size: 0.85rem">
-            {% trans "Currently given to:" %}
-            {% for assignment in assignments %}{{ assignment.target }}{% if not forloop.last %}, {% endif %}{% endfor %}
-        </p>
-        {% endif %}
+        <!-- Step 2: terminals -->
+        <section data-step="2" aria-labelledby="levelStep2" hidden>
+            <h3 id="levelStep2" class="fw-bold mb-1" style="font-size: 1rem">{% trans "2. Terminals" %}</h3>
+            <p class="text-gray-500 mb-3" style="font-size: 0.85rem">{% trans "The FaceID terminals where this schedule applies. On other terminals nothing changes." %}</p>
+            <label class="oh-label" for="{{ form.devices.id_for_label }}">{% trans "Terminals" %} <span class="text-red-600" aria-hidden="true">*</span></label>
+            {{ form.devices }}
+            <div class="text-red-600 mt-1" style="font-size: 0.8rem" data-error-for="devices">{% for error in form.devices.errors %}{{ error }}{% endfor %}</div>
+        </section>
 
-        <div class="d-flex justify-content-end mt-4" style="gap: 8px">
-            <a href="{% url 'access-control' %}?tab=levels" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
-            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Save" %}</button>
+        <!-- Step 3: given to -->
+        <section data-step="3" aria-labelledby="levelStep3" hidden>
+            <h3 id="levelStep3" class="fw-bold mb-1" style="font-size: 1rem">{% trans "3. Given to" %}</h3>
+            <p class="text-gray-500 mb-3" style="font-size: 0.85rem">
+                {% trans "A department or company includes everyone in it now and later. On these terminals, the people covered may pass only during the schedule's windows (combined with their other levels)." %}
+            </p>
+            <div class="row" style="row-gap: 14px">
+                <div class="col-12">
+                    <label class="oh-label" for="{{ form.employees.id_for_label }}">{% trans "Employees" %}</label>
+                    {{ form.employees }}
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="oh-label" for="{{ form.departments.id_for_label }}">{% trans "Departments" %}</label>
+                    {{ form.departments }}
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="oh-label" for="{{ form.companies.id_for_label }}">{% trans "Companies" %}</label>
+                    {{ form.companies }}
+                </div>
+            </div>
+            {% if assignments %}
+            <p class="text-gray-500 mt-3 mb-0" style="font-size: 0.85rem">
+                {% trans "Currently given to:" %}
+                {% for assignment in assignments %}{{ assignment.target }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            </p>
+            {% endif %}
+        </section>
+
+        <!-- Step 4: review -->
+        <section data-step="4" aria-labelledby="levelStep4" hidden>
+            <h3 id="levelStep4" class="fw-bold mb-1" style="font-size: 1rem">{% trans "4. Review & save" %}</h3>
+            <p class="text-gray-500 mb-3" style="font-size: 0.85rem">{% trans "Saving sends the rules to the terminals automatically. If a terminal cannot hold them, nothing is saved and you are told why." %}</p>
+            <dl class="row mb-0" style="font-size: 0.9rem; row-gap: 10px" id="levelReview">
+                <dt class="col-12 col-md-3 text-gray-600">{% trans "Name" %}</dt><dd class="col-12 col-md-9 mb-0" data-review="name"></dd>
+                <dt class="col-12 col-md-3 text-gray-600">{% trans "Schedule" %}</dt><dd class="col-12 col-md-9 mb-0"><div data-review="schedule"></div><div data-review="week" class="mt-1" style="font-size: 0.82rem"></div></dd>
+                <dt class="col-12 col-md-3 text-gray-600">{% trans "Terminals" %}</dt><dd class="col-12 col-md-9 mb-0" data-review="devices"></dd>
+                <dt class="col-12 col-md-3 text-gray-600">{% trans "Given to" %}</dt><dd class="col-12 col-md-9 mb-0" data-review="people"></dd>
+            </dl>
+        </section>
+
+        <div class="d-flex justify-content-between align-items-center mt-4" style="gap: 8px">
+            <a href="{% url 'access-levels' %}" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
+            <div class="d-flex" style="gap: 8px">
+                <button type="button" class="oh-btn oh-btn--light-bkg d-inline-flex align-items-center" style="gap: 4px" data-wizard="back" hidden>
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{% trans "Back" %}
+                </button>
+                <button type="button" class="oh-btn oh-btn--secondary oh-btn--shadow d-inline-flex align-items-center" style="gap: 4px" data-wizard="next">
+                    {% trans "Next" %}<ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+                </button>
+                <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow d-inline-flex align-items-center" style="gap: 4px" data-wizard="save" hidden>
+                    <ion-icon name="save-outline" aria-hidden="true"></ion-icon>{% trans "Save" %}
+                </button>
+            </div>
         </div>
     </form>
 </div>
+
+{{ schedule_weeks|json_script:"levelScheduleWeeks" }}
+{% include "biometric/access/_steps_template.html" %}
+<script>
+(function () {
+    var form = document.getElementById("levelForm");
+    var weeks = JSON.parse(document.getElementById("levelScheduleWeeks").textContent);
+    var steps = [
+        {num: 1, title: "{{ s1|escapejs }}", hint: "{{ h1|escapejs }}"},
+        {num: 2, title: "{{ s2|escapejs }}", hint: "{{ h2|escapejs }}"},
+        {num: 3, title: "{{ s3|escapejs }}", hint: "{{ h3|escapejs }}"},
+        {num: 4, title: "{{ s4|escapejs }}", hint: "{{ h4|escapejs }}"}
+    ];
+    var current = parseInt(document.getElementById("levelWizard").dataset.startStep || "1", 10);
+    var reached = current;
+    var list = document.querySelector("#levelSteps ol");
+    var messages = {
+        name: "{% trans 'Enter a name.' as m %}{{ m|escapejs }}",
+        schedule: "{% trans 'Choose a schedule.' as m %}{{ m|escapejs }}",
+        devices: "{% trans 'Choose at least one terminal.' as m %}{{ m|escapejs }}",
+        nobody: "{% trans 'Nobody yet: the level limits no one until it is given to employees, departments or companies.' as m %}{{ m|escapejs }}",
+        closed: "{% trans 'closed' as m %}{{ m|escapejs }}"
+    };
+
+    function field(name) { return form.querySelector("[name='" + name + "']"); }
+    function selectedTexts(name) {
+        var el = field(name);
+        return el ? Array.prototype.filter.call(el.options, function (o) { return o.selected && o.value; })
+            .map(function (o) { return o.text; }) : [];
+    }
+    function setError(name, text) {
+        var box = form.querySelector("[data-error-for='" + name + "']");
+        if (box) { box.textContent = text || ""; }
+        var el = field(name);
+        if (el) { el.setAttribute("aria-invalid", text ? "true" : "false"); }
+    }
+    function validate(step) {
+        var ok = true;
+        if (step === 1) {
+            var name = field("name").value.trim();
+            setError("name", name ? "" : messages.name); ok = ok && !!name;
+            var schedule = field("schedule").value;
+            setError("schedule", schedule ? "" : messages.schedule); ok = ok && !!schedule;
+        }
+        if (step === 2) {
+            var count = selectedTexts("devices").length;
+            setError("devices", count ? "" : messages.devices); ok = ok && count > 0;
+        }
+        return ok;
+    }
+    function weekHtml(id) {
+        var rows = weeks[id] || [];
+        return rows.map(function (r) {
+            var text = r[1] ? r[1] : "<span class='text-gray-500'>" + messages.closed + "</span>";
+            return "<span style='display:inline-block;min-width:3.2em' class='text-gray-500'>" + r[0] + "</span>" + text;
+        }).join("<br>");
+    }
+    function escapeHtml(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+    function fillReview() {
+        var review = function (key, html) { form.querySelector("[data-review='" + key + "']").innerHTML = html; };
+        review("name", escapeHtml(field("name").value.trim()));
+        var sched = field("schedule");
+        review("schedule", escapeHtml(sched.options[sched.selectedIndex] ? sched.options[sched.selectedIndex].text : ""));
+        review("week", weekHtml(sched.value));
+        review("devices", escapeHtml(selectedTexts("devices").join(", ")));
+        var people = [].concat(selectedTexts("employees"), selectedTexts("departments"), selectedTexts("companies"));
+        review("people", people.length ? escapeHtml(people.join(", ")) : "<span class='text-amber-700'>" + messages.nobody + "</span>");
+    }
+    function renderSteps() {
+        list.innerHTML = "";
+        steps.forEach(function (s, i) {
+            var state = s.num === current ? "current" : (s.num < reached || s.num < current ? "done" : "todo");
+            list.appendChild(window.accessStepNode(s, state, i === steps.length - 1));
+        });
+        list.querySelectorAll("[data-step-target]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var target = parseInt(btn.dataset.stepTarget, 10);
+                if (target > current) { for (var n = current; n < target; n++) { if (!validate(n)) { return show(n); } } }
+                show(target);
+            });
+        });
+    }
+    var firstRender = true;
+    function show(step) {
+        current = step; reached = Math.max(reached, step);
+        form.querySelectorAll("section[data-step]").forEach(function (sec) {
+            sec.hidden = parseInt(sec.dataset.step, 10) !== step;
+        });
+        form.querySelector("[data-wizard='back']").hidden = step === 1;
+        form.querySelector("[data-wizard='next']").hidden = step === 4;
+        form.querySelector("[data-wizard='save']").hidden = step !== 4;
+        if (step === 4) { fillReview(); }
+        renderSteps();
+        // select2 measured its placeholder while the step was hidden: redraw it.
+        if (window.jQuery) {
+            window.jQuery(form).find("section[data-step='" + step + "'] select.oh-select-2").each(function () {
+                window.jQuery(this).trigger("change.select2");
+            });
+        }
+        // Move focus to the new step's heading, but not on first load.
+        var heading = form.querySelector("#levelStep" + step);
+        if (heading && !firstRender) {
+            heading.setAttribute("tabindex", "-1");
+            heading.style.outline = "none";
+            heading.focus();
+        }
+        firstRender = false;
+    }
+    form.querySelector("[data-wizard='next']").addEventListener("click", function () {
+        if (validate(current)) { show(current + 1); }
+    });
+    form.querySelector("[data-wizard='back']").addEventListener("click", function () { show(current - 1); });
+    form.addEventListener("submit", function (e) {
+        for (var n = 1; n <= 2; n++) { if (!validate(n)) { e.preventDefault(); return show(n); } }
+        var save = form.querySelector("[data-wizard='save']");
+        save.disabled = true; save.setAttribute("aria-busy", "true");
+    });
+    var preview = document.getElementById("schedulePreview");
+    function updatePreview() { preview.innerHTML = weekHtml(field("schedule").value); }
+    field("schedule").addEventListener("change", updatePreview);
+    if (window.jQuery) { window.jQuery(field("schedule")).on("change", updatePreview); }
+    updatePreview();
+    show(current);
+})();
+</script>
 {% endblock %}

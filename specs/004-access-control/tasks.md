@@ -425,3 +425,44 @@ both levels, the combined windows and "in sync".
 2. **US2** adds validity dates behind a company switch: there is no surprise lock-out.
 3. **US3** adds the read-only explanation view.
 4. Each story ends with its live check on E2025040033, recorded in `live-check.md`.
+
+---
+
+## Phase 7: Review fixes (found by the owner on 2026-12-03)
+
+- [X] T044 [US3] "Check an employee" with the box empty showed an error page (the view
+  raised 404). Fix it in `biometric/access_views.py`
+  (`access_employee_search`): with no or invalid employee, redirect back to Access
+  Control with a "Choose an employee first." message. In
+  `biometric/templates/biometric/access/index.html`, disable the Check button until
+  an employee is chosen. Write the test first in
+  `biometric/tests/test_access_views.py`.
+- [X] T045 Click through every Access Control button in the browser (BrowserOS) as
+  admin. Record what each does in `live-check.md`, and fix what fails, each with a
+  test.
+- [X] T046 [US1] Step wizard UI, as the owner asked on 2026-12-03 ("Cả hai"):
+  - **Access Control page**: replace the tabs with a numbered stepper: 1 Schedules →
+    2 Access levels → 3 Validity dates (optional). A step shows ✓ once it has data;
+    the current step is marked with `aria-current="step"`.
+  - **Level form**: split into 4 client-side steps: Details & schedule → Terminals →
+    Given to → Review. Next/Back validate the current step. Review summarises the
+    schedule week, terminals and people before Save. After a server error, the form
+    opens on the step that holds it.
+  - Server validation, URLs and tests stay as they are.
+  - Files: `biometric/templates/biometric/access/_steps.html` (new),
+    `biometric/templates/biometric/access/index.html`,
+    `biometric/templates/biometric/access/level_form.html`, and
+    `biometric/access_views.py` (step state and the schedule previews).
+- [X] T047 [US1] Move Access Control to its own top-level menu, right after Attendance,
+  as the owner chose on 2026-12-03.
+  - **Menu**: `biometric/sidebar.py` gets `MENU`, `IMG_SRC` and `ACCESSIBILITY`, with
+    submenus Schedules, Access levels and Validity dates. `"biometric"` is added to
+    `SIDEBARS` in `horilla/settings/base.py`, after `"attendance"`.
+  - **Unchanged**: Biometric Devices stays under Attendance.
+  - **URLs**: submenu links drop query strings, so each step gets its own path:
+    `access/schedules/`, `access/levels/`, `access/validity/`. `access/` and
+    `?tab=` keep working.
+  - **Icon**: `biometric/static/biometric/images/access-control.svg`, in the style of
+    the other menu icons.
+  - **Tests**: the menu is shown to holders of `manage_access_control` or
+    `view_biometricdevices` while biometric is installed, and hidden otherwise.

@@ -18,14 +18,11 @@
                 <div class="oh-sticky-table__td">{{ row.level.schedule.name }}</div>
                 <div class="oh-sticky-table__td">
                     {% for item in row.terminals %}
-                    <div class="d-flex align-items-center" style="gap: 6px; font-size: 0.85rem">
-                        {% if item.status.failed %}<span class="oh-dot oh-dot--small oh-dot--danger"></span>
-                        {% elif item.status.waiting %}<span class="oh-dot oh-dot--small oh-dot--warning"></span>
-                        {% else %}<span class="oh-dot oh-dot--small oh-dot--success"></span>{% endif %}
-                        {{ item.device.name }}
-                        {% if item.status.failed %}<span class="text-danger">· {% trans "failed" %}</span>
-                        {% elif item.status.waiting %}<span class="text-muted">· {% blocktrans count n=item.status.waiting %}{{ n }} waiting{% plural %}{{ n }} waiting{% endblocktrans %}</span>
-                        {% else %}<span class="text-muted">· {% trans "in sync" %}</span>{% endif %}
+                    <div class="d-flex align-items-center flex-wrap mb-1" style="gap: 8px; font-size: 0.85rem">
+                        <span>{{ item.device.name }}</span>
+                        {% if item.status.failed %}{% include "biometric/access/_status.html" with state="failed" reason=item.status.failed %}
+                        {% elif item.status.waiting %}{% include "biometric/access/_status.html" with state="waiting" count=item.status.waiting %}
+                        {% else %}{% include "biometric/access/_status.html" with state="in_sync" %}{% endif %}
                     </div>
                     {% endfor %}
                 </div>
@@ -52,5 +49,9 @@
     </div>
 </div>
 {% else %}
-<div class="oh-card p-4 text-center text-muted">{% trans "No access levels yet. Everyone enrolled passes at any time." %}</div>
+<div class="oh-card p-4 text-center">
+    <ion-icon name="key-outline" class="text-primary-600" style="font-size: 2rem" aria-hidden="true"></ion-icon>
+    <h3 class="fw-bold mt-2 mb-1" style="font-size: 1rem">{% trans "No access levels yet" %}</h3>
+    <p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "Everyone enrolled passes at any time. Create a level to limit when people may pass at chosen terminals." %}</p>
+</div>
 {% endif %}

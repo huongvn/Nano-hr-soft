@@ -1,0 +1,25 @@
+{% load i18n %}{% comment %}
+A numbered stepper (T046). steps: list of {num, title, hint, state, href?}
+where state is "current", "done" or "todo". With href, a step is a link; without
+it, the wizard JS switches steps (data-step-target). Colour is never the only
+cue: done steps show a check icon, the current one is bold and aria-current.
+{% endcomment %}
+{% include "biometric/access/_steps_style.html" %}
+<ol class="access-steps" aria-label="{{ label|default:_('Steps') }}">
+    {% for step in steps %}
+    <li class="access-steps__item" data-step-item="{{ step.num }}">
+        {% if step.href %}<a href="{{ step.href }}"{% else %}<button type="button" data-step-target="{{ step.num }}"{% endif %}
+            class="access-steps__link"{% if step.state == "current" %} aria-current="step"{% endif %}>
+            <span class="access-steps__circle {% if step.state == 'current' %}bg-primary-600 text-white{% elif step.state == 'done' %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-600{% endif %}" data-step-circle>
+                <span data-step-number{% if step.state == "done" %} hidden{% endif %}>{{ step.num }}</span>
+                <ion-icon name="checkmark-outline" aria-hidden="true" data-step-check{% if step.state != "done" %} hidden{% endif %}></ion-icon>
+            </span>
+            <span>
+                <span class="access-steps__title {% if step.state == 'current' %}fw-bold text-primary-700{% else %}text-gray-700{% endif %}" data-step-title>{{ step.title }}{% if step.state == "done" %}<span class="access-sr-only"> ({% trans "done" %})</span>{% endif %}</span>
+                {% if step.hint %}<span class="access-steps__hint text-gray-500">{{ step.hint }}</span>{% endif %}
+            </span>
+        {% if step.href %}</a>{% else %}</button>{% endif %}
+        {% if not forloop.last %}<span class="access-steps__bar bg-gray-200" aria-hidden="true"></span>{% endif %}
+    </li>
+    {% endfor %}
+</ol>

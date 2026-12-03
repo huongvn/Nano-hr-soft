@@ -18,11 +18,14 @@
                     {% if row.schedule.company_id %}<div class="text-muted" style="font-size: 0.8rem">{{ row.schedule.company_id }}</div>{% endif %}
                 </div>
                 <div class="oh-sticky-table__td">
-                    <div class="d-flex flex-wrap" style="gap: 4px 14px; font-size: 0.82rem">
+                    <table style="font-size: 0.82rem; border-collapse: collapse">
                         {% for day, text in row.strip %}
-                        <span><span class="text-muted">{{ day }}</span> {% if text %}{{ text }}{% else %}<span class="text-muted">{% trans "closed" %}</span>{% endif %}</span>
+                        <tr>
+                            <td class="text-muted" style="padding: 1px 12px 1px 0; white-space: nowrap">{{ day }}</td>
+                            <td style="padding: 1px 0">{% if text %}{{ text }}{% else %}<span class="text-muted">{% trans "closed" %}</span>{% endif %}</td>
+                        </tr>
                         {% endfor %}
-                    </div>
+                    </table>
                 </div>
                 <div class="oh-sticky-table__td">
                     {% for level in row.levels %}{{ level.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">{% trans "Not used" %}</span>{% endfor %}
@@ -44,5 +47,9 @@
     </div>
 </div>
 {% else %}
-<div class="oh-card p-4 text-center text-muted">{% trans "No schedules yet." %}</div>
+<div class="oh-card p-4 text-center">
+    <ion-icon name="calendar-outline" class="text-primary-600" style="font-size: 2rem" aria-hidden="true"></ion-icon>
+    <h3 class="fw-bold mt-2 mb-1" style="font-size: 1rem">{% trans "No schedules yet" %}</h3>
+    <p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "Start with your office hours, for example Monday to Friday 07:00-19:00. Access levels use schedules." %}</p>
+</div>
 {% endif %}

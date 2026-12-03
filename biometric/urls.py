@@ -269,6 +269,24 @@ urlpatterns = [
     # Access control (specs/004-access-control/contracts/ui.md)
     path("access/", access_views.access_control, name="access-control"),
     path(
+        "access/schedules/",
+        access_views.access_control,
+        {"tab": "schedules"},
+        name="access-schedules",
+    ),
+    path(
+        "access/levels/",
+        access_views.access_control,
+        {"tab": "levels"},
+        name="access-levels",
+    ),
+    path(
+        "access/validity/",
+        access_views.access_control,
+        {"tab": "validity"},
+        name="access-validity",
+    ),
+    path(
         "access/schedule/new/",
         access_views.access_schedule_form,
         name="access-schedule-create",
