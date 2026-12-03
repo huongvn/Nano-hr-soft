@@ -15,7 +15,7 @@ from django.urls import path
 
 from biometric.cbv import biometric
 
-from . import ebkn_views, views
+from . import access_views, ebkn_views, views
 from .models import BiometricDevices
 
 urlpatterns = [
@@ -265,5 +265,60 @@ urlpatterns = [
         "ebkn/<uuid:device_id>/recalculate/",
         ebkn_views.ebkn_recalculate,
         name="ebkn-recalculate",
+    ),
+    # Access control (specs/004-access-control/contracts/ui.md)
+    path("access/", access_views.access_control, name="access-control"),
+    path(
+        "access/schedule/new/",
+        access_views.access_schedule_form,
+        name="access-schedule-create",
+    ),
+    path(
+        "access/schedule/<int:pk>/",
+        access_views.access_schedule_form,
+        name="access-schedule-edit",
+    ),
+    path(
+        "access/schedule/<int:pk>/delete/",
+        access_views.access_schedule_delete,
+        name="access-schedule-delete",
+    ),
+    path(
+        "access/level/new/", access_views.access_level_form, name="access-level-create"
+    ),
+    path(
+        "access/level/<int:pk>/",
+        access_views.access_level_form,
+        name="access-level-edit",
+    ),
+    path(
+        "access/level/<int:pk>/delete/",
+        access_views.access_level_delete,
+        name="access-level-delete",
+    ),
+    path(
+        "access/validity/switch/",
+        access_views.access_validity_switch,
+        name="access-validity-switch",
+    ),
+    path(
+        "access/validity/<int:company_id>/review/",
+        access_views.access_validity_review,
+        name="access-validity-review",
+    ),
+    path(
+        "access/override/<int:employee_id>/",
+        access_views.access_override,
+        name="access-override",
+    ),
+    path(
+        "access/employee/",
+        access_views.access_employee_search,
+        name="access-employee-search",
+    ),
+    path(
+        "access/employee/<int:employee_id>/",
+        access_views.access_employee,
+        name="access-employee",
     ),
 ]

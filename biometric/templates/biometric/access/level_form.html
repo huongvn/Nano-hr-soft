@@ -1,0 +1,84 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper" style="max-width: 900px">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'access-control' %}?tab=levels" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline"></ion-icon>{% trans "Access Control" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">
+                    {% if level %}{% trans "Edit access level" %}{% else %}{% trans "New access level" %}{% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if form.problems %}
+    <div class="oh-alert oh-alert--danger mb-3">
+        <strong>{% trans "Not saved." %}</strong> {% trans "The terminals cannot hold these rules:" %}
+        <ul class="mb-0 mt-1">{% for problem in form.problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if form.non_field_errors %}
+    <div class="oh-alert oh-alert--danger mb-3">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <form method="post" class="oh-card p-4">
+        {% csrf_token %}
+        <div class="row" style="row-gap: 14px">
+            <div class="col-12 col-md-6">
+                <label class="oh-label" for="{{ form.name.id_for_label }}">{% trans "Name" %}</label>
+                {{ form.name }}
+                {% for error in form.name.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="oh-label" for="{{ form.company_id.id_for_label }}">{% trans "Company" %}</label>
+                {{ form.company_id }}
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="oh-label" for="{{ form.schedule.id_for_label }}">{% trans "Schedule" %}</label>
+                {{ form.schedule }}
+                {% for error in form.schedule.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="oh-label" for="{{ form.devices.id_for_label }}">{% trans "Terminals" %}</label>
+                {{ form.devices }}
+                {% for error in form.devices.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+
+        <h3 class="fw-bold mt-4 mb-1" style="font-size: 1rem">{% trans "Given to" %}</h3>
+        <p class="text-muted mb-3" style="font-size: 0.85rem">
+            {% trans "A department or company includes everyone in it now and later. On these terminals, the people covered may pass only during the schedule's windows (combined with their other levels). On their other terminals nothing changes." %}
+        </p>
+        <div class="row" style="row-gap: 14px">
+            <div class="col-12">
+                <label class="oh-label" for="{{ form.employees.id_for_label }}">{% trans "Employees" %}</label>
+                {{ form.employees }}
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="oh-label" for="{{ form.departments.id_for_label }}">{% trans "Departments" %}</label>
+                {{ form.departments }}
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="oh-label" for="{{ form.companies.id_for_label }}">{% trans "Companies" %}</label>
+                {{ form.companies }}
+            </div>
+        </div>
+
+        {% if assignments %}
+        <p class="text-muted mt-3 mb-0" style="font-size: 0.85rem">
+            {% trans "Currently given to:" %}
+            {% for assignment in assignments %}{{ assignment.target }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </p>
+        {% endif %}
+
+        <div class="d-flex justify-content-end mt-4" style="gap: 8px">
+            <a href="{% url 'access-control' %}?tab=levels" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Save" %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

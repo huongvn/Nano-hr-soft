@@ -26,6 +26,8 @@ from django.db.models import F
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from biometric import access
+from biometric.ebkn import access as ebkn_access
 from biometric.ebkn import codec, faces
 from biometric.ebkn.gateway import (
     LOGIN_HOOKS,
@@ -100,6 +102,44 @@ def mark_employee(employee, with_photo=False):
             mark_dirty(terminal, mapping.user_id, employee, with_photo)
 
 
+def mark_many(pairs):
+    """
+    Queue many (terminal, user ID, employee) pairs at once (access-control
+    changes can touch a whole company): one UPDATE for the rows already
+    queued, one bulk INSERT for the rest, one wake-up.
+    """
+    from biometric.ebkn.wake import wake
+
+    wanted = {}
+    for terminal, user_id, employee in pairs:
+        if terminal is not None and user_id:
+            wanted[(terminal.pk, str(user_id))] = getattr(employee, "pk", employee)
+    if not wanted:
+        return 0
+    by_terminal = {}
+    for terminal_id, user_id in wanted:
+        by_terminal.setdefault(terminal_id, []).append(user_id)
+    existing = set()
+    for terminal_id, user_ids in by_terminal.items():
+        rows = EbknUserSync.objects.filter(
+            terminal_id=terminal_id, user_id__in=user_ids
+        )
+        existing.update(
+            (terminal_id, u) for u in rows.values_list("user_id", flat=True)
+        )
+        rows.update(version=F("version") + 1, updated_at=timezone.now())
+    EbknUserSync.objects.bulk_create(
+        [
+            EbknUserSync(terminal_id=t, user_id=u, employee_id=wanted[(t, u)])
+            for (t, u) in wanted
+            if (t, u) not in existing
+        ],
+        ignore_conflicts=True,
+    )
+    transaction.on_commit(wake)
+    return len(wanted)
+
+
 def _plan(row_pk):
     """What to send for one queue row, read now (not when it was queued)."""
     row = (
@@ -130,6 +170,16 @@ def _plan(row_pk):
     if not valid_user_id(row.user_id):
         plan["error"] = _("Terminal user IDs must be numbers from 1 to 99999999.")
         return plan
+    # Access rules (specs/004-access-control): the zones this user needs are
+    # allocated here, under the terminal's op_lock, and pushed before them.
+    try:
+        windows = access.effective_windows(employee, row.terminal.device)
+        plan["time_sets"] = ebkn_access.time_sets(row.terminal, windows)
+    except ebkn_access.ZoneLimit as error:
+        plan["error"] = str(error)
+        return plan
+    plan["zones"] = ebkn_access.zones_to_push(row.terminal, plan["time_sets"])
+    plan["period"] = ebkn_access.period_value(access.validity(employee))
     if row.with_photo:
         plan["face"] = _face_plan(employee, mapping)
     return plan
@@ -175,6 +225,8 @@ def _done(plan, result, face=None):
     now = timezone.now()
     if plan["action"] == "set":
         fields = {"result": result, "synced_at": now}
+        if "time_sets" in plan:
+            fields.update(time_sets=plan["time_sets"], period=plan["period"])
         if face:
             fields.update(face)
         _state(plan["mapping_id"], **fields)
@@ -214,6 +266,25 @@ async def sync_row(gateway, terminal_id, row_pk):
             await db(_failed, plan, plan["error"])
             return "failed"
 
+        for zone in plan.get("zones", []):
+            reply = await gateway.request(
+                terminal_id,
+                "SetAccessTimeZone",
+                TimeZoneNo=str(zone["number"]),
+                **ebkn_access.section_fields(zone["sections"]),
+            )
+            outcome = (reply.get("Result") or "").strip()
+            if outcome != "OK":
+                error = f"SetAccessTimeZone {zone['number']}: {outcome or '?'}"
+                await db(
+                    ebkn_access.mark_zone_failed, terminal_id, zone["number"], error
+                )
+                await db(_failed, plan, error)
+                return "failed"
+            await db(
+                ebkn_access.mark_pushed, terminal_id, zone["number"], zone["sections"]
+            )
+
         if (plan.get("face") or {}).get("remove"):
             # No call removes only a face: re-create the user without one.
             await gateway.request(
@@ -229,6 +300,7 @@ async def sync_row(gateway, terminal_id, row_pk):
             Enabled="Yes",
             Depart="0",
             AllowNoCertificate="Yes",
+            **_access_fields(plan),
         )
         if reply.get("Result") != "OK":
             await db(_failed, plan, f"SetUserData: {reply.get('Result') or '?'}")
@@ -244,6 +316,17 @@ async def sync_row(gateway, terminal_id, row_pk):
         # Transport trouble: stays queued for the next login or tick.
         await db(_failed, plan, error)
         return "failed"
+
+
+def _access_fields(plan):
+    """TimeSet1..5 and UserPeriod_* for SetUserData (contracts/ebkn-access.md)."""
+    if "time_sets" not in plan:
+        return {}
+    fields = {
+        f"TimeSet{i}": str(number) for i, number in enumerate(plan["time_sets"], 1)
+    }
+    fields.update(ebkn_access.period_fields(plan["period"]))
+    return fields
 
 
 async def _push_face(gateway, terminal_id, user_id, face):
@@ -297,6 +380,8 @@ async def drain(gateway, terminal_id):
             if conn is None or not conn.trusted:
                 break
             totals[await sync_row(gateway, terminal_id, row_pk)] += 1
+        if totals["synced"] or totals["deleted"]:
+            await db(ebkn_access.release_unused, terminal_id)
     return totals
 
 

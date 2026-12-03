@@ -57,6 +57,32 @@ date and open a fresh Unreleased above it.
 
 ### Added
 
+- **Access control on EBKN FaceID terminals**: decide *when* enrolled employees may
+  pass. It is found under Attendance → **Access Control**.
+  - **Schedules**: weekly time windows, up to 5 per day.
+  - **Access levels**: a set of terminals plus one schedule, given to employees,
+    departments or companies. Several levels combine.
+  - **Unchanged by default**: an employee with no level, or on a terminal none of
+    their levels covers, still passes at any time.
+  - **Validity dates**: valid-from/to dates from Work Information (Joining Date →
+    Contract End Date), with an override per employee. They reach the terminals
+    only after a company switches them on, following a review of who would be
+    refused.
+  - **Terminal limits**: changes are pushed automatically and queued while a terminal
+    is offline. A save that would exceed the terminal's limits (5 windows per person
+    per day, 48 time patterns per terminal) is refused, and nothing is saved.
+  - **Checking access**: each employee has an access page listing, per terminal, the
+    levels and where they come from, the combined windows, the dates and the sync
+    state. The terminal card shows "Access rules: in sync / waiting / failed".
+  - **New permission**: `biometric.manage_access_control`. Schedules, levels,
+    assignments, overrides and the company switch keep a change history.
+  - **Upgrade**:
+    1. run `migrate` (migration `biometric 0008`);
+    2. restart the `ebkn` service.
+
+    Nothing changes on the terminals until levels are assigned or validity dates are
+    switched on.
+
 - **EBKN FaceID terminals** (FID M50/F500, "WebSocket SDK Protocol") as a new
   Biometric device type. The terminals connect to the app themselves; nothing polls
   them.

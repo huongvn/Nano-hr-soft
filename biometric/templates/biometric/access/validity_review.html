@@ -1,0 +1,59 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper" style="max-width: 900px">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'access-control' %}?tab=validity" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline"></ion-icon>{% trans "Access Control" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% blocktrans with company=company %}Switch on validity dates for {{ company }}{% endblocktrans %}</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="oh-card p-4">
+        {% if rows %}
+        <p class="mb-3">
+            {% blocktrans count n=rows|length %}{{ n }} enrolled employee would be refused from today:{% plural %}{{ n }} enrolled employees would be refused from today:{% endblocktrans %}
+        </p>
+        <div class="oh-sticky-table mb-3">
+            <div class="oh-sticky-table__table">
+                <div class="oh-sticky-table__thead">
+                    <div class="oh-sticky-table__tr">
+                        <div class="oh-sticky-table__th">{% trans "Employee" %}</div>
+                        <div class="oh-sticky-table__th" style="width: 150px">{% trans "Status" %}</div>
+                        <div class="oh-sticky-table__th" style="width: 220px">{% trans "Dates" %}</div>
+                        <div class="oh-sticky-table__th" style="width: 120px"></div>
+                    </div>
+                </div>
+                <div class="oh-sticky-table__tbody">
+                    {% for row in rows %}
+                    <div class="oh-sticky-table__tr">
+                        <div class="oh-sticky-table__sd">{{ row.employee.get_full_name }}</div>
+                        <div class="oh-sticky-table__td">
+                            {% if row.status == "expired" %}<span class="text-danger">{% trans "Expired" %}</span>{% else %}<span class="text-warning">{% trans "Not yet valid" %}</span>{% endif %}
+                        </div>
+                        <div class="oh-sticky-table__td" style="font-size: 0.85rem">
+                            {{ row.valid_from|date:"Y-m-d"|default:"…" }} → {{ row.valid_to|date:"Y-m-d"|default:"…" }}
+                            <div class="text-muted">{% if row.source == "override" %}{% trans "Override" %}{% else %}{% trans "Work information" %}{% endif %}</div>
+                        </div>
+                        <div class="oh-sticky-table__td"><a href="{% url 'access-override' row.employee.pk %}" class="oh-btn oh-btn--light-bkg">{% trans "Override" %}</a></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <p class="mb-3">{% trans "Every enrolled employee of this company is within their dates today. Nobody would be refused." %}</p>
+        {% endif %}
+        <form method="post" action="{% url 'access-validity-switch' %}" class="d-flex justify-content-end" style="gap: 8px">
+            {% csrf_token %}
+            <input type="hidden" name="company_id" value="{{ company.pk }}"><input type="hidden" name="on" value="1">
+            <a href="{% url 'access-control' %}?tab=validity" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Switch on" %}</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

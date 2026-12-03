@@ -1,0 +1,48 @@
+{% load i18n %}
+{% if schedules %}
+<div class="oh-sticky-table">
+    <div class="oh-sticky-table__table">
+        <div class="oh-sticky-table__thead">
+            <div class="oh-sticky-table__tr">
+                <div class="oh-sticky-table__th" style="width: 220px">{% trans "Schedule" %}</div>
+                <div class="oh-sticky-table__th">{% trans "Week" %}</div>
+                <div class="oh-sticky-table__th" style="width: 220px">{% trans "Used by" %}</div>
+                {% if can_manage %}<div class="oh-sticky-table__th" style="width: 110px">{% trans "Actions" %}</div>{% endif %}
+            </div>
+        </div>
+        <div class="oh-sticky-table__tbody">
+            {% for row in schedules %}
+            <div class="oh-sticky-table__tr">
+                <div class="oh-sticky-table__sd">
+                    <strong>{{ row.schedule.name }}</strong>
+                    {% if row.schedule.company_id %}<div class="text-muted" style="font-size: 0.8rem">{{ row.schedule.company_id }}</div>{% endif %}
+                </div>
+                <div class="oh-sticky-table__td">
+                    <div class="d-flex flex-wrap" style="gap: 4px 14px; font-size: 0.82rem">
+                        {% for day, text in row.strip %}
+                        <span><span class="text-muted">{{ day }}</span> {% if text %}{{ text }}{% else %}<span class="text-muted">{% trans "closed" %}</span>{% endif %}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="oh-sticky-table__td">
+                    {% for level in row.levels %}{{ level.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">{% trans "Not used" %}</span>{% endfor %}
+                </div>
+                {% if can_manage %}
+                <div class="oh-sticky-table__td">
+                    <div class="oh-btn-group">
+                        <a href="{% url 'access-schedule-edit' row.schedule.pk %}" class="oh-btn oh-btn--light-bkg" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}"><ion-icon name="create-outline"></ion-icon></a>
+                        <form method="post" action="{% url 'access-schedule-delete' row.schedule.pk %}" onsubmit="return confirm('{% trans "Delete this schedule?" %}')">
+                            {% csrf_token %}
+                            <button type="submit" class="oh-btn oh-btn--danger-outline" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}"><ion-icon name="trash-outline"></ion-icon></button>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="oh-card p-4 text-center text-muted">{% trans "No schedules yet." %}</div>
+{% endif %}

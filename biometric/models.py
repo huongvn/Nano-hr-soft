@@ -523,6 +523,13 @@ class EbknTerminal(HorillaModel):
     def queued_changes(self):
         return self.user_syncs.count()
 
+    @property
+    def access_status(self):
+        """Waiting pushes and the last failure, for the card (004 FR-014)."""
+        from biometric.access_views import terminal_access_status
+
+        return terminal_access_status(self)
+
 
 class EbknLog(models.Model):
     """One recognition reported by a terminal."""
@@ -638,6 +645,9 @@ class EbknUserState(models.Model):
     face = models.CharField(max_length=8, choices=FACES, default="none")
     face_reason = models.CharField(max_length=255, blank=True, default="")
     photo_digest = models.CharField(max_length=64, blank=True, default="")
+    # Access fields last accepted by the terminal (specs/004-access-control).
+    time_sets = models.JSONField(default=list, blank=True)
+    period = models.JSONField(default=dict, blank=True)
 
 
 class EbknCommand(models.Model):
@@ -656,6 +666,7 @@ class EbknCommand(models.Model):
     READ_SETTING = "read_setting"
     SET_TIME_ZONE = "set_time_zone"
     RECALCULATE = "recalculate"
+    READ_ACCESS = "read_access"
     KINDS = [
         (SYNC_TIME, _("Sync time")),
         (FETCH_LOGS, _("Fetch logs")),
@@ -666,8 +677,16 @@ class EbknCommand(models.Model):
         (READ_SETTING, _("Read setting")),
         (SET_TIME_ZONE, _("Set time zone")),
         (RECALCULATE, _("Recalculate attendance")),
+        (READ_ACCESS, _("Read access settings")),
     ]
-    RUNNABLE = (SYNC_TIME, FETCH_LOGS, IMPORT_USERS, READ_SETTING, SET_TIME_ZONE)
+    RUNNABLE = (
+        SYNC_TIME,
+        FETCH_LOGS,
+        IMPORT_USERS,
+        READ_SETTING,
+        SET_TIME_ZONE,
+        READ_ACCESS,
+    )
     STATUSES = [
         ("queued", _("Queued")),
         ("running", _("Running")),
@@ -747,3 +766,281 @@ class EmployeeFacePhoto(HorillaModel):
         permissions = [
             ("manage_face_enrolment", _("Can manage attendance face photos")),
         ]
+
+
+# -- Access control (specs/004-access-control) --------------------------------
+
+
+def _empty_week():
+    return {str(day): [] for day in range(7)}
+
+
+class AccessSchedule(HorillaModel):
+    """
+    A named weekly pattern of time windows. Vendor-neutral: weekdays are
+    0 = Monday .. 6 = Sunday, windows are [start, end) in minutes of the day.
+    """
+
+    name = models.CharField(max_length=100, verbose_name=_("Name"))
+    company_id = models.ForeignKey(
+        Company,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name=_("Company"),
+    )
+    windows = models.JSONField(default=_empty_week, verbose_name=_("Time windows"))
+
+    objects = HorillaCompanyManager()
+
+    class Meta:
+        verbose_name = _("Access schedule")
+        verbose_name_plural = _("Access schedules")
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company_id", "name"], name="biometric_access_schedule_name"
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        from biometric.access_windows import WindowError, clean_week
+
+        super().clean()
+        try:
+            self.windows = clean_week(self.windows)
+        except WindowError as error:
+            raise ValidationError({"windows": error.messages}) from error
+
+
+class AccessLevel(HorillaModel):
+    """A set of terminals that share one schedule."""
+
+    name = models.CharField(max_length=100, verbose_name=_("Name"))
+    company_id = models.ForeignKey(
+        Company,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name=_("Company"),
+    )
+    schedule = models.ForeignKey(
+        AccessSchedule,
+        on_delete=models.PROTECT,
+        related_name="levels",
+        verbose_name=_("Schedule"),
+    )
+    devices = models.ManyToManyField(
+        BiometricDevices,
+        related_name="access_levels",
+        verbose_name=_("Terminals"),
+    )
+
+    objects = HorillaCompanyManager()
+
+    class Meta:
+        verbose_name = _("Access level")
+        verbose_name_plural = _("Access levels")
+        ordering = ["name"]
+        permissions = [
+            ("manage_access_control", _("Can manage access control")),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company_id", "name"], name="biometric_access_level_name"
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class AccessAssignment(HorillaModel):
+    """Gives one access level to one employee, department or company."""
+
+    SOURCE_EMPLOYEE = "employee"
+    SOURCE_DEPARTMENT = "department"
+    SOURCE_COMPANY = "company"
+
+    level = models.ForeignKey(
+        AccessLevel,
+        on_delete=models.CASCADE,
+        related_name="assignments",
+        verbose_name=_("Access level"),
+    )
+    employee = models.ForeignKey(
+        Employee,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="access_assignments",
+        verbose_name=_("Employee"),
+    )
+    department = models.ForeignKey(
+        "base.Department",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="access_assignments",
+        verbose_name=_("Department"),
+    )
+    company = models.ForeignKey(
+        Company,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="access_assignments",
+        verbose_name=_("Company"),
+    )
+
+    objects = HorillaCompanyManager("level__company_id")
+
+    class Meta:
+        verbose_name = _("Access assignment")
+        verbose_name_plural = _("Access assignments")
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        employee__isnull=False,
+                        department__isnull=True,
+                        company__isnull=True,
+                    )
+                    | Q(
+                        employee__isnull=True,
+                        department__isnull=False,
+                        company__isnull=True,
+                    )
+                    | Q(
+                        employee__isnull=True,
+                        department__isnull=True,
+                        company__isnull=False,
+                    )
+                ),
+                name="biometric_access_assignment_one_target",
+            ),
+            models.UniqueConstraint(
+                fields=["level", "employee"],
+                condition=Q(employee__isnull=False),
+                name="biometric_access_assignment_employee",
+            ),
+            models.UniqueConstraint(
+                fields=["level", "department"],
+                condition=Q(department__isnull=False),
+                name="biometric_access_assignment_department",
+            ),
+            models.UniqueConstraint(
+                fields=["level", "company"],
+                condition=Q(company__isnull=False),
+                name="biometric_access_assignment_company",
+            ),
+        ]
+
+    @property
+    def source(self):
+        if self.employee_id:
+            return self.SOURCE_EMPLOYEE
+        if self.department_id:
+            return self.SOURCE_DEPARTMENT
+        return self.SOURCE_COMPANY
+
+    @property
+    def target(self):
+        return self.employee or self.department or self.company
+
+    def __str__(self):
+        return f"{self.level} → {self.target}"
+
+
+class AccessValidityOverride(HorillaModel):
+    """Replaces an employee's Work Information dates on the terminals."""
+
+    employee = models.OneToOneField(
+        Employee,
+        on_delete=models.CASCADE,
+        related_name="access_validity",
+        verbose_name=_("Employee"),
+    )
+    valid_from = models.DateField(null=True, blank=True, verbose_name=_("Valid from"))
+    valid_to = models.DateField(null=True, blank=True, verbose_name=_("Valid to"))
+
+    objects = HorillaCompanyManager("employee__employee_work_info__company_id")
+
+    class Meta:
+        verbose_name = _("Access validity override")
+        verbose_name_plural = _("Access validity overrides")
+
+    def __str__(self):
+        return f"{self.employee}: {self.valid_from or '…'} – {self.valid_to or '…'}"
+
+    def clean(self):
+        super().clean()
+        if self.valid_from and self.valid_to and self.valid_to < self.valid_from:
+            raise ValidationError(
+                {"valid_to": _("“Valid to” cannot be before “Valid from”.")}
+            )
+
+
+class AccessControlSetting(HorillaModel):
+    """Per company: whether validity dates are sent to the terminals (FR-011a)."""
+
+    company_id = models.OneToOneField(
+        Company,
+        on_delete=models.CASCADE,
+        related_name="access_control_setting",
+        verbose_name=_("Company"),
+    )
+    validity_enabled = models.BooleanField(
+        default=False, verbose_name=_("Validity dates on terminals")
+    )
+
+    objects = HorillaCompanyManager()
+
+    class Meta:
+        verbose_name = _("Access control setting")
+        verbose_name_plural = _("Access control settings")
+
+    def __str__(self):
+        return f"{self.company_id}: {self.validity_enabled}"
+
+
+class EbknAccessZone(models.Model):
+    """
+    One access time zone held by a terminal (research R1). Gateway
+    bookkeeping, like EbknUserSync: numbers stay stable while users need them.
+    """
+
+    ANY_TIME = 0
+    NEVER = 1
+
+    terminal = models.ForeignKey(
+        EbknTerminal, on_delete=models.CASCADE, related_name="access_zones"
+    )
+    number = models.PositiveSmallIntegerField()
+    key = models.CharField(max_length=64)
+    sections = models.JSONField(default=list)
+    reserved = models.BooleanField(default=False)
+    pushed = models.BooleanField(default=False)
+    in_use = models.BooleanField(default=True)
+    last_error = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["terminal", "number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["terminal", "number"], name="biometric_ebkn_zone_number"
+            ),
+            models.UniqueConstraint(
+                fields=["terminal", "key"], name="biometric_ebkn_zone_key"
+            ),
+            models.CheckConstraint(
+                condition=Q(number__lte=49), name="biometric_ebkn_zone_range"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.terminal} zone {self.number}"

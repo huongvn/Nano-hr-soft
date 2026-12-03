@@ -1,0 +1,43 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper" style="max-width: 640px">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'access-employee' employee.pk %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline"></ion-icon>{{ employee.get_full_name }}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Validity dates override" %}</div>
+            </div>
+        </div>
+    </section>
+    <form method="post" class="oh-card p-4">
+        {% csrf_token %}
+        <p class="text-muted" style="font-size: 0.85rem">
+            {% trans "Replaces the Work Information dates on every terminal. Leave a date empty for no limit on that side." %}
+            {% trans "Work Information:" %} {{ work_from|date:"Y-m-d"|default:"…" }} → {{ work_to|date:"Y-m-d"|default:"…" }}
+        </p>
+        {% for error in form.non_field_errors %}<div class="oh-alert oh-alert--danger mb-2">{{ error }}</div>{% endfor %}
+        <div class="row" style="row-gap: 12px">
+            <div class="col-6">
+                <label class="oh-label" for="{{ form.valid_from.id_for_label }}">{% trans "Valid from" %}</label>
+                {{ form.valid_from }}
+            </div>
+            <div class="col-6">
+                <label class="oh-label" for="{{ form.valid_to.id_for_label }}">{% trans "Valid to" %}</label>
+                {{ form.valid_to }}
+                {% for error in form.valid_to.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+        <div class="d-flex justify-content-between mt-4">
+            <div>
+                {% if override %}
+                <button type="submit" name="remove" value="1" class="oh-btn oh-btn--danger-outline" formnovalidate>{% trans "Remove override" %}</button>
+                {% endif %}
+            </div>
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Save" %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

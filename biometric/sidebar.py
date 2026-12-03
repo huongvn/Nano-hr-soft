@@ -20,6 +20,16 @@ biometric_submenu = {
 
 SUBMENUS.insert(1, biometric_submenu)
 
+# Access Control (specs/004-access-control), right after Biometric Devices.
+access_control_submenu = {
+    "menu": _("Access Control"),
+    "redirect": reverse_lazy("access-control"),
+    "accessibility": "biometric.sidebar.access_control_accessibility",
+    "match_prefixes": ["/biometric/access/"],
+}
+
+SUBMENUS.insert(2, access_control_submenu)
+
 
 def biometric_device_accessibility(request, submenu, user_perms, *args, **kwargs):
     """
@@ -42,5 +52,17 @@ def biometric_device_accessibility(request, submenu, user_perms, *args, **kwargs
     return (
         biometric_app_exists(None).get("biometric_app_exists")
         and request.user.has_perm("biometric.view_biometricdevices")
+        and biometric_is_installed(request)["is_installed"]
+    )
+
+
+def access_control_accessibility(request, submenu, user_perms, *args, **kwargs):
+    """Shown to whoever may manage access control or view biometric devices."""
+    return (
+        biometric_app_exists(None).get("biometric_app_exists")
+        and (
+            request.user.has_perm("biometric.manage_access_control")
+            or request.user.has_perm("biometric.view_biometricdevices")
+        )
         and biometric_is_installed(request)["is_installed"]
     )

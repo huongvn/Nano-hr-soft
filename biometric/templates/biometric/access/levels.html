@@ -1,0 +1,56 @@
+{% load i18n %}
+{% if levels %}
+<div class="oh-sticky-table">
+    <div class="oh-sticky-table__table">
+        <div class="oh-sticky-table__thead">
+            <div class="oh-sticky-table__tr">
+                <div class="oh-sticky-table__th" style="width: 220px">{% trans "Access level" %}</div>
+                <div class="oh-sticky-table__th" style="width: 180px">{% trans "Schedule" %}</div>
+                <div class="oh-sticky-table__th">{% trans "Terminals" %}</div>
+                <div class="oh-sticky-table__th" style="width: 220px">{% trans "Given to" %}</div>
+                {% if can_manage %}<div class="oh-sticky-table__th" style="width: 110px">{% trans "Actions" %}</div>{% endif %}
+            </div>
+        </div>
+        <div class="oh-sticky-table__tbody">
+            {% for row in levels %}
+            <div class="oh-sticky-table__tr">
+                <div class="oh-sticky-table__sd"><strong>{{ row.level.name }}</strong></div>
+                <div class="oh-sticky-table__td">{{ row.level.schedule.name }}</div>
+                <div class="oh-sticky-table__td">
+                    {% for item in row.terminals %}
+                    <div class="d-flex align-items-center" style="gap: 6px; font-size: 0.85rem">
+                        {% if item.status.failed %}<span class="oh-dot oh-dot--small oh-dot--danger"></span>
+                        {% elif item.status.waiting %}<span class="oh-dot oh-dot--small oh-dot--warning"></span>
+                        {% else %}<span class="oh-dot oh-dot--small oh-dot--success"></span>{% endif %}
+                        {{ item.device.name }}
+                        {% if item.status.failed %}<span class="text-danger">· {% trans "failed" %}</span>
+                        {% elif item.status.waiting %}<span class="text-muted">· {% blocktrans count n=item.status.waiting %}{{ n }} waiting{% plural %}{{ n }} waiting{% endblocktrans %}</span>
+                        {% else %}<span class="text-muted">· {% trans "in sync" %}</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="oh-sticky-table__td" style="font-size: 0.85rem">
+                    {% if row.level.n_employees %}<div>{% blocktrans count n=row.level.n_employees %}{{ n }} employee{% plural %}{{ n }} employees{% endblocktrans %}</div>{% endif %}
+                    {% if row.level.n_departments %}<div>{% blocktrans count n=row.level.n_departments %}{{ n }} department{% plural %}{{ n }} departments{% endblocktrans %}</div>{% endif %}
+                    {% if row.level.n_companies %}<div>{% blocktrans count n=row.level.n_companies %}{{ n }} company{% plural %}{{ n }} companies{% endblocktrans %}</div>{% endif %}
+                    {% if not row.level.n_employees and not row.level.n_departments and not row.level.n_companies %}<span class="text-muted">{% trans "Nobody yet" %}</span>{% endif %}
+                </div>
+                {% if can_manage %}
+                <div class="oh-sticky-table__td">
+                    <div class="oh-btn-group">
+                        <a href="{% url 'access-level-edit' row.level.pk %}" class="oh-btn oh-btn--light-bkg" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}"><ion-icon name="create-outline"></ion-icon></a>
+                        <form method="post" action="{% url 'access-level-delete' row.level.pk %}" onsubmit="return confirm('{% trans "Delete this access level? Its employees go back to their other levels, or to unrestricted." %}')">
+                            {% csrf_token %}
+                            <button type="submit" class="oh-btn oh-btn--danger-outline" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}"><ion-icon name="trash-outline"></ion-icon></button>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="oh-card p-4 text-center text-muted">{% trans "No access levels yet. Everyone enrolled passes at any time." %}</div>
+{% endif %}

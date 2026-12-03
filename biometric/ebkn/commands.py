@@ -267,12 +267,43 @@ async def set_time_zone(gateway, terminal_id, args):
     return result
 
 
+HEADER_FIELDS = {"TerminalType", "TerminalID", "DeviceSerialNo"}
+
+
+async def read_access(gateway, terminal_id, args):
+    """
+    Read-only: access time zones and one user's record, kept raw for
+    inspection (specs/004-access-control research R1, "To verify").
+    Changes nothing on the terminal.
+    """
+    zones = {}
+    for number in args.get("zones") or [0, 1]:
+        reply = await gateway.request(
+            terminal_id, "GetAccessTimeZone", TimeZoneNo=str(number)
+        )
+        zones[str(number)] = {
+            k: v for k, v in reply.fields.items() if k not in HEADER_FIELDS
+        }
+    result = {"zones": zones}
+    if args.get("user_id"):
+        reply = await gateway.request(
+            terminal_id, "GetUserData", UserID=str(args["user_id"])
+        )
+        result["user"] = {
+            k: v
+            for k, v in reply.fields.items()
+            if k not in HEADER_FIELDS and k not in ("FaceData", "PhotoData")
+        }
+    return result
+
+
 RUNNERS = {
     EbknCommand.SYNC_TIME: sync_time,
     EbknCommand.FETCH_LOGS: fetch_logs,
     EbknCommand.IMPORT_USERS: import_users,
     EbknCommand.READ_SETTING: read_setting,
     EbknCommand.SET_TIME_ZONE: set_time_zone,
+    EbknCommand.READ_ACCESS: read_access,
 }
 
 

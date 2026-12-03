@@ -125,8 +125,12 @@
                         {% endif %}
                     </div>
                     <div class="oh-sticky-table__td">
-                        {% if perms.biometric.change_biometricdevices %}
                         <div class="oh-btn-group">
+                            <a href="{% url 'access-employee' row.mapping.employee_id.pk %}" class="oh-btn oh-btn--light-bkg"
+                                title="{% trans 'Access: when this employee may pass' %}" aria-label="{% trans 'Access' %}">
+                                <ion-icon name="time-outline"></ion-icon>
+                            </a>
+                        {% if perms.biometric.change_biometricdevices %}
                             <form method="post" action="{% url 'ebkn-resend' device.id row.mapping.pk %}">
                                 {% csrf_token %}
                                 <button type="submit" class="oh-btn oh-btn--light-bkg" title="{% trans 'Send again' %}" aria-label="{% trans 'Send again' %}">
@@ -140,8 +144,8 @@
                                     <ion-icon name="trash-outline"></ion-icon>
                                 </button>
                             </form>
-                        </div>
                         {% endif %}
+                        </div>
                     </div>
                 </div>
                 {% endfor %}
