@@ -1,0 +1,69 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'access-control' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline"></ion-icon>{% trans "Access Control" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{{ employee.get_full_name }}</div>
+                <div class="text-muted" style="font-size: 0.85rem">{% trans "When this employee may pass at each terminal they are enrolled on." %}</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="oh-card p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap: 12px">
+            <div>
+                <div class="fw-bold mb-1">{% trans "Validity dates" %}</div>
+                <div style="font-size: 0.9rem">
+                    {{ dates.from|date:"Y-m-d"|default:"…" }} → {{ dates.to|date:"Y-m-d"|default:"…" }}
+                    <span class="text-muted">· {% if dates.source == "override" %}{% trans "Override" %}{% else %}{% trans "Work information" %}{% endif %}</span>
+                    {% if status_today == "expired" or status_today == "not_yet_valid" %}<span class="ms-2">{% include "biometric/access/_status.html" with state=status_today %}</span>{% endif %}
+                </div>
+                <div class="text-muted" style="font-size: 0.8rem">
+                    {% if validity.source == "off" %}{% trans "Not checked by the terminals: validity dates are off for this employee's company." %}{% else %}{% trans "Checked by the terminals." %}{% endif %}
+                </div>
+            </div>
+            {% if can_manage %}
+            <a href="{% url 'access-override' employee.pk %}" class="oh-btn oh-btn--light-bkg">{% trans "Override dates" %}</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% for row in rows %}
+    <div class="oh-card p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-2" style="gap: 8px">
+            <div>
+                <div class="fw-bold">{{ row.device.name }}</div>
+                <div class="text-muted" style="font-size: 0.8rem">{% trans "Terminal user ID" %} {{ row.mapping.user_id }}</div>
+            </div>
+            {% include "biometric/access/_status.html" with state=row.sync reason=row.reason %}
+        </div>
+        {% if row.reason %}<div class="text-danger mb-2" style="font-size: 0.8rem">{{ row.reason|truncatechars:160 }}</div>{% endif %}
+        {% if row.unrestricted %}
+            <p class="mb-0 d-flex align-items-center flex-wrap" style="gap: 8px; font-size: 0.9rem">{% include "biometric/access/_status.html" with state="unrestricted" %}<span class="text-muted">{% trans "No access level covers this terminal: the employee may pass at any time." %}</span></p>
+        {% else %}
+            <div class="mb-2" style="font-size: 0.85rem">
+                {% for item in row.levels_display %}
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 me-1"><ion-icon name="key-outline" aria-hidden="true"></ion-icon>{{ item.level.name }} ·
+                    {% if item.source == "employee" %}{% trans "Employee" %}{% elif item.source == "department" %}{% trans "Department" %}{% else %}{% trans "Company" %}{% endif %}</span>
+                {% endfor %}
+            </div>
+            <table style="font-size: 0.85rem; border-collapse: collapse">
+                {% for day, windows in row.week_rows %}
+                <tr>
+                    <td class="text-muted" style="padding: 2px 16px 2px 0; white-space: nowrap; vertical-align: top">{{ day }}</td>
+                    <td style="padding: 2px 0">{% for text in windows %}{{ text }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">{% trans "closed" %}</span>{% endfor %}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="oh-card p-4 text-center text-muted">{% trans "This employee is not enrolled on any FaceID terminal." %}</div>
+    {% endfor %}
+</div>
+{% endblock %}

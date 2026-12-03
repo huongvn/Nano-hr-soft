@@ -33,6 +33,7 @@ class BiometricConfig(AppConfig):
         from biometric import media_rules, signals  # noqa: F401
 
         media_rules.register()
+        self._register_audit()
 
         from django.apps import apps
 
@@ -40,3 +41,31 @@ class BiometricConfig(AppConfig):
             from biometric import attendance_ext  # noqa: F401
 
         super().ready()
+
+    @staticmethod
+    def _register_audit():
+        """
+        Access-control records keep a change history (specs/004-access-control
+        FR-018). Registered here, outside horilla_audit's managed set, so the
+        audit settings page never drops them.
+        """
+        from auditlog.registry import auditlog
+
+        from biometric.models import (
+            AccessAssignment,
+            AccessControlSetting,
+            AccessLevel,
+            AccessSchedule,
+            AccessValidityOverride,
+        )
+
+        targets = {
+            AccessSchedule: {},
+            AccessLevel: {"m2m_fields": {"devices"}},
+            AccessAssignment: {},
+            AccessValidityOverride: {},
+            AccessControlSetting: {},
+        }
+        for model, extra in targets.items():
+            if not auditlog.contains(model):
+                auditlog.register(model, serialize_data=True, **extra)

@@ -1,0 +1,23 @@
+{% load i18n %}{% comment %}
+A status pill with text and an icon, never colour alone (WCAG 1.4.1).
+state: in_sync | waiting | failed | on | off | unrestricted | expired | not_yet_valid
+count: optional, for "N waiting"; reason: optional, shown as the title.
+{% endcomment %}{% spaceless %}
+{% if state == "in_sync" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700"><ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>{% trans "In sync" %}</span>
+{% elif state == "waiting" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{% if count %}{% blocktrans count n=count %}{{ n }} waiting{% plural %}{{ n }} waiting{% endblocktrans %}{% else %}{% trans "Waiting to send" %}{% endif %}</span>
+{% elif state == "failed" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"{% if reason %} title="{{ reason }}"{% endif %}><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{% trans "Failed" %}</span>
+{% elif state == "on" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700"><ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>{% trans "On" %}</span>
+{% elif state == "off" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600"><ion-icon name="remove-circle-outline" aria-hidden="true"></ion-icon>{% trans "Off" %}</span>
+{% elif state == "unrestricted" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700"><ion-icon name="lock-open-outline" aria-hidden="true"></ion-icon>{% trans "Unrestricted" %}</span>
+{% elif state == "expired" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>{% trans "Expired" %}</span>
+{% elif state == "not_yet_valid" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="hourglass-outline" aria-hidden="true"></ion-icon>{% trans "Not yet valid" %}</span>
+{% endif %}
+{% endspaceless %}

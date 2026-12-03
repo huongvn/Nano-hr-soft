@@ -1,0 +1,92 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper" style="max-width: 860px">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'access-schedules' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline"></ion-icon>{% trans "Access Control" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">
+                    {% if schedule %}{% trans "Edit schedule" %}{% else %}{% trans "New schedule" %}{% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if form.errors %}
+    <div class="oh-card p-3 mb-3 bg-red-50 border-red-200" role="alert" tabindex="-1" id="scheduleErrors" style="border-width: 1px; border-style: solid">
+        <div class="d-flex align-items-center text-red-700 fw-bold" style="gap: 6px">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{% trans "Not saved." %}
+        </div>
+        <ul class="mb-0 mt-1 text-red-700" style="font-size: 0.85rem">
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            {% for field in form.day_fields %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}" class="text-red-700" style="text-decoration: underline">{{ field.label }}</a></li>{% endif %}{% endfor %}
+        </ul>
+    </div>
+    <script>document.getElementById("scheduleErrors").focus();</script>
+    {% endif %}
+
+    <form method="post" class="oh-card p-4">
+        {% csrf_token %}
+        <div class="row mb-3" style="row-gap: 12px">
+            <div class="col-12 col-md-7">
+                <label class="oh-label" for="{{ form.name.id_for_label }}">{% trans "Name" %}</label>
+                {{ form.name }}
+                {% for error in form.name.errors %}<div class="text-danger" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="oh-label" for="{{ form.company_id.id_for_label }}">{% trans "Company" %}</label>
+                {{ form.company_id }}
+            </div>
+        </div>
+
+        <h3 class="fw-bold mb-1" style="font-size: 1rem">{% trans "Time windows" %}</h3>
+        <p class="text-muted mb-3" style="font-size: 0.85rem">
+            {% trans "One line per day, e.g. 07:00-12:00, 13:00-19:00. Up to 5 windows a day; leave a day empty to close it. A night window such as 22:00-06:00 is entered as two windows: 22:00-24:00 on one day and 00:00-06:00 on the next." %}
+        </p>
+        {% for field in form.day_fields %}
+        <div class="row align-items-start mb-2">
+            <label class="col-4 col-md-3 oh-label mb-0 pt-2" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="col-8 col-md-9">
+                {{ field }}
+                {% for error in field.errors %}
+                <div class="d-flex align-items-center text-red-600 mt-1" style="gap: 4px; font-size: 0.8rem" id="{{ field.id_for_label }}_error">
+                    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{{ error }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        <div class="mb-3">
+            <button type="button" class="oh-btn oh-btn--light-bkg" id="accessCopyMonday">
+                {% trans "Copy Monday to Tuesday–Friday" %}
+            </button>
+        </div>
+
+        {% if form.confirm_never.value or form.never_warning %}
+        <label class="d-flex align-items-center mb-3" style="gap: 8px">{{ form.confirm_never }} {{ form.confirm_never.label }}</label>
+        {% endif %}
+
+        {% if levels %}
+        <p class="text-muted" style="font-size: 0.85rem">
+            {% trans "Used by:" %} {% for level in levels %}{{ level.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+            {% trans "Saving updates every terminal of these levels." %}
+        </p>
+        {% endif %}
+
+        <div class="d-flex justify-content-end" style="gap: 8px">
+            <a href="{% url 'access-schedules' %}" class="oh-btn oh-btn--light-bkg">{% trans "Cancel" %}</a>
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Save" %}</button>
+        </div>
+    </form>
+</div>
+<script>
+    document.getElementById("accessCopyMonday").addEventListener("click", function () {
+        var monday = document.getElementById("{{ form.day_fields.0.id_for_label }}").value;
+        {% for field in form.day_fields %}{% if forloop.counter0 >= 1 and forloop.counter0 <= 4 %}
+        document.getElementById("{{ field.id_for_label }}").value = monday;{% endif %}{% endfor %}
+    });
+</script>
+{% endblock %}

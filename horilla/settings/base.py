@@ -520,6 +520,7 @@ HORILLA_EBKN_REQUEST_TIMEOUT = env.int("HORILLA_EBKN_REQUEST_TIMEOUT", default=1
 SIDEBARS = [
     "employee",
     "attendance",
+    "biometric",  # Access Control (specs/004-access-control)
     "leave",
     "payroll",
     "recruitment",

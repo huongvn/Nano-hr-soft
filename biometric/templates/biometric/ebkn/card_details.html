@@ -5,5 +5,6 @@
 {% if terminal.state_reason %}<span class="text-danger">{{ terminal.state_reason }}</span><br>{% endif %}
 {% trans "Last seen" %} : {% if terminal.last_seen %}{{ terminal.last_seen|date:"Y-m-d H:i:s" }}{% else %}-{% endif %}{% if terminal.last_ip %} ({{ terminal.last_ip }}){% endif %}<br>
 {% trans "Clock" %} : {% if terminal.device_clock %}{{ terminal.device_clock|date:"Y-m-d H:i:s" }} ({% if terminal.clock_drift_seconds >= 0 %}+{% endif %}{{ terminal.clock_drift_seconds }}s){% if terminal.clock_drift_flagged %} <span class="text-danger">{% trans "more than 5 minutes off" %}</span>{% endif %}{% else %}-{% endif %}<br>
-{% trans "Changes waiting" %} : {{ terminal.queued_changes }}
+{% trans "Changes waiting" %} : {{ terminal.queued_changes }}<br>
+{% with status=terminal.access_status %}{% trans "Access rules" %} : {% if status.failed %}<span class="text-danger">{% trans "failed" %}</span> <span class="text-muted">({{ status.failed|truncatechars:60 }})</span>{% elif status.waiting %}{% blocktrans count n=status.waiting %}{{ n }} waiting{% plural %}{{ n }} waiting{% endblocktrans %}{% else %}{% trans "in sync" %}{% endif %}{% endwith %}
 {% else %}{% trans "Serial number missing: edit the device." %}{% endif %}

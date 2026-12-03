@@ -1,0 +1,66 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Access Control" %}</div>
+                <div class="text-muted" style="font-size: 0.85rem">
+                    {% trans "When enrolled employees may pass at the FaceID terminals. Employees with no access level pass at any time." %}
+                </div>
+            </div>
+        </div>
+        <div class="oh-main__titlebar oh-main__titlebar--right">
+            <form method="get" action="{% url 'access-employee-search' %}" class="d-flex align-items-center" style="gap: 8px">
+                <select name="employee" id="accessCheckEmployee" class="oh-select oh-select-2" style="min-width: 260px"
+                    data-placeholder="{% trans 'Check an employee' %}" aria-label="{% trans 'Check an employee' %}">
+                    <option value="">{% trans "Check an employee" %}</option>
+                    {% for employee in employees %}<option value="{{ employee.pk }}">{{ employee.get_full_name }}</option>{% endfor %}
+                </select>
+                <button type="submit" id="accessCheckButton" disabled class="oh-btn oh-btn--secondary oh-btn--shadow d-inline-flex align-items-center" style="gap: 6px">
+                    <ion-icon name="search-outline"></ion-icon>{% trans "Check" %}
+                </button>
+            </form>
+            <script>
+                // Check stays disabled until an employee is chosen (select2 fires jQuery "change").
+                (function () {
+                    var select = document.getElementById("accessCheckEmployee");
+                    var button = document.getElementById("accessCheckButton");
+                    function update() { button.disabled = !select.value; }
+                    select.addEventListener("change", update);
+                    if (window.jQuery) { window.jQuery(select).on("change", update); }
+                    update();
+                })();
+            </script>
+        </div>
+    </section>
+
+    {% trans "Set-up steps" as steps_label %}
+    {% include "biometric/access/_steps.html" with steps=steps label=steps_label %}
+
+    {% if tab == "schedules" %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "A schedule is a weekly pattern: up to 5 time windows per day. A day with no window is closed." %}</p>
+            {% if can_manage %}
+            <a href="{% url 'access-schedule-create' %}" class="oh-btn oh-btn--secondary oh-btn--shadow d-inline-flex align-items-center" style="gap: 6px">
+                <ion-icon name="add-outline"></ion-icon>{% trans "New schedule" %}
+            </a>
+            {% endif %}
+        </div>
+        {% include "biometric/access/schedules.html" %}
+    {% elif tab == "levels" %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "An access level combines terminals with a schedule, and is given to employees, departments or companies." %}</p>
+            {% if can_manage %}
+            <a href="{% url 'access-level-create' %}" class="oh-btn oh-btn--secondary oh-btn--shadow d-inline-flex align-items-center" style="gap: 6px">
+                <ion-icon name="add-outline"></ion-icon>{% trans "New access level" %}
+            </a>
+            {% endif %}
+        </div>
+        {% include "biometric/access/levels.html" %}
+    {% else %}
+        {% include "biometric/access/validity.html" %}
+    {% endif %}
+</div>
+{% endblock %}

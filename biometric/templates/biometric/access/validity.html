@@ -1,0 +1,38 @@
+{% load i18n %}
+<p class="text-muted" style="font-size: 0.85rem">
+    {% trans "When switched on for a company, each enrolled employee may pass only from their Joining Date to their Contract End Date (Work Information), or between the dates of their override. An empty date means no limit." %}
+</p>
+<div class="oh-sticky-table">
+    <div class="oh-sticky-table__table">
+        <div class="oh-sticky-table__thead">
+            <div class="oh-sticky-table__tr">
+                <div class="oh-sticky-table__th">{% trans "Company" %}</div>
+                <div class="oh-sticky-table__th" style="width: 200px">{% trans "Validity dates" %}</div>
+                {% if can_manage %}<div class="oh-sticky-table__th" style="width: 200px">{% trans "Actions" %}</div>{% endif %}
+            </div>
+        </div>
+        <div class="oh-sticky-table__tbody">
+            {% for row in companies %}
+            <div class="oh-sticky-table__tr">
+                <div class="oh-sticky-table__sd">{{ row.company }}</div>
+                <div class="oh-sticky-table__td">
+                    {% if row.enabled %}{% include "biometric/access/_status.html" with state="on" %}{% else %}{% include "biometric/access/_status.html" with state="off" %}{% endif %}
+                </div>
+                {% if can_manage %}
+                <div class="oh-sticky-table__td">
+                    {% if row.enabled %}
+                    <form method="post" action="{% url 'access-validity-switch' %}" onsubmit="return confirm('{% trans "Switch validity dates off? The terminals stop checking dates." %}')">
+                        {% csrf_token %}
+                        <input type="hidden" name="company_id" value="{{ row.company.pk }}"><input type="hidden" name="on" value="0">
+                        <button type="submit" class="oh-btn oh-btn--light-bkg">{% trans "Switch off" %}</button>
+                    </form>
+                    {% else %}
+                    <a href="{% url 'access-validity-review' row.company.pk %}" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Review and switch on" %}</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>

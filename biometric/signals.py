@@ -6,11 +6,25 @@ gateway pushes the current state. Only EBKN terminals are touched: other
 brands keep their existing, manual flows.
 """
 
-from django.db.models.signals import post_delete, post_save, pre_save
+from django.db.models.signals import (
+    m2m_changed,
+    post_delete,
+    post_save,
+    pre_delete,
+    pre_save,
+)
 from django.dispatch import receiver
 
-from biometric.models import BiometricEmployees, EmployeeFacePhoto
-from employee.models import Employee
+from biometric.models import (
+    AccessAssignment,
+    AccessControlSetting,
+    AccessLevel,
+    AccessSchedule,
+    AccessValidityOverride,
+    BiometricEmployees,
+    EmployeeFacePhoto,
+)
+from employee.models import Employee, EmployeeWorkInformation
 
 PUSHED_EMPLOYEE_FIELDS = ("employee_first_name", "employee_last_name", "is_active")
 
@@ -85,3 +99,166 @@ def _face_photo_changed(sender, instance, **kwargs):
     employee = Employee.objects.filter(pk=instance.employee_id).first()
     if employee is not None:
         sync.mark_employee(employee, with_photo=True)
+
+
+# -- access control (specs/004-access-control, research R3) ---------------------
+#
+# A change marks the terminal users whose effective access may differ; the
+# gateway reads the current rules when it pushes. Pairs are computed before a
+# delete (the rows are still there) and after a save.
+
+WORK_ACCESS_FIELDS = (
+    "department_id",
+    "company_id",
+    "date_joining",
+    "contract_end_date",
+)
+
+
+def _mark(pairs):
+    from biometric.ebkn import sync
+
+    if pairs:
+        sync.mark_many(pairs)
+
+
+def _level_pairs(level, device_ids=None):
+    from biometric import access
+
+    return access.pairs_for_level(level, device_ids=device_ids)
+
+
+@receiver(pre_save, sender=AccessSchedule)
+def _remember_windows(sender, instance, **kwargs):
+    instance._access_before = (
+        AccessSchedule.objects.entire()
+        .filter(pk=instance.pk)
+        .values_list("windows", flat=True)
+        .first()
+        if instance.pk
+        else None
+    )
+
+
+@receiver(post_save, sender=AccessSchedule)
+def _schedule_saved(sender, instance, created, **kwargs):
+    if created or getattr(instance, "_access_before", None) == instance.windows:
+        return
+    pairs = []
+    for level in AccessLevel.objects.entire().filter(schedule=instance):
+        pairs += _level_pairs(level)
+    _mark(pairs)
+
+
+@receiver(pre_save, sender=AccessLevel)
+def _remember_level(sender, instance, **kwargs):
+    instance._access_before = (
+        AccessLevel.objects.entire()
+        .filter(pk=instance.pk)
+        .values_list("schedule_id", "is_active")
+        .first()
+        if instance.pk
+        else None
+    )
+
+
+@receiver(post_save, sender=AccessLevel)
+def _level_saved(sender, instance, created, **kwargs):
+    before = getattr(instance, "_access_before", None)
+    if created or before == (instance.schedule_id, instance.is_active):
+        return
+    _mark(_level_pairs(instance))
+
+
+@receiver(pre_delete, sender=AccessLevel)
+def _level_deleting(sender, instance, **kwargs):
+    _mark(_level_pairs(instance))
+
+
+@receiver(m2m_changed, sender=AccessLevel.devices.through)
+def _level_devices_changed(sender, instance, action, pk_set, **kwargs):
+    if not isinstance(instance, AccessLevel):
+        return
+    if action in ("post_add", "pre_remove"):
+        _mark(_level_pairs(instance, device_ids=list(pk_set or [])))
+    elif action == "pre_clear":
+        _mark(_level_pairs(instance))
+
+
+def _assignment_pairs(assignment):
+    from biometric import access
+
+    return access.pairs_for_level(assignment.level, assignments=[assignment])
+
+
+@receiver(post_save, sender=AccessAssignment)
+def _assignment_saved(sender, instance, **kwargs):
+    _mark(_assignment_pairs(instance))
+
+
+@receiver(pre_delete, sender=AccessAssignment)
+def _assignment_deleting(sender, instance, **kwargs):
+    _mark(_assignment_pairs(instance))
+
+
+@receiver(pre_save, sender=EmployeeWorkInformation)
+def _remember_work_access(sender, instance, **kwargs):
+    instance._access_before = (
+        EmployeeWorkInformation.objects.filter(pk=instance.pk)
+        .values(*WORK_ACCESS_FIELDS)
+        .first()
+        if instance.pk
+        else None
+    )
+
+
+@receiver(post_save, sender=EmployeeWorkInformation)
+def _work_saved(sender, instance, created, **kwargs):
+    from biometric import access
+
+    before = getattr(instance, "_access_before", None)
+    # .values() gives raw ids; compare against the attnames, not the objects.
+    now = {
+        field: getattr(instance, sender._meta.get_field(field).attname)
+        for field in WORK_ACCESS_FIELDS
+    }
+    if created or before == now:
+        return
+    employee = Employee.objects.entire().filter(pk=instance.employee_id_id).first()
+    if employee is not None:
+        _mark(access.pairs_for_employee(employee))
+
+
+@receiver(post_save, sender=AccessValidityOverride)
+@receiver(post_delete, sender=AccessValidityOverride)
+def _override_changed(sender, instance, **kwargs):
+    from biometric import access
+
+    employee = Employee.objects.entire().filter(pk=instance.employee_id).first()
+    if employee is not None:
+        _mark(access.pairs_for_employee(employee))
+
+
+@receiver(pre_save, sender=AccessControlSetting)
+def _remember_setting(sender, instance, **kwargs):
+    instance._access_before = (
+        AccessControlSetting.objects.entire()
+        .filter(pk=instance.pk)
+        .values_list("validity_enabled", flat=True)
+        .first()
+        if instance.pk
+        else False
+    )
+
+
+@receiver(post_save, sender=AccessControlSetting)
+def _setting_saved(sender, instance, **kwargs):
+    from biometric import access
+
+    if bool(getattr(instance, "_access_before", False)) == instance.validity_enabled:
+        return
+    _mark(
+        access.pairs_for_mappings(
+            access.ebkn_mappings(company_id=instance.company_id_id)
+        )
+    )

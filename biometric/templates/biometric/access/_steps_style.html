@@ -1,0 +1,12 @@
+{# Shared stepper styles (T046): layout only, colours come from theme classes. #}
+<style>
+    .access-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; list-style: none; padding: 0; margin: 0 0 16px; }
+    .access-steps__item { display: flex; align-items: center; flex: 1 1 0; min-width: 180px; }
+    .access-steps__link { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 6px 8px; border-radius: 10px; background: none; border: 0; text-align: left; cursor: pointer; min-height: 44px; }
+    .access-steps__link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    .access-steps__circle { width: 32px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; flex: none; }
+    .access-steps__title { display: block; font-size: 0.9rem; line-height: 1.2; }
+    .access-steps__hint { display: block; font-size: 0.75rem; line-height: 1.2; }
+    .access-steps__bar { flex: 1; height: 2px; margin: 0 8px; min-width: 16px; }
+    .access-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+</style>

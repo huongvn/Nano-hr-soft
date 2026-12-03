@@ -1,8 +1,9 @@
 """Zero-row inventory of SIDEBAR list models after demo seed.
 
 Source of truth for "visible" is `SIDEBARS` plus Base request / holiday /
-mail / tag screens. Hardware (biometric, geofence, face) is omitted on
-purpose. Run `python manage.py demo_data_inventory` after load_demo_data.
+mail / tag screens. Hardware (devices, geofence, face) is omitted on purpose;
+biometric is listed only for its Access Control menu (schedules and levels).
+Run `python manage.py demo_data_inventory` after load_demo_data.
 """
 
 from __future__ import annotations
@@ -34,6 +35,8 @@ SIDEBAR_DEMO_MODELS: tuple[tuple[str, str], ...] = (
     ("asset", "AssetAssignment"),
     ("helpdesk", "Ticket"),
     ("report", "ReportTemplate"),
+    ("biometric", "AccessSchedule"),
+    ("biometric", "AccessLevel"),
     ("base", "ShiftRequest"),
     ("base", "WorkTypeRequest"),
     ("base", "Holidays"),
