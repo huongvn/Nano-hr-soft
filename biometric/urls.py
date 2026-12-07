@@ -15,7 +15,7 @@ from django.urls import path
 
 from biometric.cbv import biometric
 
-from . import access_views, ebkn_views, views
+from . import access_views, cgw_views, ebkn_views, views
 from .models import BiometricDevices
 
 urlpatterns = [
@@ -267,6 +267,20 @@ urlpatterns = [
         name="ebkn-recalculate",
     ),
     # Access control (specs/004-access-control/contracts/ui.md)
+    # Canopi Gateways (specs/005-cgw-lift-gateway/contracts/ui.md)
+    path("cgw/", cgw_views.cgw_gateways, name="cgw-gateways"),
+    path("cgw/add/", cgw_views.cgw_gateway_add, name="cgw-gateway-add"),
+    path("cgw/<int:pk>/", cgw_views.cgw_gateway, name="cgw-gateway"),
+    path(
+        "cgw/<int:pk>/state/<str:action>/",
+        cgw_views.cgw_gateway_state,
+        name="cgw-gateway-state",
+    ),
+    path(
+        "cgw/<int:pk>/device/<str:kind>/<int:child_pk>/<str:action>/",
+        cgw_views.cgw_child_state,
+        name="cgw-child-state",
+    ),
     path("access/", access_views.access_control, name="access-control"),
     path(
         "access/schedules/",

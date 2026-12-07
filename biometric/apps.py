@@ -57,14 +57,34 @@ class BiometricConfig(AppConfig):
             AccessLevel,
             AccessSchedule,
             AccessValidityOverride,
+            CgwGateway,
+            GwAlert,
+            LiftBoard,
+            LiftFloor,
         )
 
         targets = {
             AccessSchedule: {},
-            AccessLevel: {"m2m_fields": {"devices"}},
+            AccessLevel: {"m2m_fields": {"devices", "floors"}},
             AccessAssignment: {},
             AccessValidityOverride: {},
             AccessControlSetting: {},
+            # specs/005-cgw-lift-gateway
+            # Liveness churn and the token hash are not audit history.
+            CgwGateway: {
+                "exclude_fields": [
+                    "last_seen",
+                    "last_ip",
+                    "connected",
+                    "token_hash",
+                    "status",
+                    "status_at",
+                    "firmware",
+                ]
+            },
+            LiftBoard: {"exclude_fields": ["last_seen", "online", "firmware"]},
+            LiftFloor: {},
+            GwAlert: {},
         }
         for model, extra in targets.items():
             if not auditlog.contains(model):

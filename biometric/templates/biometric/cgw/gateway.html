@@ -1,0 +1,129 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'cgw-gateways' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{% trans "Gateways" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0 d-flex align-items-center flex-wrap" style="gap: 10px">
+                    {{ gw }}
+                    {% include "biometric/access/_status.html" with state=gw.state %}
+                    {% if gw.connected %}{% include "biometric/access/_status.html" with state="online" %}{% else %}{% include "biometric/access/_status.html" with state="offline" %}{% endif %}
+                </div>
+                <div class="text-muted" style="font-size: 0.85rem">
+                    {{ gw.serial }}{% if gw.company_id %} · {{ gw.company_id }}{% endif %}
+                    · {% trans "last seen" %} {% if gw.last_seen %}{{ gw.last_seen|date:"Y-m-d H:i:s" }}{% else %}—{% endif %}{% if gw.last_ip %} ({{ gw.last_ip }}){% endif %}
+                    {% if gw.firmware %} · {% trans "firmware" %} {{ gw.firmware }}{% endif %}
+                </div>
+                {% if gw.state_reason %}<div class="text-amber-700" style="font-size: 0.85rem">{{ gw.state_reason }}</div>{% endif %}
+            </div>
+        </div>
+        {% if can_manage %}
+        <div class="oh-main__titlebar oh-main__titlebar--right d-flex" style="gap: 8px">
+            {% if gw.state != "approved" %}
+            <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'approve' %}">{% csrf_token %}
+                <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Approve" %}</button></form>
+            {% endif %}
+            {% if gw.state == "blocked" %}
+            <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'unblock' %}">{% csrf_token %}
+                <button type="submit" class="oh-btn oh-btn--light-bkg">{% trans "Unblock" %}</button></form>
+            {% else %}
+            <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'block' %}" onsubmit="return confirm('{% trans "Block this gateway? Its devices stop reaching the app." %}')">{% csrf_token %}
+                <button type="submit" class="oh-btn oh-btn--danger-outline">{% trans "Block" %}</button></form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <h3 class="fw-bold mb-2" style="font-size: 1rem">{% trans "Devices behind this gateway" %}</h3>
+    <div class="oh-sticky-table mb-4">
+        <div class="oh-sticky-table__table">
+            <div class="oh-sticky-table__thead">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__th">{% trans "Device" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 150px">{% trans "Approval" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 200px">{% trans "Connection" %}</div>
+                    {% if can_manage %}<div class="oh-sticky-table__th" style="width: 190px">{% trans "Actions" %}</div>{% endif %}
+                </div>
+            </div>
+            <div class="oh-sticky-table__tbody">
+                {% for fid in fids %}
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__sd">
+                        <div class="d-flex align-items-center" style="gap: 6px"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon><strong>{% trans "FaceID terminal" %}</strong></div>
+                        <div class="text-muted" style="font-size: 0.8rem">{{ fid.serial_no }}{% if fid.terminal_type %} · {{ fid.terminal_type }}{% endif %}{% if fid.child_firmware %} · {% trans "firmware" %} {{ fid.child_firmware }}{% endif %}</div>
+                        <a href="{% url 'ebkn-terminal-employees' fid.device_id %}" style="font-size: 0.8rem">{% trans "Employees on this terminal" %}</a>
+                    </div>
+                    <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=fid.state %}</div>
+                    <div class="oh-sticky-table__td">
+                        {% if fid.connected %}{% include "biometric/access/_status.html" with state="online" %}{% else %}{% include "biometric/access/_status.html" with state="offline" %}{% endif %}
+                        <div class="text-muted" style="font-size: 0.78rem">{% if fid.last_seen %}{{ fid.last_seen|date:"Y-m-d H:i:s" }}{% else %}—{% endif %}</div>
+                    </div>
+                    {% if can_manage %}
+                    <div class="oh-sticky-table__td">{% include "biometric/cgw/_child_actions.html" with kind="fid" child_pk=fid.pk state=fid.state %}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% for board in boards %}
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__sd">
+                        <div class="d-flex align-items-center" style="gap: 6px"><ion-icon name="business-outline" aria-hidden="true"></ion-icon><strong>{% trans "Lift controller" %}</strong></div>
+                        <div class="text-muted" style="font-size: 0.8rem">{{ board.serial }}{% if board.firmware %} · {% trans "firmware" %} {{ board.firmware }}{% endif %}</div>
+                    </div>
+                    <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=board.state %}</div>
+                    <div class="oh-sticky-table__td">
+                        {% if board.online %}{% include "biometric/access/_status.html" with state="online" %}{% else %}{% include "biometric/access/_status.html" with state="offline" %}{% endif %}
+                        <div class="text-muted" style="font-size: 0.78rem">{% if board.last_seen %}{{ board.last_seen|date:"Y-m-d H:i:s" }}{% else %}—{% endif %}</div>
+                    </div>
+                    {% if can_manage %}
+                    <div class="oh-sticky-table__td">{% include "biometric/cgw/_child_actions.html" with kind="lift" child_pk=board.pk state=board.state %}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% if not fids and not boards %}
+                <div class="oh-sticky-table__tr"><div class="oh-sticky-table__sd text-muted">{% trans "The gateway has not reported any device yet." %}</div></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row" style="row-gap: 16px">
+        <div class="col-12 col-lg-6">
+            <div class="oh-card p-3 h-100">
+                <div class="fw-bold mb-2">{% trans "Status" %}{% if gw.status_at %} <span class="text-muted fw-normal" style="font-size: 0.8rem">· {{ gw.status_at|date:"Y-m-d H:i:s" }}</span>{% endif %}</div>
+                {% if status_rows %}
+                <table style="font-size: 0.85rem; border-collapse: collapse; width: 100%">
+                    {% for label, value in status_rows %}
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{{ label }}</td><td style="padding: 2px 0">{{ value }}</td></tr>
+                    {% endfor %}
+                </table>
+                {% else %}<p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "No status report yet." %}</p>{% endif %}
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="oh-card p-3 h-100">
+                <div class="fw-bold mb-2">{% trans "Open alerts" %}</div>
+                {% for alert in alerts %}
+                <div class="mb-2" style="font-size: 0.85rem">
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>{{ alert.code }}</span>
+                    <span class="text-muted">{{ alert.time|date:"Y-m-d H:i" }}</span>
+                    {% if alert.detail %}<div class="text-muted">{{ alert.detail }}</div>{% endif %}
+                </div>
+                {% empty %}<p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "No open alerts." %}</p>{% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% if history %}
+    <h3 class="fw-bold mt-4 mb-2" style="font-size: 1rem">{% trans "Recent actions" %}</h3>
+    <div class="oh-card p-3" style="font-size: 0.85rem">
+        {% for cmd in history %}
+        <div>{{ cmd.created_at|date:"Y-m-d H:i" }} · {{ cmd.get_kind_display }}{% if cmd.args.device %} ({{ cmd.args.device }}){% endif %} · {{ cmd.requested_by|default:"—" }} · {{ cmd.get_status_display }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

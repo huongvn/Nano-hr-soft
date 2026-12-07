@@ -185,7 +185,10 @@ def mark_stale(now=None, stale_after=STALE_AFTER):
     """
     now = now or timezone.now()
     stale = EbknTerminal.objects.filter(
-        connected=True, last_seen__lt=now - stale_after
+        connected=True,
+        last_seen__lt=now - stale_after,
+        # Behind a Canopi Gateway: liveness follows the gateway (005).
+        gateway__isnull=True,
     ).values_list("pk", flat=True)
     ids = list(stale)
     if ids:

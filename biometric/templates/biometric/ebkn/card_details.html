@@ -1,5 +1,6 @@
 {% load i18n %}{% if terminal %}
 {% trans "Serial number" %} : {{ terminal.serial_no }}<br>
+{% if terminal.gateway_id %}{% trans "Via gateway" %} : <a href="{% url 'cgw-gateway' terminal.gateway_id %}">{{ terminal.gateway.serial }}</a><br>{% endif %}
 {% trans "Status" %} :
 <span class="oh-badge {% if terminal.status == 'online' %}oh-badge--success{% elif terminal.status == 'blocked' %}oh-badge--danger{% elif terminal.status == 'pending' %}oh-badge--warning{% else %}oh-badge--secondary{% endif %}">{{ terminal.get_status_display }}</span><br>
 {% if terminal.state_reason %}<span class="text-danger">{{ terminal.state_reason }}</span><br>{% endif %}

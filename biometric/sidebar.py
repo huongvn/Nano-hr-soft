@@ -46,6 +46,11 @@ SUBMENUS = [
         "redirect": reverse_lazy("access-validity"),
         "match_prefixes": ["/biometric/access/override/"],
     },
+    {
+        "menu": _("Gateways"),
+        "redirect": reverse_lazy("cgw-gateways"),
+        "match_prefixes": ["/biometric/cgw/"],
+    },
 ]
 
 

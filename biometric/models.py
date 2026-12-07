@@ -476,6 +476,18 @@ class EbknTerminal(HorillaModel):
     clock_checked_at = models.DateTimeField(null=True, blank=True)
     terminal_type = models.CharField(max_length=64, blank=True, default="")
     firmware = models.CharField(max_length=64, blank=True, default="")
+    # Behind a Canopi Gateway (specs/005-cgw-lift-gateway): reached through
+    # the gateway's socket; liveness comes from its ChildStatus reports.
+    gateway = models.ForeignKey(
+        "CgwGateway",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="fid_terminals",
+        verbose_name=_("Gateway"),
+    )
+    online_via_gateway = models.BooleanField(default=False)
+    child_firmware = models.CharField(max_length=64, blank=True, default="")
 
     class Meta:
         verbose_name = _("EBKN terminal")
@@ -838,6 +850,13 @@ class AccessLevel(HorillaModel):
         related_name="access_levels",
         verbose_name=_("Terminals"),
     )
+    # Lift floors the level gives (specs/005-cgw-lift-gateway).
+    floors = models.ManyToManyField(
+        "LiftFloor",
+        blank=True,
+        related_name="access_levels",
+        verbose_name=_("Lift floors"),
+    )
 
     objects = HorillaCompanyManager()
 
@@ -1044,3 +1063,279 @@ class EbknAccessZone(models.Model):
 
     def __str__(self):
         return f"{self.terminal} zone {self.number}"
+
+
+# -- Canopi Gateway (specs/005-cgw-lift-gateway) ------------------------------
+
+DEVICE_STATES = [
+    ("pending", _("Waiting for approval")),
+    ("approved", _("Approved")),
+    ("blocked", _("Blocked")),
+]
+
+
+class CgwGateway(HorillaModel):
+    """A Canopi Gateway box: one socket carrying a FaceID terminal and a lift."""
+
+    STATE_PENDING, STATE_APPROVED, STATE_BLOCKED = "pending", "approved", "blocked"
+    LIFT_MODES = [("enable", _("Enable")), ("direct", _("Direct"))]
+
+    serial = models.CharField(max_length=32, unique=True, verbose_name=_("Serial"))
+    name = models.CharField(max_length=100, blank=True, verbose_name=_("Name"))
+    company_id = models.ForeignKey(
+        Company,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name=_("Company"),
+    )
+    state = models.CharField(max_length=8, choices=DEVICE_STATES, default="pending")
+    state_reason = models.CharField(max_length=255, blank=True, default="")
+    token_hash = models.CharField(max_length=64, blank=True, default="")
+    connected = models.BooleanField(default=False)
+    last_seen = models.DateTimeField(null=True, blank=True)
+    last_ip = models.GenericIPAddressField(null=True, blank=True)
+    firmware = models.CharField(max_length=64, blank=True, default="")
+    status = models.JSONField(default=dict, blank=True)
+    status_at = models.DateTimeField(null=True, blank=True)
+    lift_mode = models.CharField(
+        max_length=8, choices=LIFT_MODES, blank=True, default=""
+    )
+
+    objects = HorillaCompanyManager()
+
+    class Meta:
+        verbose_name = _("Canopi gateway")
+        verbose_name_plural = _("Canopi gateways")
+        ordering = ["name", "serial"]
+
+    def __str__(self):
+        return self.name or self.serial
+
+
+class LiftBoard(HorillaModel):
+    """A lift controller board (type 61) behind a gateway."""
+
+    gateway = models.ForeignKey(
+        CgwGateway,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lift_boards",
+        verbose_name=_("Gateway"),
+    )
+    serial = models.CharField(max_length=40, unique=True, verbose_name=_("Serial"))
+    device_key = models.CharField(max_length=16, blank=True, default="")
+    name = models.CharField(max_length=100, blank=True, verbose_name=_("Name"))
+    company_id = models.ForeignKey(
+        Company,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        verbose_name=_("Company"),
+    )
+    state = models.CharField(max_length=8, choices=DEVICE_STATES, default="pending")
+    online = models.BooleanField(default=False)
+    last_seen = models.DateTimeField(null=True, blank=True)
+    firmware = models.CharField(max_length=64, blank=True, default="")
+
+    objects = HorillaCompanyManager()
+
+    class Meta:
+        verbose_name = _("Lift board")
+        verbose_name_plural = _("Lift boards")
+        ordering = ["name", "serial"]
+
+    def __str__(self):
+        return self.name or self.serial
+
+
+class LiftFloor(models.Model):
+    """One floor (door) of a lift board."""
+
+    board = models.ForeignKey(
+        LiftBoard, on_delete=models.CASCADE, related_name="floors"
+    )
+    door_id = models.PositiveSmallIntegerField(verbose_name=_("Floor number"))
+    name = models.CharField(max_length=60, verbose_name=_("Name"))
+    is_lobby = models.BooleanField(default=False, verbose_name=_("Lobby"))
+
+    class Meta:
+        ordering = ["board", "door_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["board", "door_id"], name="biometric_lift_floor_door"
+            ),
+            models.CheckConstraint(
+                condition=Q(door_id__gte=1, door_id__lte=64),
+                name="biometric_lift_floor_range",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.board} – {self.name}"
+
+
+class LiftUserSync(models.Model):
+    """Queue row: make lift user ``user_id`` (cardSN) correct on this board."""
+
+    board = models.ForeignKey(
+        LiftBoard, on_delete=models.CASCADE, related_name="user_syncs"
+    )
+    user_id = models.CharField(max_length=100)
+    employee = models.ForeignKey(
+        Employee, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    version = models.PositiveIntegerField(default=1)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["board", "user_id"], name="biometric_lift_sync_user"
+            ),
+        ]
+
+
+class LiftUserState(models.Model):
+    """What the board last accepted for one lift user."""
+
+    RESULTS = [
+        ("synced", _("Synced")),
+        ("failed", _("Failed")),
+        ("removed", _("Removed")),
+    ]
+    board = models.ForeignKey(
+        LiftBoard, on_delete=models.CASCADE, related_name="user_states"
+    )
+    user_id = models.CharField(max_length=100)
+    employee = models.ForeignKey(
+        Employee, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    floors = models.JSONField(default=list, blank=True)
+    begin = models.CharField(max_length=19, blank=True, default="")
+    end = models.CharField(max_length=19, blank=True, default="")
+    present = models.BooleanField(default=False)
+    result = models.CharField(max_length=8, choices=RESULTS, blank=True, default="")
+    reason = models.CharField(max_length=255, blank=True, default="")
+    synced_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["board", "user_id"], name="biometric_lift_state_user"
+            ),
+        ]
+
+
+class LiftEvent(models.Model):
+    """A lift-open result (LiftOpen) or a raw board log (LiftLog)."""
+
+    KIND_OPEN, KIND_LOG = "open", "log"
+    KINDS = [(KIND_OPEN, _("Lift open")), (KIND_LOG, _("Board log"))]
+
+    board = models.ForeignKey(
+        LiftBoard, on_delete=models.CASCADE, related_name="events"
+    )
+    kind = models.CharField(max_length=4, choices=KINDS)
+    trans_id = models.BigIntegerField()
+    time = models.DateTimeField()
+    user_id = models.CharField(max_length=100, blank=True, default="")
+    employee = models.ForeignKey(
+        Employee, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    floors = models.JSONField(default=list, blank=True)
+    trigger = models.CharField(max_length=16, blank=True, default="")
+    result = models.CharField(max_length=16, blank=True, default="")
+    reason = models.CharField(max_length=40, blank=True, default="")
+    alarm_code = models.SmallIntegerField(null=True, blank=True)
+    fid_log_id = models.CharField(max_length=32, blank=True, default="")
+    latency_ms = models.IntegerField(null=True, blank=True)
+    raw = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-time"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["board", "trans_id"], name="biometric_lift_event_trans"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["board", "time"], name="biometric_lift_ev_board_t"),
+            models.Index(fields=["employee", "time"], name="biometric_lift_ev_emp_t"),
+        ]
+
+
+class GwAlert(models.Model):
+    """An alert raised by a gateway; open until acknowledged."""
+
+    gateway = models.ForeignKey(
+        CgwGateway, on_delete=models.CASCADE, related_name="alerts"
+    )
+    trans_id = models.BigIntegerField()
+    code = models.CharField(max_length=40)
+    detail = models.TextField(blank=True, default="")
+    time = models.DateTimeField()
+    acknowledged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-time"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["gateway", "trans_id"], name="biometric_gw_alert_trans"
+            ),
+        ]
+
+
+class CgwCommand(models.Model):
+    """A gateway action; also the audit trail of approvals."""
+
+    GET_STATUS, SET_CONFIG, REBOOT = "get_status", "set_config", "reboot"
+    KINDS = [
+        (GET_STATUS, _("Refresh status")),
+        (SET_CONFIG, _("Lift settings")),
+        (REBOOT, _("Restart")),
+        ("approve", _("Approve")),
+        ("block", _("Block")),
+        ("unblock", _("Unblock")),
+        ("approve_child", _("Approve device")),
+        ("block_child", _("Block device")),
+        ("unblock_child", _("Unblock device")),
+    ]
+    RUNNABLE = (GET_STATUS, SET_CONFIG, REBOOT)
+    STATUSES = [
+        ("queued", _("Queued")),
+        ("running", _("Running")),
+        ("done", _("Done")),
+        ("failed", _("Failed")),
+    ]
+
+    gateway = models.ForeignKey(
+        CgwGateway, on_delete=models.CASCADE, related_name="commands"
+    )
+    kind = models.CharField(max_length=16, choices=KINDS)
+    args = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=8, choices=STATUSES, default="queued")
+    result = models.JSONField(default=dict, blank=True)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]

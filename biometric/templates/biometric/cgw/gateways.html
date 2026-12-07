@@ -1,0 +1,81 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Gateways" %}</div>
+                <div class="text-muted" style="font-size: 0.85rem">
+                    {% trans "Canopi gateways connect a FaceID terminal and a lift controller through one link. Approve each gateway, then each of its devices." %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if unknown %}
+    <div class="oh-card p-3 mb-3 bg-amber-100" style="border-radius: 10px">
+        <div class="fw-bold mb-2 d-flex align-items-center" style="gap: 6px">
+            <ion-icon name="help-circle-outline" aria-hidden="true"></ion-icon>{% trans "Gateways that tried to connect" %}
+        </div>
+        {% for attempt in unknown %}
+        <form method="post" action="{% url 'cgw-gateway-add' %}" class="d-flex flex-wrap align-items-center mb-2" style="gap: 10px">
+            {% csrf_token %}
+            <input type="hidden" name="serial" value="{{ attempt.serial_no }}">
+            <strong>{{ attempt.serial_no }}</strong>
+            <span class="text-muted" style="font-size: 0.82rem">{% trans "last tried" %} {{ attempt.last_seen|date:"Y-m-d H:i" }}{% if attempt.last_ip %} · {{ attempt.last_ip }}{% endif %} · {% blocktrans count n=attempt.attempts %}{{ n }} attempt{% plural %}{{ n }} attempts{% endblocktrans %}</span>
+            {% if can_manage %}
+            <select id="cgwCompany{{ attempt.pk }}" name="company_id" class="oh-select" style="width: 200px" aria-label="{% trans 'Company' %}">
+                {% for company in companies %}<option value="{{ company.pk }}">{{ company }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow d-inline-flex align-items-center" style="gap: 4px">
+                <ion-icon name="add-outline" aria-hidden="true"></ion-icon>{% trans "Add" %}
+            </button>
+            {% endif %}
+        </form>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if rows %}
+    <div class="oh-sticky-table">
+        <div class="oh-sticky-table__table">
+            <div class="oh-sticky-table__thead">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__th">{% trans "Gateway" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 150px">{% trans "Approval" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 200px">{% trans "Connection" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 110px">{% trans "Devices" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 120px">{% trans "Alerts" %}</div>
+                </div>
+            </div>
+            <div class="oh-sticky-table__tbody">
+                {% for row in rows %}
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__sd">
+                        <a href="{% url 'cgw-gateway' row.gateway.pk %}" class="fw-bold">{{ row.gateway }}</a>
+                        <div class="text-muted" style="font-size: 0.8rem">{{ row.gateway.serial }}{% if row.gateway.company_id %} · {{ row.gateway.company_id }}{% endif %}{% if row.gateway.firmware %} · {% trans "firmware" %} {{ row.gateway.firmware }}{% endif %}</div>
+                    </div>
+                    <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=row.gateway.state %}</div>
+                    <div class="oh-sticky-table__td">
+                        {% if row.gateway.connected %}{% include "biometric/access/_status.html" with state="online" %}{% else %}{% include "biometric/access/_status.html" with state="offline" %}{% endif %}
+                        <div class="text-muted" style="font-size: 0.78rem">{% if row.gateway.last_seen %}{{ row.gateway.last_seen|date:"Y-m-d H:i:s" }}{% else %}{% trans "never seen" %}{% endif %}</div>
+                    </div>
+                    <div class="oh-sticky-table__td">{{ row.devices }}</div>
+                    <div class="oh-sticky-table__td">
+                        {% if row.open_alerts %}<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>{{ row.open_alerts }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="oh-card p-4 text-center">
+        <ion-icon name="git-network-outline" class="text-primary-600" style="font-size: 2rem" aria-hidden="true"></ion-icon>
+        <h3 class="fw-bold mt-2 mb-1" style="font-size: 1rem">{% trans "No gateways yet" %}</h3>
+        <p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "Point the gateway at this server's /cgw/ address. When it connects it appears above, ready to add." %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
