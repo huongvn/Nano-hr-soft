@@ -53,12 +53,22 @@ sides.
   004.**
   - A level may also include floors of a lift.
   - A person's floors are the union of the floors of all their levels.
-- Q: Where are gateways managed? → A: **On a separate "Gateways" page**, inside the
-  Access Control menu, that lists gateways and their devices. The FaceID terminal
+- Q: Where are gateways managed? → A: **On a separate "Gateways" page** that lists
+  gateways and their devices. It sits in a new top-level **Devices** menu, together
+  with Biometric Devices (see the 2026-12-07 update below). The FaceID terminal
   behind a gateway also appears in Biometric Devices, for attendance, and uses the
   same screens as other FaceID terminals.
 - Q: How are floors shown? → A: **Each lift has named floors**, for example
   "1 = Lobby", "5 = Floor 4 – Accounting". The lobby floor is marked.
+
+
+### Update 2026-12-07 (owner): one Devices menu
+
+- Q: Where do the device screens live in the left bar? → A: **In a new top-level
+  "Devices" menu**, right after Attendance, holding **Biometric Devices** and
+  **Gateways**. Biometric Devices leaves the Attendance menu (no duplicate link).
+  Access Control keeps only the rules: Schedules, Access levels, Validity dates.
+  URLs do not change.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -400,8 +410,10 @@ It is not needed for daily attendance or lifts.
 
 **Screens, permissions and audit**
 
-- **FR-019**: A **Gateways** page inside the Access Control menu MUST list gateways and
-  their devices, with approval actions, status, last seen, firmware and alerts. The
+- **FR-019**: A **Gateways** page MUST list gateways and their devices, with approval
+  actions, status, last seen, firmware and alerts. It MUST sit in a top-level
+  **Devices** menu, next to Biometric Devices, which moves there from the Attendance
+  menu; the Devices menu MUST show to anyone allowed to see either page. The
   FaceID terminal behind a gateway MUST also appear among the biometric devices for
   attendance.
 - **FR-020**: Managing gateways, devices, floors and lift settings MUST need the

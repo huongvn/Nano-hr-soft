@@ -52,6 +52,7 @@ class ScriptedCgw:
         self.gw = gw
         self.serial = serial
         self.sent = []
+        self.raw = []  # (message, text): nested lift XML is checked on the text
         self.responder = responder or ok_responder
         self.ws = FakeWs(self)
         self.conn = cgw.CgwConnection(ws=self.ws, ip="10.0.0.9")
@@ -61,6 +62,7 @@ class ScriptedCgw:
     async def received(self, text):
         message = codec.parse(text)
         self.sent.append(message)
+        self.raw.append((message, text))
         if message.kind != "Request":
             return
         reply = self.responder(message)
@@ -79,6 +81,9 @@ class ScriptedCgw:
             and name in (None, m.name)
             and serial in (None, m.fields.get("DeviceSerialNo"))
         ]
+
+    def raw_requests(self, name):
+        return [text for m, text in self.raw if m.kind == "Request" and m.name == name]
 
     def requests(self, name=None, serial=None):
         return [

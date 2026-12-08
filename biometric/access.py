@@ -77,13 +77,18 @@ class Resolver:
             AccessAssignment.objects.entire()
             .filter(is_active=True, level__is_active=True)
             .select_related("level__schedule")
-            .prefetch_related("level__devices")
+            .prefetch_related("level__devices", "level__floors")
         )
         self.level_devices = {}
+        # Lift floors per level: {level_pk: {(board_id, door_id), ...}} (005).
+        self.level_floors = {}
         for assignment in assignments:
             level = assignment.level
             if level.pk not in self.level_devices:
                 self.level_devices[level.pk] = {d.pk for d in level.devices.all()}
+                self.level_floors[level.pk] = {
+                    (f.board_id, f.door_id) for f in level.floors.all()
+                }
             if assignment.employee_id:
                 self.by_employee[assignment.employee_id].append(assignment)
             elif assignment.department_id:
@@ -121,6 +126,16 @@ class Resolver:
         if not levels:
             return UNRESTRICTED
         return union(level.schedule.windows for level, _source in levels)
+
+    def floors(self, employee, board):
+        """Sorted door ids of ``board`` given by every level covering the employee."""
+        board_id = getattr(board, "pk", board)
+        doors = set()
+        for assignment in self.assignments_for(employee):
+            for floor_board, door in self.level_floors.get(assignment.level_id, ()):
+                if floor_board == board_id:
+                    doors.add(door)
+        return sorted(doors)
 
 
 def levels_for(employee, device):
@@ -471,4 +486,168 @@ def describe(employee):
         else:
             row.sync = "waiting"
         rows.append(row)
+    return rows
+
+
+# -- lift floors (specs/005-cgw-lift-gateway, research R7) -------------------------------
+
+LIFT_FAR_PAST = "2000-01-01 00:00:00"
+LIFT_FAR_FUTURE = "2099-12-31 23:00:00"
+
+
+def floors_for(employee, board):
+    """The union of the floors of ``board`` over all levels covering the employee."""
+    return Resolver().floors(employee, board)
+
+
+def lift_window(employee):
+    """
+    (begin, end) for the board, from the 004 validity dates. The board rounds
+    down to the hour, so the end is the next midnight: the person stays valid
+    through the whole of valid_to.
+    """
+    from datetime import timedelta
+
+    current = validity(employee)
+    if current.source == "off":
+        return LIFT_FAR_PAST, LIFT_FAR_FUTURE
+    begin = (
+        f"{current.valid_from.isoformat()} 00:00:00"
+        if current.valid_from
+        else LIFT_FAR_PAST
+    )
+    end = (
+        f"{(current.valid_to + timedelta(days=1)).isoformat()} 00:00:00"
+        if current.valid_to
+        else LIFT_FAR_FUTURE
+    )
+    return begin, end
+
+
+def lift_people(board):
+    """{user_id: employee} enrolled on the FaceID terminal(s) of the board's gateway."""
+    from biometric.models import BiometricEmployees
+
+    if not board.gateway_id:
+        return {}
+    mappings = BiometricEmployees.objects.filter(
+        device_id__ebkn_terminal__gateway_id=board.gateway_id
+    ).select_related("employee_id__employee_work_info")
+    return {m.user_id: m.employee_id for m in mappings}
+
+
+def non_lobby(board, doors):
+    from biometric.models import LiftFloor
+
+    lobby = set(
+        LiftFloor.objects.filter(board=board, is_lobby=True).values_list(
+            "door_id", flat=True
+        )
+    )
+    return [d for d in doors if d not in lobby]
+
+
+def direct_mode_warning(board, doors):
+    """True when a direct-mode lift would open nothing (D32: one floor besides lobby)."""
+    gateway = getattr(board, "gateway", None)
+    return bool(
+        gateway is not None
+        and gateway.lift_mode == "direct"
+        and len(non_lobby(board, doors)) > 1
+    )
+
+
+@dataclass
+class LiftAccess:
+    board: object
+    user_id: str
+    employee: object
+    floors: list = field(default_factory=list)  # [(door_id, name, is_lobby)]
+    begin: str = ""
+    end: str = ""
+    sync: str = "waiting"  # in_sync | waiting | failed
+    reason: str = ""
+    direct_warning: bool = False
+
+
+def _lift_sync_state(board, user_id, doors, begin, end):
+    from biometric.models import LiftUserState, LiftUserSync
+
+    queued = LiftUserSync.objects.filter(board=board, user_id=user_id).first()
+    state = LiftUserState.objects.filter(board=board, user_id=user_id).first()
+    if queued is not None:
+        if queued.attempts and queued.last_error:
+            return "failed", queued.last_error
+        return "waiting", ""
+    if state is not None and state.result == "failed":
+        return "failed", state.reason
+    present = bool(doors)
+    if state is None:
+        return ("waiting", "") if present else ("in_sync", "")
+    if present:
+        same = (
+            state.present
+            and state.floors == doors
+            and (state.begin, state.end) == (begin, end)
+        )
+    else:
+        same = not state.present
+    return ("in_sync", "") if same else ("waiting", "")
+
+
+def describe_lift_board(board, resolver=None):
+    """Every person enrolled behind the board's gateway, with floors and sync."""
+    from biometric.models import LiftFloor
+
+    resolver = resolver or Resolver()
+    names = {f.door_id: f for f in LiftFloor.objects.filter(board=board)}
+    rows = []
+    for user_id, employee in sorted(
+        lift_people(board).items(), key=lambda item: item[1].get_full_name()
+    ):
+        doors = resolver.floors(employee, board) if employee.is_active else []
+        begin, end = lift_window(employee) if doors else ("", "")
+        sync, reason = _lift_sync_state(board, user_id, doors, begin, end)
+        rows.append(
+            LiftAccess(
+                board=board,
+                user_id=user_id,
+                employee=employee,
+                floors=[
+                    (
+                        d,
+                        names[d].name if d in names else str(d),
+                        names[d].is_lobby if d in names else False,
+                    )
+                    for d in doors
+                ],
+                begin=begin,
+                end=end,
+                sync=sync,
+                reason=reason,
+                direct_warning=direct_mode_warning(board, doors),
+            )
+        )
+    return rows
+
+
+def describe_lift(employee):
+    """Per lift board the employee can reach (enrolled behind its gateway)."""
+    from biometric.models import LiftBoard
+
+    resolver = Resolver()
+    rows = []
+    gateway_ids = set(
+        ebkn_mappings([employee.pk])
+        .exclude(device_id__ebkn_terminal__gateway__isnull=True)
+        .values_list("device_id__ebkn_terminal__gateway_id", flat=True)
+    )
+    for board in (
+        LiftBoard.objects.entire()
+        .filter(gateway_id__in=gateway_ids, state="approved")
+        .select_related("gateway")
+    ):
+        for row in describe_lift_board(board, resolver):
+            if row.employee.pk == employee.pk:
+                rows.append(row)
     return rows

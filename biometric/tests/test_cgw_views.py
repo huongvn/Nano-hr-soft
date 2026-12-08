@@ -135,3 +135,123 @@ class GatewayApprovalTests(CgwViewBase):
         self.client.get(reverse("cgw-gateway-state", args=[self.gateway.pk, "approve"]))
         # GET never changes state (Horilla may render its own 405 page).
         self.assertEqual(CgwGateway.objects.get(pk=self.gateway.pk).state, "pending")
+
+
+class LiftBoardViewTests(CgwViewBase):
+    """Board page, floors editor, level floors (T027)."""
+
+    def setUp(self):
+        super().setUp()
+        from biometric.models import LiftBoard
+
+        LiftBoard.objects.filter(pk=self.board.pk).update(state="approved")
+        EbknTerminal.objects.filter(pk=self.fid.pk).update(state="approved")
+
+    def floors_post(self, rows):
+        data = {
+            "form-TOTAL_FORMS": str(len(rows)),
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "64",
+        }
+        for i, (door, name, lobby) in enumerate(rows):
+            data[f"form-{i}-door_id"] = str(door)
+            data[f"form-{i}-name"] = name
+            if lobby:
+                data[f"form-{i}-is_lobby"] = "on"
+        return data
+
+    def test_floors_editor_saves_and_validates(self):
+        from biometric.models import LiftFloor
+
+        url = reverse("cgw-board-floors", args=[self.board.pk])
+        self.client.post(
+            url,
+            self.floors_post([(1, "Lobby", True), (5, "Floor 4 – Accounting", False)]),
+        )
+        self.assertEqual(
+            list(
+                LiftFloor.objects.filter(board=self.board).values_list(
+                    "door_id", "name", "is_lobby"
+                )
+            ),
+            [(1, "Lobby", True), (5, "Floor 4 – Accounting", False)],
+        )
+        response = self.client.post(
+            url, self.floors_post([(1, "A", True), (2, "B", True), (70, "C", False)])
+        )
+        self.assertContains(response, "64")
+        self.assertContains(response, "lobby")
+        self.assertEqual(LiftFloor.objects.filter(board=self.board).count(), 2)
+
+    def test_board_page_lists_people_with_floors_and_sync(self):
+        from .access_fixtures import assign, enrol, make_level, make_schedule
+        from .cgw_fixtures import make_floors
+
+        floors = make_floors(self.board)
+        enrol(self.fid, self.w.lan, 1001)
+        level = make_level(
+            "Lift A", make_schedule(company=self.w.company), [], self.w.company
+        )
+        level.floors.set([floors[1], floors[5]])
+        assign(level, employee=self.w.lan)
+        response = self.client.get(reverse("cgw-board", args=[self.board.pk]))
+        self.assertContains(response, "Lan")
+        self.assertContains(response, "Floor 4")
+        self.assertContains(response, "Waiting")
+        self.assertNotContains(response, "Horilla")
+
+    def test_a_level_can_give_floors_only(self):
+        from biometric.models import AccessLevel
+
+        from .access_fixtures import make_schedule
+        from .cgw_fixtures import make_floors
+
+        floors = make_floors(self.board)
+        schedule = make_schedule(company=self.w.company)
+        response = self.client.post(
+            reverse("access-level-create"),
+            {
+                "name": "Lift only",
+                "company_id": self.w.company.pk,
+                "schedule": schedule.pk,
+                "floors": [floors[1].pk, floors[5].pk],
+                "employees": [self.w.lan.pk],
+            },
+        )
+        self.assertEqual(
+            response.status_code, 302, getattr(response, "content", b"")[:300]
+        )
+        level = AccessLevel.objects.get(name="Lift only")
+        self.assertEqual(sorted(level.floors.values_list("door_id", flat=True)), [1, 5])
+
+    def test_a_level_needs_a_terminal_or_a_floor(self):
+        from .access_fixtures import make_schedule
+
+        response = self.client.post(
+            reverse("access-level-create"),
+            {
+                "name": "Nothing",
+                "company_id": self.w.company.pk,
+                "schedule": make_schedule(company=self.w.company).pk,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "at least one terminal or floor")
+
+    def test_employee_access_page_shows_lift_floors(self):
+        from .access_fixtures import assign, enrol, make_level, make_schedule
+        from .cgw_fixtures import make_floors
+
+        floors = make_floors(self.board)
+        enrol(self.fid, self.w.lan, 1001)
+        level = make_level(
+            "Lift A", make_schedule(company=self.w.company), [], self.w.company
+        )
+        level.floors.set([floors[5], floors[7]])
+        assign(level, employee=self.w.lan)
+        CgwGateway.objects.filter(pk=self.gateway.pk).update(lift_mode="direct")
+        response = self.client.get(reverse("access-employee", args=[self.w.lan.pk]))
+        self.assertContains(response, "Main lift")
+        self.assertContains(response, "Floor 6")
+        self.assertContains(response, "direct mode")

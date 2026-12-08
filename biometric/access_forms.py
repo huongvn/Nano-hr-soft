@@ -138,7 +138,7 @@ class LevelForm(forms.ModelForm):
 
     class Meta:
         model = AccessLevel
-        fields = ["name", "company_id", "schedule", "devices"]
+        fields = ["name", "company_id", "schedule", "devices", "floors"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -177,6 +177,25 @@ class LevelForm(forms.ModelForm):
             )
         # "E2025040033", not "E2025040033 - ebkn".
         self.fields["devices"].label_from_instance = lambda device: device.name
+        self.fields["devices"].required = False
+        # Lift floors (specs/005-cgw-lift-gateway), labelled by board.
+        from biometric.models import LiftFloor
+
+        self.fields["floors"].queryset = LiftFloor.objects.select_related(
+            "board"
+        ).filter(board__in=_visible_boards())
+        self.fields["floors"].required = False
+        self.fields["floors"].label = _("Lift floors")
+        self.fields["floors"].label_from_instance = (
+            lambda floor: f"{floor.board} – {floor.name} ({floor.door_id})"
+        )
+        self.fields["floors"].widget.attrs.update(
+            {
+                "class": "oh-select oh-select-2 w-100",
+                "data-placeholder": _("Choose floors"),
+                "style": "width: 100%",
+            }
+        )
         if self.instance.pk:
             current = self.instance.assignments.all()
             self.initial.update(
@@ -185,11 +204,12 @@ class LevelForm(forms.ModelForm):
                 companies=[a.company_id for a in current if a.company_id],
             )
 
-    def clean_devices(self):
-        devices = self.cleaned_data.get("devices")
-        if not devices:
-            raise ValidationError(_("Choose at least one terminal."))
-        return devices
+    def clean(self):
+        cleaned = super().clean()
+        # A level limits hours on terminals, gives lift floors (005), or both.
+        if not cleaned.get("devices") and not cleaned.get("floors"):
+            self.add_error("devices", _("Choose at least one terminal or floor."))
+        return cleaned
 
     def _sync_assignments(self, level):
         wanted = (
@@ -249,3 +269,77 @@ class OverrideForm(forms.ModelForm):
                 attrs={"type": "date", "class": "oh-input w-100"}
             ),
         }
+
+
+def _visible_boards():
+    from biometric.models import LiftBoard
+
+    return LiftBoard.objects.filter(state="approved")
+
+
+# -- lift floors editor (specs/005-cgw-lift-gateway) ---------------------------------------
+
+
+class FloorRowForm(forms.Form):
+    door_id = forms.IntegerField(
+        label=_lazy("Floor number"),
+        widget=forms.NumberInput(
+            attrs={"class": "oh-input w-100", "min": 1, "max": 64}
+        ),
+    )
+    name = forms.CharField(
+        max_length=60,
+        label=_lazy("Name"),
+        widget=forms.TextInput(attrs={"class": "oh-input w-100"}),
+    )
+    is_lobby = forms.BooleanField(required=False, label=_lazy("Lobby"))
+    DELETE = forms.BooleanField(required=False, label=_lazy("Remove"))
+
+    def clean_door_id(self):
+        door = self.cleaned_data["door_id"]
+        if not 1 <= door <= 64:
+            raise ValidationError(_("Floor numbers go from 1 to 64."))
+        return door
+
+
+class BaseFloorFormSet(forms.BaseFormSet):
+    def kept(self):
+        return [
+            f.cleaned_data
+            for f in self.forms
+            if f.cleaned_data and not f.cleaned_data.get("DELETE")
+        ]
+
+    def clean(self):
+        if any(self.errors):
+            return
+        rows = self.kept()
+        doors = [row["door_id"] for row in rows]
+        duplicates = sorted({d for d in doors if doors.count(d) > 1})
+        if duplicates:
+            raise ValidationError(
+                _("Each floor number can be used once: %(doors)s appear twice.")
+                % {"doors": ", ".join(map(str, duplicates))}
+            )
+        if sum(1 for row in rows if row.get("is_lobby")) > 1:
+            raise ValidationError(_("Only one floor can be the lobby."))
+
+    def save(self, board):
+        """Upsert by floor number so floors given by levels keep their links."""
+        from biometric.models import LiftFloor
+
+        rows = {row["door_id"]: row for row in self.kept()}
+        for floor in LiftFloor.objects.filter(board=board):
+            if floor.door_id not in rows:
+                floor.delete()
+        for door, row in rows.items():
+            LiftFloor.objects.update_or_create(
+                board=board,
+                door_id=door,
+                defaults={"name": row["name"], "is_lobby": bool(row.get("is_lobby"))},
+            )
+
+
+FloorFormSet = forms.formset_factory(
+    FloorRowForm, formset=BaseFloorFormSet, extra=0, max_num=64, can_delete=False
+)

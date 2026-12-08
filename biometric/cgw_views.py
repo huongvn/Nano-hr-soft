@@ -11,6 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
 from base.models import Company
@@ -192,6 +193,12 @@ def cgw_child_state(request, pk, kind, child_pk, action):
         serial, model = child.serial, LiftBoard.objects.entire()
     if child.state in allowed:
         model.filter(pk=child.pk).update(state=new_state)
+        if kind == "lift" and new_state == "approved":
+            # A newly trusted board gets everyone's floors (US3).
+            from biometric.cgw.lift_sync import mark_board
+
+            child.refresh_from_db()
+            mark_board(child)
         _record(
             gw,
             f"{action}_child",
@@ -203,3 +210,179 @@ def cgw_child_state(request, pk, kind, child_pk, action):
         _wake()
         messages.success(request, _("%(serial)s: done.") % {"serial": serial})
     return redirect("cgw-gateway", pk=gw.pk)
+
+
+# -- lift board (US3) ---------------------------------------------------------------------
+
+
+def _board_context(request, board, floor_formset=None):
+    from biometric import access
+    from biometric.access_forms import FloorFormSet
+
+    if floor_formset is None:
+        floor_formset = FloorFormSet(
+            initial=[
+                {"door_id": f.door_id, "name": f.name, "is_lobby": f.is_lobby}
+                for f in board.floors.all()
+            ]
+        )
+    return {
+        "board": board,
+        "gw": board.gateway,
+        "floor_formset": floor_formset,
+        "people": (
+            access.describe_lift_board(board) if board.state == "approved" else []
+        ),
+        "can_manage": request.user.has_perm(MANAGE),
+    }
+
+
+@login_required
+@install_required
+@permission_required(VIEW)
+def cgw_board(request, pk):
+    board = get_object_or_404(LiftBoard.objects.select_related("gateway"), pk=pk)
+    return render(request, "biometric/cgw/board.html", _board_context(request, board))
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_board_floors(request, pk):
+    from biometric.access_forms import FloorFormSet
+
+    board = get_object_or_404(LiftBoard.objects.select_related("gateway"), pk=pk)
+    formset = FloorFormSet(request.POST)
+    if formset.is_valid():
+        formset.save(board)
+        messages.success(request, _("Floors saved."))
+        return redirect("cgw-board", pk=board.pk)
+    return render(
+        request, "biometric/cgw/board.html", _board_context(request, board, formset)
+    )
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_board_resend(request, pk):
+    from biometric.cgw import lift_sync
+
+    board = get_object_or_404(LiftBoard.objects.select_related("gateway"), pk=pk)
+    user_id = (request.POST.get("user_id") or "").strip()
+    if user_id:
+        from biometric import access
+
+        employee = access.lift_people(board).get(user_id)
+        lift_sync.mark_lift([(board, user_id, employee)])
+    else:
+        lift_sync.mark_board(board)
+    messages.success(request, _("Queued for the lift."))
+    return redirect("cgw-board", pk=board.pk)
+
+
+# -- lift history (US4, contracts/ui.md) -------------------------------------------------
+
+REASON_TEXT = {
+    "multiple_floors": _lazy("Several floors in direct mode"),
+    "no_access": _lazy("No floor access"),
+    "expired": _lazy("Outside validity dates"),
+    "outside_schedule": _lazy("Outside access hours"),
+    "board_no_log": _lazy("Board did not confirm"),
+    "board_error": _lazy("Board error"),
+    "pass_times": _lazy("No passes left"),
+    "group_forbidden": _lazy("Time group forbids"),
+    "holiday": _lazy("Holiday"),
+    "no_clock": _lazy("Clock not synchronised"),
+    "time_model_missing": _lazy("Time model missing"),
+    "not_face": _lazy("Not a face recognition"),
+}
+ALARM_TEXT = {
+    80: _lazy("Unknown card or face"),
+    83: _lazy("Fire alarm"),
+    95: _lazy("Alarm"),
+}
+TRIGGER_TEXT = {"wiegand": _lazy("Face"), "remote_open": _lazy("Remote open")}
+RESULTS = ["OK", "Denied", "Unknown", "Fail"]
+HISTORY_PAGE = 50
+
+
+def _date_param(request, name):
+    from datetime import date
+
+    try:
+        return date.fromisoformat((request.GET.get(name) or "").strip())
+    except ValueError:
+        return None
+
+
+@login_required
+@install_required
+@permission_required(VIEW)
+def cgw_board_history(request, pk):
+    """The history of one lift controller (Gateway → Lift controller)."""
+    from datetime import datetime, time, timedelta
+
+    from django.core.paginator import Paginator
+
+    from biometric.models import LiftEvent, LiftFloor
+    from employee.models import Employee
+
+    board = get_object_or_404(LiftBoard.objects.select_related("gateway"), pk=pk)
+    events = LiftEvent.objects.filter(board=board).select_related("employee")
+    filters = {
+        k: (request.GET.get(k) or "").strip()
+        for k in ("employee", "floor", "result", "date_from", "date_to")
+    }
+    tz = timezone.get_current_timezone()
+    date_from = _date_param(request, "date_from")
+    date_to = _date_param(request, "date_to")
+    if date_from:
+        events = events.filter(time__gte=datetime.combine(date_from, time.min, tz))
+    if date_to:
+        end = datetime.combine(date_to + timedelta(days=1), time.min, tz)
+        events = events.filter(time__lt=end)
+    if filters["employee"].isdigit():
+        events = events.filter(employee_id=int(filters["employee"]))
+    floors = LiftFloor.objects.filter(board=board)
+    if filters["floor"].isdigit():
+        floor = floors.filter(pk=int(filters["floor"])).first()
+        events = (
+            events.filter(floors__contains=[floor.door_id]) if floor else events.none()
+        )
+    if filters["result"] == "alarm":
+        events = events.filter(alarm_code__in=list(ALARM_TEXT))
+    elif filters["result"] in RESULTS:
+        events = events.filter(result=filters["result"])
+
+    page = Paginator(events.order_by("-time", "-pk"), HISTORY_PAGE).get_page(
+        request.GET.get("page")
+    )
+    names = {f.door_id: f.name for f in floors}
+    for event in page:
+        event.floor_names = [names.get(d, str(d)) for d in event.floors]
+        event.reason_text = REASON_TEXT.get(event.reason, event.reason)
+        event.alarm_text = ALARM_TEXT.get(event.alarm_code, "")
+        event.trigger_text = TRIGGER_TEXT.get(event.trigger, event.trigger)
+    query = request.GET.copy()
+    query.pop("page", None)
+    return render(
+        request,
+        "biometric/cgw/history.html",
+        {
+            "board": board,
+            "gw": board.gateway,
+            "page": page,
+            "filters": filters,
+            "query": query.urlencode(),
+            "floors": floors,
+            "employees": Employee.objects.filter(
+                pk__in=LiftEvent.objects.filter(board=board)
+                .exclude(employee=None)
+                .values("employee")
+            ).order_by("employee_first_name", "employee_last_name"),
+            "results": RESULTS,
+        },
+    )

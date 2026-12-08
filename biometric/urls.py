@@ -276,6 +276,22 @@ urlpatterns = [
         cgw_views.cgw_gateway_state,
         name="cgw-gateway-state",
     ),
+    path("cgw/board/<int:pk>/", cgw_views.cgw_board, name="cgw-board"),
+    path(
+        "cgw/board/<int:pk>/history/",
+        cgw_views.cgw_board_history,
+        name="cgw-board-history",
+    ),
+    path(
+        "cgw/board/<int:pk>/floors/",
+        cgw_views.cgw_board_floors,
+        name="cgw-board-floors",
+    ),
+    path(
+        "cgw/board/<int:pk>/resend/",
+        cgw_views.cgw_board_resend,
+        name="cgw-board-resend",
+    ),
     path(
         "cgw/<int:pk>/device/<str:kind>/<int:child_pk>/<str:action>/",
         cgw_views.cgw_child_state,

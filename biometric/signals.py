@@ -23,6 +23,8 @@ from biometric.models import (
     AccessValidityOverride,
     BiometricEmployees,
     EmployeeFacePhoto,
+    LiftBoard,
+    LiftFloor,
 )
 from employee.models import Employee, EmployeeWorkInformation
 
@@ -173,6 +175,7 @@ def _level_saved(sender, instance, created, **kwargs):
 @receiver(pre_delete, sender=AccessLevel)
 def _level_deleting(sender, instance, **kwargs):
     _mark(_level_pairs(instance))
+    _mark_level_lift(instance)
 
 
 @receiver(m2m_changed, sender=AccessLevel.devices.through)
@@ -194,11 +197,13 @@ def _assignment_pairs(assignment):
 @receiver(post_save, sender=AccessAssignment)
 def _assignment_saved(sender, instance, **kwargs):
     _mark(_assignment_pairs(instance))
+    _mark_level_lift(instance.level, assignments=[instance])
 
 
 @receiver(pre_delete, sender=AccessAssignment)
 def _assignment_deleting(sender, instance, **kwargs):
     _mark(_assignment_pairs(instance))
+    _mark_level_lift(instance.level, assignments=[instance])
 
 
 @receiver(pre_save, sender=EmployeeWorkInformation)
@@ -262,3 +267,34 @@ def _setting_saved(sender, instance, **kwargs):
             access.ebkn_mappings(company_id=instance.company_id_id)
         )
     )
+
+
+# -- lift floors (specs/005-cgw-lift-gateway) -------------------------------------------
+
+
+def _mark_level_lift(level, assignments=None, boards=None):
+    from biometric.cgw import lift_sync
+
+    lift_sync.mark_level(level, assignments=assignments, boards=boards)
+
+
+@receiver(m2m_changed, sender=AccessLevel.floors.through)
+def _level_floors_changed(sender, instance, action, pk_set, **kwargs):
+    if not isinstance(instance, AccessLevel):
+        return
+    if action in ("post_add", "post_remove"):
+        boards = (
+            LiftBoard.objects.entire().filter(floors__pk__in=pk_set or []).distinct()
+        )
+        _mark_level_lift(instance, boards=list(boards))
+    elif action == "pre_clear":
+        _mark_level_lift(instance)
+
+
+@receiver(post_save, sender=LiftFloor)
+@receiver(pre_delete, sender=LiftFloor)
+def _floor_changed(sender, instance, **kwargs):
+    # A deleted floor leaves its levels through a cascade that sends no
+    # m2m signal: mark the people of every level that used it.
+    for level in AccessLevel.objects.entire().filter(floors=instance):
+        _mark_level_lift(level, boards=[instance.board])

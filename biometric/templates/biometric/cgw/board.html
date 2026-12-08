@@ -1,0 +1,147 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                {% if gw %}
+                <a href="{% url 'cgw-gateway' gw.pk %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{{ gw }}
+                </a>
+                {% endif %}
+                <div class="oh-main__titlebar-title fw-bold mb-0 d-flex align-items-center flex-wrap" style="gap: 10px">
+                    {{ board }}
+                    {% include "biometric/access/_status.html" with state=board.state %}
+                    {% if board.online %}{% include "biometric/access/_status.html" with state="online" %}{% else %}{% include "biometric/access/_status.html" with state="offline" %}{% endif %}
+                </div>
+                <div class="text-muted" style="font-size: 0.85rem">
+                    {{ board.serial }}{% if board.firmware %} · {% trans "firmware" %} {{ board.firmware }}{% endif %}
+                    {% if gw.lift_mode %} · {% trans "lift mode" %}: {{ gw.get_lift_mode_display }}{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="oh-main__titlebar oh-main__titlebar--right d-flex" style="gap: 8px">
+            <a href="{% url 'cgw-board-history' board.pk %}" class="{% btn 'default' 'md' %}">
+                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>{% trans "Lift history" %}
+            </a>
+            {% if can_manage and board.state == "approved" %}
+            <form method="post" action="{% url 'cgw-board-resend' board.pk %}">{% csrf_token %}
+                <button type="submit" class="{% btn 'default' 'md' %}">
+                    <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>{% trans "Send everyone again" %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="row" style="row-gap: 16px">
+        <div class="col-12 col-xl-5">
+            <form method="post" action="{% url 'cgw-board-floors' board.pk %}" class="oh-card p-3">
+                {% csrf_token %}
+                <div class="fw-bold mb-1">{% trans "Floors" %}</div>
+                <p class="text-muted mb-2" style="font-size: 0.82rem">
+                    {% trans "Number each floor as the lift controller does (1–64) and give it a name. Mark the lobby: in direct mode a person may have only one floor besides it." %}
+                </p>
+                {% if floor_formset.non_form_errors %}
+                <div class="text-red-700 mb-2" role="alert" style="font-size: 0.85rem">{% for e in floor_formset.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>
+                {% endif %}
+                {{ floor_formset.management_form }}
+                <table style="width: 100%; font-size: 0.85rem; border-collapse: collapse" id="floorRows">
+                    <thead><tr class="text-muted" style="text-align: left">
+                        <th style="width: 80px; padding: 2px 6px 6px 0">{% trans "No." %}</th>
+                        <th style="padding: 2px 6px 6px 0">{% trans "Name" %}</th>
+                        <th style="width: 70px; padding: 2px 0 6px; text-align: center">{% trans "Lobby" %}</th>
+                        {% if can_manage %}<th style="width: 70px; padding: 2px 0 6px; text-align: center">{% trans "Remove" %}</th>{% endif %}
+                    </tr></thead>
+                    <tbody>
+                    {% for form in floor_formset %}
+                    <tr>
+                        <td style="padding: 2px 6px 2px 0">{{ form.door_id }}{% for e in form.door_id.errors %}<div class="text-red-600" style="font-size: 0.75rem">{{ e }}</div>{% endfor %}</td>
+                        <td style="padding: 2px 6px 2px 0">{{ form.name }}{% for e in form.name.errors %}<div class="text-red-600" style="font-size: 0.75rem">{{ e }}</div>{% endfor %}</td>
+                        <td style="padding: 2px 0; text-align: center">{{ form.is_lobby }}</td>
+                        {% if can_manage %}<td style="padding: 2px 0; text-align: center">{{ form.DELETE }}</td>{% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr class="text-muted" id="noFloors"><td colspan="4" style="padding: 6px 0">{% trans "No floors yet." %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% if can_manage %}
+                <div class="d-flex justify-content-between mt-3">
+                    <button type="button" class="{% btn 'default' 'md' %}" id="addFloor">
+                        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>{% trans "Add floor" %}
+                    </button>
+                    <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Save floors" %}</button>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="col-12 col-xl-7">
+            <div class="oh-card p-3">
+                <div class="fw-bold mb-1">{% trans "People on this lift" %}</div>
+                <p class="text-muted mb-2" style="font-size: 0.82rem">{% trans "Everyone enrolled on the FaceID terminal of this gateway. Floors come from their access levels; people with no floor are removed from the lift." %}</p>
+                {% if board.state != "approved" %}
+                <p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "Approve the lift controller on its gateway page first." %}</p>
+                {% else %}
+                <table style="width: 100%; font-size: 0.85rem; border-collapse: collapse">
+                    <thead><tr class="text-muted" style="text-align: left">
+                        <th style="padding: 2px 8px 6px 0">{% trans "Employee" %}</th>
+                        <th style="padding: 2px 8px 6px 0">{% trans "Floors" %}</th>
+                        <th style="padding: 2px 8px 6px 0">{% trans "Valid" %}</th>
+                        <th style="padding: 2px 0 6px">{% trans "Lift" %}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for row in people %}
+                    <tr style="border-top: 1px solid; border-color: inherit" class="border-gray-200">
+                        <td style="padding: 6px 8px 6px 0">{{ row.employee.get_full_name }}<div class="text-muted" style="font-size: 0.75rem">ID {{ row.user_id }}</div></td>
+                        <td style="padding: 6px 8px 6px 0">
+                            {% for door, name, lobby in row.floors %}{{ name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">{% trans "none" %}</span>{% endfor %}
+                            {% if row.direct_warning %}<div class="text-amber-700" style="font-size: 0.75rem">{% trans "Several floors in direct mode: the lift will open none." %}</div>{% endif %}
+                        </td>
+                        <td style="padding: 6px 8px 6px 0; font-size: 0.78rem">{% if row.floors %}{{ row.begin|slice:":10" }} → {{ row.end|slice:":10" }}{% else %}—{% endif %}</td>
+                        <td style="padding: 6px 0">
+                            {% include "biometric/access/_status.html" with state=row.sync reason=row.reason %}
+                            {% if row.reason %}<div class="text-red-600" style="font-size: 0.75rem">{{ row.reason|truncatechars:60 }}</div>{% endif %}
+                            {% if can_manage %}
+                            <form method="post" action="{% url 'cgw-board-resend' board.pk %}" class="d-inline">{% csrf_token %}
+                                <input type="hidden" name="user_id" value="{{ row.user_id }}">
+                                <button type="submit" class="{% btn 'default' 'icon' %}" title="{% trans 'Send again' %}" aria-label="{% trans 'Send again' %}"><ion-icon name="refresh-outline" aria-hidden="true"></ion-icon></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-muted" style="padding: 6px 0">{% trans "Nobody is enrolled on this gateway's FaceID terminal yet." %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% if can_manage %}
+<template id="floorRowTemplate">
+    <tr>
+        <td style="padding: 2px 6px 2px 0"><input type="number" min="1" max="64" class="oh-input w-100" name="form-__i__-door_id" aria-label="{% trans 'Floor number' %}"></td>
+        <td style="padding: 2px 6px 2px 0"><input type="text" maxlength="60" class="oh-input w-100" name="form-__i__-name" aria-label="{% trans 'Name' %}"></td>
+        <td style="padding: 2px 0; text-align: center"><input type="checkbox" name="form-__i__-is_lobby" aria-label="{% trans 'Lobby' %}"></td>
+        <td style="padding: 2px 0; text-align: center"><input type="checkbox" name="form-__i__-DELETE" aria-label="{% trans 'Remove' %}"></td>
+    </tr>
+</template>
+<script>
+    document.getElementById("addFloor").addEventListener("click", function () {
+        var total = document.getElementById("id_form-TOTAL_FORMS");
+        var i = parseInt(total.value, 10);
+        var html = document.getElementById("floorRowTemplate").innerHTML.replace(/__i__/g, i);
+        var empty = document.getElementById("noFloors");
+        if (empty) { empty.remove(); }
+        document.querySelector("#floorRows tbody").insertAdjacentHTML("beforeend", html);
+        total.value = i + 1;
+        document.querySelector("[name='form-" + i + "-door_id']").focus();
+    });
+</script>
+{% endif %}
+{% endblock %}

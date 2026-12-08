@@ -19,7 +19,7 @@ the gateway is trusted, the child approved and reported online.
 import logging
 from dataclasses import dataclass, field
 
-from biometric.cgw import events
+from biometric.cgw import events, liftxml
 from biometric.cgw import session as cgw_session
 from biometric.ebkn import codec
 from biometric.ebkn.gateway import (
@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 CONTROL_EVENTS = ("ChildStatus", "GwStatus", "GwAlert")
 LIFT_EVENTS = ("LiftLog", "LiftOpen")
-LIFT_EVENT_HANDLERS = {}  # name -> async fn(gateway, cgw_conn, board_conn, message)
+LIFT_EVENT_HANDLERS = {}  # name -> async fn(gateway, cgw_conn, board, message, frame)
 
 
 def add_routing(text, serial, terminal_type=""):
@@ -81,11 +81,24 @@ class ChildConnection(Connection):
 def _children_of(gateway_id):
     from biometric.models import EbknTerminal
 
-    return list(
-        EbknTerminal.objects.filter(gateway_id=gateway_id).values(
-            "pk", "serial_no", "terminal_type", "state", "online_via_gateway"
-        )
+    rows = EbknTerminal.objects.filter(gateway_id=gateway_id).values(
+        "pk",
+        "serial_no",
+        "terminal_type",
+        "state",
+        "online_via_gateway",
+        "device__company_id",
+        "gateway__company_id",
     )
+    # Bind-time backstop for the ChildStatus ownership rule (events._same_owner):
+    # a child may move between gateways of one company, but ChildStatus never
+    # changes its company. A mismatch here is a stale/inconsistent row (for
+    # example, only the gateway FK was moved), so it must not be bound and used.
+    return [
+        row
+        for row in rows
+        if row["device__company_id"] == row["gateway__company_id"]
+    ]
 
 
 def _set_child_connected(terminal_id, connected):
@@ -208,7 +221,7 @@ async def handle_frame(gateway, conn, frame):
             return
         handler = LIFT_EVENT_HANDLERS.get(message.name)
         if message.kind == "Event" and handler is not None and board is not None:
-            await handler(gateway, conn, board, message)
+            await handler(gateway, conn, board, message, frame)
             return
         logger.info("CGW %s: %s for %s not accepted", conn.serial, message.name, serial)
         return
@@ -271,6 +284,65 @@ async def _control_event(gateway, conn, message):
 CHILD_STATUS_HOOKS = []  # async fn(gateway, cgw_conn): board binding (US3)
 
 
+# -- lift boards (US3) ------------------------------------------------------------------
+
+
+def _boards_of(gateway_id):
+    from biometric.models import LiftBoard
+
+    return list(
+        LiftBoard.objects.entire()
+        .filter(gateway_id=gateway_id)
+        .values("pk", "serial", "state", "online")
+    )
+
+
+async def sync_boards(gateway, conn):
+    """Bind approved, online boards of a trusted gateway in ``gateway.by_board``."""
+    rows = await db(_boards_of, conn.terminal_id) if conn.terminal_id else []
+    wanted = {
+        row["serial"]: row
+        for row in rows
+        if conn.trusted
+        and not conn.closed
+        and row["state"] == "approved"
+        and row["online"]
+    }
+    for serial, board in list(conn.boards.items()):
+        if serial not in wanted or board.closed:
+            unbind_board(gateway, conn, serial)
+    for serial, row in wanted.items():
+        current = conn.boards.get(serial)
+        if current is not None and not current.closed:
+            continue
+        board = ChildConnection(ws=None, ip=conn.ip, parent=conn, terminal_type="CLIFT")
+        board.trusted = True
+        board.terminal_id, board.serial = row["pk"], serial
+        conn.boards[serial] = board
+        gateway.by_board[row["pk"]] = board
+        for hook in BOARD_BOUND_HOOKS:
+            gateway.spawn(hook(gateway, row["pk"]), f"board bound {serial}")
+
+
+def unbind_board(gateway, conn, serial):
+    board = conn.boards.pop(serial, None)
+    if board is None:
+        return
+    board.closed = True
+    board.fail_inflight(TerminalUnavailable(f"{serial} unbound"))
+    if gateway.by_board.get(board.terminal_id) is board:
+        del gateway.by_board[board.terminal_id]
+
+
+async def _unbind_all_boards(gateway, conn):
+    for serial in list(conn.boards):
+        unbind_board(gateway, conn, serial)
+
+
+BOARD_BOUND_HOOKS = []  # async fn(gateway, board_id): drain its queue
+CHILD_STATUS_HOOKS.append(sync_boards)
+
+
 # -- gateway socket ownership ------------------------------------------------------------
 
 
@@ -299,7 +371,7 @@ async def close_gateway(gateway, conn):
         await db(cgw_session.disconnected, conn.terminal_id)
 
 
-GATEWAY_CLOSED_HOOKS = []  # async fn(gateway, cgw_conn): unbind boards (US3)
+GATEWAY_CLOSED_HOOKS = [_unbind_all_boards]
 
 
 async def serve(gateway, ws):
@@ -334,3 +406,22 @@ async def refresh_gateways(gateway):
 
 
 POLL_HOOKS.append(refresh_gateways)
+
+
+# -- lift history (US4) ------------------------------------------------------------------
+
+
+async def _lift_event(gateway, conn, board, message, frame):
+    """Store, then ACK (contract §1.4); a replay is ACKed without a second row."""
+    try:
+        fields = liftxml.parse_event(frame)
+        await db(events.lift_event, board.terminal_id, message.name, fields)
+    except Exception:
+        logger.exception("CGW %s: storing %s failed", conn.serial, message.name)
+        await _ack(conn, message, "Fail")
+        return
+    await _ack(conn, message)
+
+
+for _name in LIFT_EVENTS:
+    LIFT_EVENT_HANDLERS[_name] = _lift_event

@@ -65,5 +65,28 @@
     {% empty %}
     <div class="oh-card p-4 text-center text-muted">{% trans "This employee is not enrolled on any FaceID terminal." %}</div>
     {% endfor %}
+
+    {% comment %} Lift floors (specs/005-cgw-lift-gateway, T034): one card per lift. {% endcomment %}
+    {% for lift in lift_rows %}
+    <div class="oh-card p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-2" style="gap: 8px">
+            <div>
+                <div class="fw-bold d-flex align-items-center" style="gap: 6px"><ion-icon name="business-outline" aria-hidden="true"></ion-icon>{% if can_view_devices %}<a href="{% url 'cgw-board' lift.board.pk %}">{{ lift.board }}</a>{% else %}{{ lift.board }}{% endif %}</div>
+                <div class="text-muted" style="font-size: 0.8rem">{% trans "Lift floors" %} · {% trans "Terminal user ID" %} {{ lift.user_id }}</div>
+            </div>
+            {% include "biometric/access/_status.html" with state=lift.sync reason=lift.reason %}
+        </div>
+        {% if lift.reason %}<div class="text-danger mb-2" style="font-size: 0.8rem">{{ lift.reason|truncatechars:160 }}</div>{% endif %}
+        <div style="font-size: 0.85rem">
+            {% for door, name, lobby in lift.floors %}
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 me-1">{{ name }}{% if lobby %} · {% trans "lobby" %}{% endif %}</span>
+            {% empty %}
+            <span class="text-muted">{% trans "No floors: this person is not on the lift." %}</span>
+            {% endfor %}
+        </div>
+        {% if lift.floors %}<div class="text-muted mt-2" style="font-size: 0.8rem">{% trans "Valid" %} {{ lift.begin|slice:":16" }} → {{ lift.end|slice:":16" }}</div>{% endif %}
+        {% if lift.direct_warning %}<div class="text-amber-700 mt-2" style="font-size: 0.8rem">{% trans "This lift is in direct mode and opens at most one floor besides the lobby: with several floors it will open none." %}</div>{% endif %}
+    </div>
+    {% endfor %}
 </div>
 {% endblock %}

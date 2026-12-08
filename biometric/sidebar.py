@@ -5,24 +5,13 @@ Biometric App sidebar configuration
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
-from attendance.sidebar import SUBMENUS as ATTENDANCE_SUBMENUS
 from base.context_processors import biometric_app_exists
 from biometric.context_processors import biometric_is_installed
 
-biometric_submenu = {
-    "menu": _("Biometric Devices"),
-    "redirect": reverse_lazy("view-biometric-devices"),
-    "accessibility": "biometric.sidebar.biometric_device_accessibility",
-    # The "Employee" link on a device card navigates to a standalone employees
-    # page that is a sibling URL, not nested under view-biometric-devices/.
-    "match_prefixes": ["/biometric/biometric-device-employees/"],
-}
-
-ATTENDANCE_SUBMENUS.insert(1, biometric_submenu)
-
-# Access Control has its own top-level menu, right after Attendance
+# Access Control has its own top-level menu, after Attendance and Devices
 # (specs/004-access-control T047; "biometric" follows "attendance" in
-# settings.SIDEBARS). Biometric Devices stays under Attendance, above.
+# settings.SIDEBARS). Biometric Devices and Gateways are in the Devices menu
+# (devices_sidebar.py, specs/005-cgw-lift-gateway).
 MENU = _("Access Control")
 IMG_SRC = "biometric/images/access-control.svg"
 ACCESSIBILITY = "biometric.sidebar.access_control_accessibility"
@@ -45,11 +34,6 @@ SUBMENUS = [
         "menu": _("Validity dates"),
         "redirect": reverse_lazy("access-validity"),
         "match_prefixes": ["/biometric/access/override/"],
-    },
-    {
-        "menu": _("Gateways"),
-        "redirect": reverse_lazy("cgw-gateways"),
-        "match_prefixes": ["/biometric/cgw/"],
     },
 ]
 

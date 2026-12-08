@@ -267,7 +267,7 @@ receives exactly that entry. Removing the level → the board is told to remove 
 
 ### Tests for User Story 3 (write first)
 
-- [ ] T024 [P] [US3] Write `biometric/tests/test_cgw_liftxml.py`:
+- [X] T024 [P] [US3] Write `biometric/tests/test_cgw_liftxml.py`:
   - `build("setUserPower", …)` produces exactly the XML in contracts/cgw-nano.md:
     repeated `doorPower`, escaped `Name`;
   - an empty list → `Empty="Yes"`;
@@ -279,7 +279,7 @@ receives exactly that entry. Removing the level → the board is told to remove 
     - `Fail` with `Reason`;
     - `Timeout`;
     - `DeviceOffline`.
-- [ ] T025 [P] [US3] Write `biometric/tests/test_cgw_floors.py`:
+- [X] T025 [P] [US3] Write `biometric/tests/test_cgw_floors.py`:
   - `floors_for` returns the union over employee, department and company levels;
   - the validity window:
     - validity off → 2000-01-01 00:00:00 … 2099-12-31 23:00:00;
@@ -287,7 +287,7 @@ receives exactly that entry. Removing the level → the board is told to remove 
     - an override wins;
   - only employees enrolled on the same gateway's FID count;
   - the direct-mode warning detects more than one non-lobby floor.
-- [ ] T026 [P] [US3] Write `biometric/tests/test_cgw_lift_sync.py`, with the scripted
+- [X] T026 [P] [US3] Write `biometric/tests/test_cgw_lift_sync.py`, with the scripted
   CGW:
   - a drain sends one `setUserPower` per queued user, with `opType 1`, `cardSN` =
     user ID, `timeGroup 0`, `passTimes 0` and the sorted floors;
@@ -298,7 +298,7 @@ receives exactly that entry. Removing the level → the board is told to remove 
   - one request at a time per board;
   - **signals**: changing a level's floors, a floor, the 004 assignments, validity or
     enrolment queues exactly the affected `(board, user)` rows.
-- [ ] T027 [P] [US3] Add to `biometric/tests/test_cgw_views.py` (US3 part):
+- [X] T027 [P] [US3] Add to `biometric/tests/test_cgw_views.py` (US3 part):
   - the floors editor (1–64, unique, at most one lobby);
   - the level wizard step 2 saves floors, and the Review lists them;
   - the direct-mode warning shows;
@@ -307,45 +307,61 @@ receives exactly that entry. Removing the level → the board is told to remove 
 
 ### Implementation for User Story 3
 
-- [ ] T028 [US3] Write `biometric/cgw/liftxml.py` (R6, contract §4):
+- [X] T028 [US3] Write `biometric/cgw/liftxml.py` (R6, contract §4):
   - an allowlist of the APIs Nano uses;
   - `build(name, payload, serial)`;
   - `parse_response(message)` → a result object with `ok`, `board_ok`, `reason`,
     `message` and `data`.
-- [ ] T029 [US3] In `biometric/access.py`:
+- [X] T029 [US3] In `biometric/access.py`:
   - `Resolver` loads level floors;
   - `floors_for(employee, board)`;
   - `lift_window(employee)` → `(begin, end)` strings;
   - `direct_mode_warning(employee or level, board)`.
-- [ ] T030 [US3] Write `LiftConnection` in `biometric/cgw/connection.py`, registered
+- [X] T030 [US3] Write `LiftConnection` in `biometric/cgw/connection.py`, registered
   in `gateway.by_board` while the gateway is trusted, the board approved and online.
   Route lift responses to it by name and serial.
-- [ ] T031 [US3] Write `biometric/cgw/lift_sync.py` (R7):
+- [X] T031 [US3] Write `biometric/cgw/lift_sync.py` (R7):
   - `mark_lift(pairs)`, a bulk version bump or insert;
   - `_plan(row)` computes the entry or the removal;
   - `drain(gateway, board_id)` runs under a board `op_lock`, records `LiftUserState`,
     and dequeues only on version match;
   - `LOGIN_HOOKS` and `POLL_HOOKS` registration, like `ebkn/sync.py`.
-- [ ] T032 [US3] Hook into the existing marking:
+- [X] T032 [US3] Hook into the existing marking:
   - in `biometric/ebkn/sync.py` `mark_many` (and `mark_dirty`), also mark lift rows
     for terminals with a gateway that has approved boards;
   - in `biometric/signals.py`, add receivers for `AccessLevel.floors` `m2m_changed`,
     `LiftFloor` save and delete, and `LiftBoard` approval → `mark_lift`.
-- [ ] T033 [US3] Add the board page with the floor formset and the "people on the
+- [X] T033 [US3] Add the board page with the floor formset and the "people on the
   board" table, with Re-send:
   - `biometric/cgw_views.py`;
   - `biometric/access_forms.py` (`FloorFormSet`);
   - `biometric/templates/biometric/cgw/board.html`.
-- [ ] T034 [US3] Extend the 004 level wizard:
+- [X] T034 [US3] Extend the 004 level wizard:
   - in `biometric/access_forms.py`, `LevelForm.floors` grouped by board;
   - in `biometric/templates/biometric/access/level_form.html`, step 2 becomes
     "Terminals & floors", the Review lists the floors, and the direct-mode warning
     shows;
   - in `biometric/templates/biometric/access/employee_access.html`, add a lift block
     per board.
-- [ ] T035 [US3] Make T024–T027 pass.
+- [X] T035 [US3] Make T024–T027 pass.
 
 ---
+
+### Owner update 2026-12-07: Devices menu
+
+- [X] T051 [US3] Write the menu test first in `biometric/tests/test_devices_menu.py`:
+  the sidebar shows a **Devices** menu right after Attendance with Biometric Devices
+  and Gateways; Attendance no longer lists Biometric Devices; Access Control lists
+  only Schedules, Access levels and Validity dates; a user with neither right sees no
+  Devices menu.
+- [X] T052 [US3] Let a `SIDEBARS` entry name a module as `app:module` in
+  `horilla/config.py` (plain names unchanged); add `"biometric:devices_sidebar"`
+  after `"attendance"` in `horilla/settings/base.py`; create
+  `biometric/devices_sidebar.py` (MENU "Devices", icon
+  `biometric/images/devices.svg`) and move both submenus there from
+  `biometric/sidebar.py`; take the `app` part in
+  `base/tests/test_demo_date_windows.py`. Name the crumbs `cgw` → Gateways and
+  `board` → Lift in `horilla_crumbs/context_processors.py`.
 
 ## Phase 6: User Story 4 - See who used the lift (P2)
 
@@ -357,7 +373,7 @@ and filterable.
 
 ### Tests for User Story 4 (write first)
 
-- [ ] T036 [P] [US4] Write `biometric/tests/test_cgw_history.py`:
+- [X] T036 [P] [US4] Write `biometric/tests/test_cgw_history.py`:
   - **`LiftOpen`**: stored with the employee (through the FID child mapping), the
     floors and `Reason`.
   - **`LiftLog`**: stored with the alarm code, and floors from `doorIdInfo`.
@@ -369,16 +385,32 @@ and filterable.
 
 ### Implementation for User Story 4
 
-- [ ] T037 [US4] Add the `LiftOpen` and `LiftLog` handlers to
+- [X] T037 [US4] Add the `LiftOpen` and `LiftLog` handlers to
   `biometric/cgw/events.py`:
   - parse the repeated `FloorsOpened` and `lockStatus`;
   - `time` comes from `Time` / `passTime` in local time;
   - store `raw`;
   - ACK after storing.
-- [ ] T038 [US4] Add the history view and template
+- [X] T038 [US4] Add the history view and template
   (`biometric/cgw_views.py`, `biometric/templates/biometric/cgw/history.html`), with
   the readable-text maps from contracts/ui.md, filters, and pagination.
-- [ ] T039 [US4] Make T036 pass.
+- [X] T039 [US4] Make T036 pass.
+- [X] T053 [US4] Owner feedback 2026-12-07: lift history belongs to its lift
+  controller, not the menu. One page per board at `/biometric/cgw/board/<pk>/history/`
+  (`cgw-board-history`), linked from the Lift controller row of the gateway page and
+  from the board page; no Devices menu item and no all-lifts list.
+
+---
+
+### Owner update 2026-12-07: actions are buttons
+
+- [X] T054 Owner request ("text links are not friendly"): every action on the Devices
+  pages is a visible button. Add the `{% btn kind size %}` tag
+  (`biometric/templatetags/device_ui.py`, theme tokens only) with a test
+  (`biometric/tests/test_device_ui.py`), and use it in `cgw/gateway.html`,
+  `cgw/_child_actions.html`, `cgw/board.html`, `cgw/history.html`,
+  `ebkn/terminal_actions.html`, `ebkn/card_details.html`,
+  `ebkn/terminal_employees.html` and `actions_html.html` (other device types).
 
 ---
 

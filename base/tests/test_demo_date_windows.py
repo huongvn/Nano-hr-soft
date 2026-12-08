@@ -133,8 +133,8 @@ class DemoDateWindowTests(SimpleTestCase):
         from base.demo_data.inventory import SIDEBAR_DEMO_MODELS
 
         listed = {app for app, _ in SIDEBAR_DEMO_MODELS}
-        for app in settings.SIDEBARS:
-            self.assertIn(app, listed)
+        for entry in settings.SIDEBARS:
+            self.assertIn(entry.partition(":")[0], listed)
 
 
 class DemoDatePolicyDBTests(TestCase):

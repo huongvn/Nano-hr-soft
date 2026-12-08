@@ -1,0 +1,112 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'cgw-gateway' gw.pk %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{{ gw }}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Lift history" %} · {{ board }}</div>
+                <div class="text-muted" style="font-size: 0.85rem">{% trans "Who opened which floors on this lift, and what its controller reported." %}</div>
+            </div>
+        </div>
+        <div class="oh-main__titlebar oh-main__titlebar--right">
+            <a href="{% url 'cgw-board' board.pk %}" class="{% btn 'default' 'md' %}">
+                <ion-icon name="layers-outline" aria-hidden="true"></ion-icon>{% trans "Floors and people" %}
+            </a>
+        </div>
+    </section>
+
+    <form method="get" class="oh-card p-3 mb-3 d-flex flex-wrap align-items-end" style="gap: 12px" aria-label="{% trans 'Filter the lift history' %}">
+        <div>
+            <label class="oh-label" for="hFrom">{% trans "From" %}</label>
+            <input type="date" class="oh-input" id="hFrom" name="date_from" value="{{ filters.date_from }}">
+        </div>
+        <div>
+            <label class="oh-label" for="hTo">{% trans "To" %}</label>
+            <input type="date" class="oh-input" id="hTo" name="date_to" value="{{ filters.date_to }}">
+        </div>
+        <div>
+            <label class="oh-label" for="hEmployee">{% trans "Employee" %}</label>
+            <select class="oh-select" id="hEmployee" name="employee">
+                <option value="">{% trans "Everyone" %}</option>
+                {% for employee in employees %}<option value="{{ employee.pk }}" {% if filters.employee == employee.pk|stringformat:"s" %}selected{% endif %}>{{ employee.get_full_name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="oh-label" for="hFloor">{% trans "Floor" %}</label>
+            <select class="oh-select" id="hFloor" name="floor">
+                <option value="">{% trans "All floors" %}</option>
+                {% for floor in floors %}<option value="{{ floor.pk }}" {% if filters.floor == floor.pk|stringformat:"s" %}selected{% endif %}>{{ floor.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="oh-label" for="hResult">{% trans "Result" %}</label>
+            <select class="oh-select" id="hResult" name="result">
+                <option value="">{% trans "All" %}</option>
+                {% for result in results %}<option value="{{ result }}" {% if filters.result == result %}selected{% endif %}>{{ result }}</option>{% endfor %}
+                <option value="alarm" {% if filters.result == "alarm" %}selected{% endif %}>{% trans "Alarms" %}</option>
+            </select>
+        </div>
+        <div class="d-flex" style="gap: 8px">
+            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Filter" %}</button>
+            <a href="{% url 'cgw-board-history' board.pk %}" class="{% btn 'default' 'md' %}">{% trans "Clear" %}</a>
+        </div>
+    </form>
+
+    <div class="oh-sticky-table">
+        <div class="oh-sticky-table__table">
+            <div class="oh-sticky-table__thead">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__th" style="width: 160px">{% trans "Time" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Employee" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 130px">{% trans "Kind" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Floors" %}</div>
+                    <div class="oh-sticky-table__th" style="width: 230px">{% trans "Result" %}</div>
+                </div>
+            </div>
+            <div class="oh-sticky-table__tbody">
+                {% for event in page %}
+                <div class="oh-sticky-table__tr{% if event.alarm_text %} bg-red-50{% endif %}">
+                    <div class="oh-sticky-table__sd" style="font-size: 0.85rem">{{ event.time|date:"Y-m-d H:i:s" }}</div>
+                    <div class="oh-sticky-table__td" style="font-size: 0.85rem">
+                        {% if event.employee %}{{ event.employee.get_full_name }}{% elif event.user_id %}<span class="text-muted">{% trans "Unknown person" %}</span>{% else %}<span class="text-muted">—</span>{% endif %}
+                        {% if event.user_id %}<div class="text-muted" style="font-size: 0.75rem">ID {{ event.user_id }}</div>{% endif %}
+                    </div>
+                    <div class="oh-sticky-table__td" style="font-size: 0.85rem">
+                        {% if event.kind == "open" %}{% trans "Lift open" %}{% if event.trigger_text %}<div class="text-muted" style="font-size: 0.75rem">{{ event.trigger_text }}</div>{% endif %}{% else %}{% trans "Board log" %}{% endif %}
+                    </div>
+                    <div class="oh-sticky-table__td" style="font-size: 0.85rem">{% for name in event.floor_names %}{{ name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">—</span>{% endfor %}</div>
+                    <div class="oh-sticky-table__td" style="font-size: 0.85rem">
+                        {% if event.alarm_text %}
+                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>{{ event.alarm_text }}</span>
+                        {% elif event.result == "OK" %}
+                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700"><ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>OK</span>
+                        {% elif event.result %}
+                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium {% if event.result == 'Unknown' %}bg-amber-100 text-amber-700{% else %}bg-red-100 text-red-700{% endif %}">{{ event.result }}</span>
+                        {% elif event.alarm_code %}
+                        <span class="text-muted">{% trans "Alarm code" %} {{ event.alarm_code }}</span>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                        {% if event.reason_text %}<div style="font-size: 0.78rem">{{ event.reason_text }}</div>{% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="oh-sticky-table__tr"><div class="oh-sticky-table__sd text-muted">{% trans "Nothing matches these filters." %}</div></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% if page.paginator.num_pages > 1 %}
+    <nav class="d-flex justify-content-between align-items-center mt-3" style="font-size: 0.85rem" aria-label="{% trans 'Pages' %}">
+        <span class="text-muted">{% blocktrans with n=page.number total=page.paginator.num_pages %}Page {{ n }} of {{ total }}{% endblocktrans %}</span>
+        <span class="d-flex" style="gap: 8px">
+            {% if page.has_previous %}<a class="{% btn 'default' 'md' %}" href="?{{ query }}{% if query %}&{% endif %}page={{ page.previous_page_number }}">{% trans "Newer" %}</a>{% endif %}
+            {% if page.has_next %}<a class="{% btn 'default' 'md' %}" href="?{{ query }}{% if query %}&{% endif %}page={{ page.next_page_number }}">{% trans "Older" %}</a>{% endif %}
+        </span>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

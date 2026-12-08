@@ -81,7 +81,7 @@ Constitution v1.1.0.
 
 | Principle | How this feature complies | Status |
 |---|---|---|
-| I. Optional Modules Stay Optional | Everything is in `biometric`, which is not optional. No optional app is imported. The Gateways submenu sits inside the existing biometric menu guard. | PASS |
+| I. Optional Modules Stay Optional | Everything is in `biometric`, which is not optional. No optional app is imported. The Devices menu (Biometric Devices + Gateways) uses the existing biometric guard. | PASS |
 | II. Tested Change | Tests are written first for each story: session, routing, ACK, dedupe, child trust, the floor union and the `setUserPower` shape, removal, retries, history, status, alerts and commands. Tests use fixed dates. The 002 suite runs unchanged (SC-007). | PASS |
 | III. Scoped and Secure by Default | **Data**: new models use `HorillaCompanyManager`. **Views**: `login_required`, `install_required`, `permission_required` (manage for writes), POST for every write. **Frames**: XML is parsed with `defusedxml` and capped at 2 MiB. **Credentials**: tokens are stored hashed. **The board password** is never handled (D26). | PASS |
 | IV. Data and Upgrade Safety | One migration (0009), with no optional dependency. The 002 terminals are untouched (new nullable FK only). Upgrade: run `migrate`, add the nginx `/cgw/` location, restart `ebkn`. This goes in the CHANGELOG under Added, with an upgrade note (no Breaking change for existing installs). | PASS |
@@ -134,7 +134,8 @@ biometric/
 │                           #   LiftEvent, GwAlert, CgwCommand; EbknTerminal.gateway…; AccessLevel.floors
 ├── migrations/0009_cgw_lift.py
 ├── management/commands/cgw_simulate.py
-├── sidebar.py              # + Gateways submenu under Access Control
+├── sidebar.py              # Access Control (rules only)
+├── devices_sidebar.py      # Devices menu: Biometric Devices + Gateways
 ├── urls.py                 # + cgw/ routes
 ├── templates/biometric/cgw/   # gateways, gateway, board, history, partials
 ├── templates/biometric/access/level_form.html   # step 2 "Terminals & floors"

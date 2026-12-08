@@ -1,5 +1,5 @@
 {% extends 'index.html' %}
-{% load i18n %}
+{% load i18n device_ui %}
 {% block content %}
 <div class="oh-wrapper">
     <section class="oh-main__topbar">
@@ -25,14 +25,14 @@
         <div class="oh-main__titlebar oh-main__titlebar--right d-flex" style="gap: 8px">
             {% if gw.state != "approved" %}
             <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'approve' %}">{% csrf_token %}
-                <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Approve" %}</button></form>
+                <button type="submit" class="{% btn 'primary' 'md' %}">{% trans "Approve" %}</button></form>
             {% endif %}
             {% if gw.state == "blocked" %}
             <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'unblock' %}">{% csrf_token %}
-                <button type="submit" class="oh-btn oh-btn--light-bkg">{% trans "Unblock" %}</button></form>
+                <button type="submit" class="{% btn 'default' 'md' %}">{% trans "Unblock" %}</button></form>
             {% else %}
             <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'block' %}" onsubmit="return confirm('{% trans "Block this gateway? Its devices stop reaching the app." %}')">{% csrf_token %}
-                <button type="submit" class="oh-btn oh-btn--danger-outline">{% trans "Block" %}</button></form>
+                <button type="submit" class="{% btn 'danger' 'md' %}">{% trans "Block" %}</button></form>
             {% endif %}
         </div>
         {% endif %}
@@ -55,7 +55,9 @@
                     <div class="oh-sticky-table__sd">
                         <div class="d-flex align-items-center" style="gap: 6px"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon><strong>{% trans "FaceID terminal" %}</strong></div>
                         <div class="text-muted" style="font-size: 0.8rem">{{ fid.serial_no }}{% if fid.terminal_type %} · {{ fid.terminal_type }}{% endif %}{% if fid.child_firmware %} · {% trans "firmware" %} {{ fid.child_firmware }}{% endif %}</div>
-                        <a href="{% url 'ebkn-terminal-employees' fid.device_id %}" style="font-size: 0.8rem">{% trans "Employees on this terminal" %}</a>
+                        <div class="d-flex flex-wrap mt-1" style="gap: 6px">
+                            <a href="{% url 'ebkn-terminal-employees' fid.device_id %}" class="{% btn %}"><ion-icon name="people-outline" aria-hidden="true"></ion-icon>{% trans "Employees on this terminal" %}</a>
+                        </div>
                     </div>
                     <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=fid.state %}</div>
                     <div class="oh-sticky-table__td">
@@ -72,6 +74,10 @@
                     <div class="oh-sticky-table__sd">
                         <div class="d-flex align-items-center" style="gap: 6px"><ion-icon name="business-outline" aria-hidden="true"></ion-icon><strong>{% trans "Lift controller" %}</strong></div>
                         <div class="text-muted" style="font-size: 0.8rem">{{ board.serial }}{% if board.firmware %} · {% trans "firmware" %} {{ board.firmware }}{% endif %}</div>
+                        <div class="d-flex flex-wrap mt-1" style="gap: 6px">
+                            <a href="{% url 'cgw-board' board.pk %}" class="{% btn %}"><ion-icon name="layers-outline" aria-hidden="true"></ion-icon>{% trans "Floors and people" %}</a>
+                            <a href="{% url 'cgw-board-history' board.pk %}" class="{% btn %}"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{% trans "Lift history" %}</a>
+                        </div>
                     </div>
                     <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=board.state %}</div>
                     <div class="oh-sticky-table__td">

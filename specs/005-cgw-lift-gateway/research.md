@@ -270,7 +270,11 @@ before the hardware is ready.
 
 ## R12. Placement in the UI
 
-- **Access Control menu**: add a **Gateways** submenu (FR-019) with:
+- **Devices menu** (owner update 2026-12-07): a new top-level menu after Attendance
+  with **Biometric Devices** (moved from Attendance) and **Gateways** (FR-019).
+  The sidebar loader takes one menu per `SIDEBARS` entry, so an entry may now name a
+  module as `app:module` (`"biometric:devices_sidebar"`); plain app names work as
+  before. The Gateways submenu holds:
   - the gateway list, and each gateway's page with its devices, status, alerts and
     actions;
   - the board page, with its floors and per-employee lift sync;

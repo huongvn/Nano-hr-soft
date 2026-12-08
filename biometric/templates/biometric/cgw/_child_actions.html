@@ -1,13 +1,13 @@
-{% load i18n %}<div class="d-flex flex-wrap" style="gap: 6px">
+{% load i18n device_ui %}<div class="d-flex flex-wrap" style="gap: 6px">
     {% if state != "approved" %}
     <form method="post" action="{% url 'cgw-child-state' gw.pk kind child_pk 'approve' %}">{% csrf_token %}
-        <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">{% trans "Approve" %}</button></form>
+        <button type="submit" class="{% btn 'primary' %}">{% trans "Approve" %}</button></form>
     {% endif %}
     {% if state == "blocked" %}
     <form method="post" action="{% url 'cgw-child-state' gw.pk kind child_pk 'unblock' %}">{% csrf_token %}
-        <button type="submit" class="oh-btn oh-btn--light-bkg">{% trans "Unblock" %}</button></form>
+        <button type="submit" class="{% btn %}">{% trans "Unblock" %}</button></form>
     {% else %}
     <form method="post" action="{% url 'cgw-child-state' gw.pk kind child_pk 'block' %}" onsubmit="return confirm('{% trans "Block this device? Its data is no longer accepted." %}')">{% csrf_token %}
-        <button type="submit" class="oh-btn oh-btn--danger-outline">{% trans "Block" %}</button></form>
+        <button type="submit" class="{% btn 'danger' %}">{% trans "Block" %}</button></form>
     {% endif %}
 </div>

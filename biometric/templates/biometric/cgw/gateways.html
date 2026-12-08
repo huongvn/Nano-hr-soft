@@ -51,9 +51,9 @@
             </div>
             <div class="oh-sticky-table__tbody">
                 {% for row in rows %}
-                <div class="oh-sticky-table__tr">
+                <div class="oh-sticky-table__tr" data-row-href="{% url 'cgw-gateway' row.gateway.pk %}" style="cursor: pointer">
                     <div class="oh-sticky-table__sd">
-                        <a href="{% url 'cgw-gateway' row.gateway.pk %}" class="fw-bold">{{ row.gateway }}</a>
+                        <a href="{% url 'cgw-gateway' row.gateway.pk %}" class="fw-bold text-primary-600">{{ row.gateway }}</a>
                         <div class="text-muted" style="font-size: 0.8rem">{{ row.gateway.serial }}{% if row.gateway.company_id %} · {{ row.gateway.company_id }}{% endif %}{% if row.gateway.firmware %} · {% trans "firmware" %} {{ row.gateway.firmware }}{% endif %}</div>
                     </div>
                     <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=row.gateway.state %}</div>
@@ -78,4 +78,15 @@
     </div>
     {% endif %}
 </div>
+<script>
+    // The whole row opens the gateway, not only its name; the name stays the
+    // keyboard-reachable link.
+    document.querySelectorAll("[data-row-href]").forEach(function (row) {
+        row.addEventListener("click", function (event) {
+            if (event.target.closest("a, button, form, input, select")) { return; }
+            if (window.getSelection && String(window.getSelection())) { return; }
+            window.location.href = row.dataset.rowHref;
+        });
+    });
+</script>
 {% endblock %}
