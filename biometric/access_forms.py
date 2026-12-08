@@ -343,3 +343,96 @@ class BaseFloorFormSet(forms.BaseFormSet):
 FloorFormSet = forms.formset_factory(
     FloorRowForm, formset=BaseFloorFormSet, extra=0, max_num=64, can_delete=False
 )
+
+
+# -- gateway lift settings (specs/005-cgw-lift-gateway, §5.5; FR-017) ---------------
+
+
+TRIGGERS = [("wiegand", _lazy("Face")), ("remote_open", _lazy("Remote open"))]
+LIFT_MODES = [("enable", _lazy("Enable")), ("direct", _lazy("Direct"))]
+ALLOWED_ACTIONS = [
+    ("FACE", _lazy("Face")),
+    ("FP", _lazy("Fingerprint")),
+    ("Card", _lazy("Card")),
+]
+GPIO_RESERVED = range(33, 38)
+
+
+def clean_gpio(value):
+    if value is not None and value in GPIO_RESERVED:
+        raise ValidationError(
+            _("GPIO 33–37 is reserved for PSRAM; choose another pin.")
+        )
+    return value
+
+
+class GwConfigForm(forms.Form):
+    """The gateway's lift settings; only fields that differ are queued."""
+
+    LiftTrigger = forms.ChoiceField(
+        choices=TRIGGERS, required=False, label=_lazy("Lift trigger")
+    )
+    LiftMode = forms.ChoiceField(
+        choices=LIFT_MODES, required=False, label=_lazy("Lift mode")
+    )
+    WiegandD0Gpio = forms.IntegerField(
+        required=False,
+        min_value=0,
+        max_value=255,
+        label=_lazy("Wiegand D0 GPIO"),
+    )
+    WiegandD1Gpio = forms.IntegerField(
+        required=False,
+        min_value=0,
+        max_value=255,
+        label=_lazy("Wiegand D1 GPIO"),
+    )
+    AllowedActions = forms.MultipleChoiceField(
+        choices=ALLOWED_ACTIONS, required=False, label=_lazy("Allowed actions")
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.update({"class": "oh-input w-100"})
+
+    @classmethod
+    def from_status(cls, status):
+        status = status or {}
+        actions = str(status.get("AllowedActions") or "")
+        return cls(
+            initial={
+                "LiftTrigger": status.get("LiftTrigger", ""),
+                "LiftMode": status.get("LiftMode", ""),
+                "WiegandD0Gpio": status.get("WiegandD0Gpio", ""),
+                "WiegandD1Gpio": status.get("WiegandD1Gpio", ""),
+                "AllowedActions": [a for a in actions.split(",") if a],
+            }
+        )
+
+    def clean_WiegandD0Gpio(self):
+        return clean_gpio(self.cleaned_data["WiegandD0Gpio"])
+
+    def clean_WiegandD1Gpio(self):
+        return clean_gpio(self.cleaned_data["WiegandD1Gpio"])
+
+    def changes(self, status):
+        """Fields the user actually changed, in contract field names."""
+        posted = {
+            name: self.cleaned_data.get(name)
+            for name in (
+                "LiftTrigger",
+                "LiftMode",
+                "WiegandD0Gpio",
+                "WiegandD1Gpio",
+            )
+        }
+        posted["AllowedActions"] = ",".join(
+            self.cleaned_data.get("AllowedActions") or []
+        )
+        current = status or {}
+        return {
+            name: value
+            for name, value in posted.items()
+            if value not in ("", None) and str(current.get(name, "")) != str(value)
+        }

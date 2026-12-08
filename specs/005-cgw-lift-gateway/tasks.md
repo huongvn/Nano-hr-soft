@@ -423,7 +423,7 @@ a restart each show the gateway's answer and are recorded.
 
 ### Tests for User Story 5 (write first)
 
-- [ ] T040 [P] [US5] Write `biometric/tests/test_cgw_control.py`:
+- [X] T040 [P] [US5] Write `biometric/tests/test_cgw_control.py`:
   - **`GwAlert`**: stored once, listed open, and closed by Acknowledge (who and when).
   - **`GetGwStatus`** updates the status.
   - **`SetGwConfig`**:
@@ -438,38 +438,38 @@ a restart each show the gateway's answer and are recorded.
 ### Implementation for User Story 5
 
 - [X] T041 [US5] Add the `GwAlert` handler in `biometric/cgw/events.py`.
-- [ ] T042 [US5] Write the `CgwCommand` runner in `biometric/cgw/commands.py`, as a
+- [X] T042 [US5] Write the `CgwCommand` runner in `biometric/cgw/commands.py`, as a
   poll hook: claim queued commands for connected, approved gateways; send
   `GetGwStatus`, `SetGwConfig` or `RebootGw` on the gateway socket; record the result;
   fail commands left queued offline after 2 minutes.
-- [ ] T043 [US5] Add the gateway page sections:
+- [X] T043 [US5] Add the gateway page sections:
   - status tiles, the alerts list with Acknowledge, and the actions (refresh,
     settings, restart with confirmation);
   - `GwConfigForm` in `biometric/access_forms.py`, and the views in
     `biometric/cgw_views.py`;
   - `biometric/templates/biometric/cgw/gateway.html`.
-- [ ] T044 [US5] Make T040 pass.
+- [X] T044 [US5] Make T040 pass.
 
 ---
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T045 Add the management command
+- [X] T045 Add the management command
   `biometric/management/commands/cgw_simulate.py`, which wraps the simulator. Run the
   quickstart §3 demo against the running stack with test serials `CGW-00000000F001`,
   `FHUI-FID-1` and `LIFT-00000000000FF001`. Record the result in `live-check.md`, then
   delete the test gateway, its devices, the floors and the level.
-- [ ] T046 Run the gates: ruff, then Black and isort on the touched files only.
-- [ ] T047 Run the `biometric`, `employee`, `attendance` and `base` suites, and
+- [X] T046 Run the gates: ruff, then Black and isort on the touched files only.
+- [X] T047 Run the `biometric`, `employee`, `attendance` and `base` suites, and
   `manage.py check` with the owner's `HORILLA_DISABLED_APPS`. Click through the new
   pages in BrowserOS as admin and as a view-only user.
-- [ ] T048 Add a CHANGELOG `## [Unreleased]` → `### Added` entry: the Canopi Gateway
+- [X] T048 Add a CHANGELOG `## [Unreleased]` → `### Added` entry: the Canopi Gateway
   (FaceID and lift through one connection), floors in access levels, lift history,
   and gateway monitoring. Upgrade steps: `migrate`, add nginx `location /cgw/`,
   restart `ebkn`.
 - [ ] T049 Live check with the hardware (owner present; needs gateway firmware T10,
   T12 and T13), following quickstart §4. Record it in `live-check.md`.
-- [ ] T050 Commit on `005-cgw-lift-gateway` only when the owner asks, as
+- [X] T050 Commit on `005-cgw-lift-gateway` only when the owner asks, as
   `[ADD] BIOMETRIC: Connect Canopi Gateways with FaceID and lift floor control`. Push
   and open the PR to `develops` only when asked.
 

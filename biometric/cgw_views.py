@@ -113,19 +113,39 @@ def cgw_gateway_add(request):
 @permission_required(VIEW)
 def cgw_gateway(request, pk):
     gw = get_object_or_404(CgwGateway, pk=pk)
-    return render(
-        request,
-        "biometric/cgw/gateway.html",
-        {
-            "gw": gw,
-            "fids": EbknTerminal.objects.filter(gateway=gw).select_related("device"),
-            "boards": LiftBoard.objects.entire().filter(gateway=gw),
-            "alerts": GwAlert.objects.filter(gateway=gw, acknowledged_at__isnull=True),
-            "history": CgwCommand.objects.filter(gateway=gw)[:20],
-            "status_rows": status_rows(gw.status),
-            "can_manage": request.user.has_perm(MANAGE),
-        },
-    )
+    return render(request, "biometric/cgw/gateway.html", _gateway_context(request, gw))
+
+
+def _gateway_context(request, gw, config_form=None):
+    from biometric.access_forms import GwConfigForm
+
+    alerts = GwAlert.objects.filter(gateway=gw, acknowledged_at__isnull=True)
+    for alert in alerts:
+        alert.text = ALERT_TEXT.get(alert.code, alert.code)
+    return {
+        "gw": gw,
+        "fids": EbknTerminal.objects.filter(gateway=gw).select_related("device"),
+        "boards": LiftBoard.objects.entire().filter(gateway=gw),
+        "alerts": alerts,
+        "history": CgwCommand.objects.filter(gateway=gw)[:20],
+        "status_rows": status_rows(gw.status),
+        "config_form": config_form or GwConfigForm.from_status(gw.status),
+        "can_manage": request.user.has_perm(MANAGE),
+    }
+
+
+ALERT_TEXT = {
+    "MirrorMismatch": _lazy("Board permissions differ from the gateway's copy"),
+    "TimeModelMissing": _lazy("Board time model missing"),
+    "CallbackUrlChanged": _lazy("Board callback was changed and reset"),
+    "ClockNotSynced": _lazy("Gateway clock not synchronised"),
+    "QueueNearFull": _lazy("Gateway queue nearly full"),
+    "CrossCheck": _lazy("Cross-check difference"),
+    "FidOffline": _lazy("FaceID terminal offline"),
+    "BoardPasswordMismatch": _lazy(
+        "Board password mismatch: fix it in the gateway portal"
+    ),
+}
 
 
 STATUS_LABELS = [
@@ -210,6 +230,106 @@ def cgw_child_state(request, pk, kind, child_pk, action):
         _wake()
         messages.success(request, _("%(serial)s: done.") % {"serial": serial})
     return redirect("cgw-gateway", pk=gw.pk)
+
+
+# -- gateway monitoring and control (US5, contracts/ui.md) ----------------------------------
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_gateway_status(request, pk):
+    """Ask the gateway for a fresh status; the answer updates the status tiles."""
+    from biometric.cgw import commands
+
+    gw = get_object_or_404(CgwGateway, pk=pk)
+    commands.queue(gw, CgwCommand.GET_STATUS, request.user)
+    messages.success(
+        request, _("Status requested. The tiles update when the gateway answers.")
+    )
+    return redirect("cgw-gateway", pk=pk)
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_gateway_settings(request, pk):
+    """Save the lift settings; only fields the user changed are sent (§5.5)."""
+    from biometric.access_forms import GwConfigForm
+    from biometric.cgw import commands
+
+    gw = get_object_or_404(CgwGateway, pk=pk)
+    form = GwConfigForm(request.POST)
+    if not form.is_valid():
+        return render(
+            request,
+            "biometric/cgw/gateway.html",
+            _gateway_context(request, gw, config_form=form),
+        )
+    changes = form.changes(gw.status)
+    if changes:
+        commands.queue(gw, CgwCommand.SET_CONFIG, request.user, changes=changes)
+        messages.success(request, _("Lift settings queued for the gateway."))
+    else:
+        messages.info(request, _("Nothing changed."))
+    return redirect("cgw-gateway", pk=pk)
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_gateway_reboot(request, pk):
+    """Restart needs an explicit confirmation (FR-017)."""
+    from biometric.cgw import commands
+
+    gw = get_object_or_404(CgwGateway, pk=pk)
+    if not request.POST.get("confirm"):
+        messages.error(request, _("Confirm the restart before sending it."))
+        return redirect("cgw-gateway", pk=pk)
+    commands.queue(gw, CgwCommand.REBOOT, request.user)
+    messages.success(request, _("Restart requested."))
+    return redirect("cgw-gateway", pk=pk)
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_gateway_alert_ack(request, pk, alert_pk):
+    """An administrator closes an alert; who and when are kept on the row."""
+    alert = get_object_or_404(
+        GwAlert, pk=alert_pk, gateway_id=pk, acknowledged_at__isnull=True
+    )
+    GwAlert.objects.filter(pk=alert.pk).update(
+        acknowledged_by=request.user, acknowledged_at=timezone.now()
+    )
+    messages.success(request, _("Alert acknowledged."))
+    return redirect("cgw-gateway", pk=pk)
+
+
+@login_required
+@install_required
+@permission_required(VIEW)
+def cgw_gateway_alerts(request, pk):
+    """Previously acknowledged alerts, with who closed them."""
+    gw = get_object_or_404(CgwGateway, pk=pk)
+    alerts = GwAlert.objects.filter(
+        gateway=gw, acknowledged_at__isnull=False
+    ).select_related("acknowledged_by")
+    for alert in alerts:
+        alert.text = ALERT_TEXT.get(alert.code, alert.code)
+    return render(
+        request,
+        "biometric/cgw/alerts.html",
+        {
+            "gw": gw,
+            "alerts": alerts,
+            "can_manage": request.user.has_perm(MANAGE),
+        },
+    )
 
 
 # -- lift board (US3) ---------------------------------------------------------------------

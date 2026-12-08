@@ -57,6 +57,30 @@ date and open a fresh Unreleased above it.
 
 ### Added
 
+- **Canopi Gateway**: one connection carries FaceID attendance and lift floor
+  control. Gateways and their devices are approved separately, can be blocked and
+  show status, online state and last seen; gateways that try to connect without
+  being added are listed with an **Add** action.
+  - **Attendance**: a FaceID terminal behind a gateway works exactly like a direct
+    terminal — enrolment, sync, duplicates, buffered events and 004 access rules.
+  - **Lift floors**: access levels can give named floors of one or more lift
+    controllers. Each person's union of floors and validity window reaches the
+    board automatically, and a removal tells the board to delete the entry.
+  - **Lift history**: per controller, with names, readable reasons and alarms,
+    filterable by date, employee, floor and result.
+  - **Monitoring and control**: status tiles, alerts with readable meanings and
+    acknowledgement, refresh status, lift settings (only changed fields are sent)
+    and a confirmed restart. Every action records who did it and when. Remote
+    firmware upgrade is not offered.
+  - **Menu**: a top-level **Devices** menu holds Biometric Devices and Gateways;
+    Access Control keeps Schedules, Access levels and Validity dates. Device
+    actions are buttons, not text links.
+  - **Upgrade**:
+    1. run `migrate` (migration `biometric 0009_cgw_lift`);
+    2. add `location /cgw/` to nginx, with the same WebSocket upgrade and
+       `proxy_read_timeout 120s` as `/ebkn/`;
+    3. restart the `ebkn` service.
+
 - **Access control on EBKN FaceID terminals**: decide *when* enrolled employees may
   pass. It has its own **Access Control** menu, after Attendance.
   - **Schedules**: weekly time windows, up to 5 per day.

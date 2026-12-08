@@ -50,7 +50,8 @@ class Command(BaseCommand):
             return
 
         # Story modules register their event handlers and hooks on import.
-        from biometric.cgw import connection, lift_sync  # noqa: F401  (005 hooks)
+        from biometric.cgw import commands as cgw_commands  # noqa: F401  (005 hooks)
+        from biometric.cgw import connection, lift_sync  # noqa: F401
         from biometric.ebkn import commands, logs, sync  # noqa: F401
 
         port = options["port"] or settings.HORILLA_EBKN_PORT

@@ -39,3 +39,32 @@ audit rows were deleted; nothing is left.
 
 **nginx**: `location /cgw/` was added; `nginx -t` passes, checked in a throwaway
 `--rm` container.
+
+## Gateway monitoring and control (T045), 2026-12-08
+
+**Live stack**, after restarting `ebkn` and `web` so the new command poll hook is
+loaded. Serials: `CGW-00000000F001`, `FHUI-FID-1`, `LIFT-00000000000FF001`.
+
+1. `manage.py cgw_simulate` with no token → `Register Fail`; the serial appeared
+   under unknown gateways.
+2. Added the gateway → `Register OK` returned a token and left it pending.
+3. Approved the gateway → `Login OK`. The simulator announced both children and
+   `GwStatus`; all were ACKed, and the status tiles showed the reported IP, signal,
+   TLS, clock and lift mode.
+4. Approved both children. The FID child was bound (`GetTime` came through the
+   gateway) and the lift board appeared on the gateway page.
+5. With the simulator connected, queued **GetGwStatus**, **SetGwConfig** with
+   only `LiftMode=direct`, and **RebootGw** (`requested_by=admin`). The simulator
+   printed exactly those three requests; all three `CgwCommand` rows finished
+   `done` with `Result=OK`. No firmware-upgrade request was sent.
+6. BrowserOS as admin: Devices → Gateways listed the gateway with its two
+   devices; the gateway page showed the status tiles, **Refresh status**,
+   **Lift settings** / **Save settings**, **Restart gateway** with confirmation,
+   **Acknowledged alerts**, and the recent actions with `admin`. A view-only
+   user has no control URLs (covered by `test_cgw_control`).
+7. **Clean-up**: the test gateway, its FID terminal + BiometricDevices, the lift
+   board, its commands and the unknown attempt were deleted; nothing remains.
+   No floors or level were created for this control-focused run.
+
+**Not done**: T049, the live check with the real gateway and firmware T10, T12
+and T13, still needs the owner and the hardware.

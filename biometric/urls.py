@@ -276,6 +276,32 @@ urlpatterns = [
         cgw_views.cgw_gateway_state,
         name="cgw-gateway-state",
     ),
+    # Gateway monitoring and control (US5)
+    path(
+        "cgw/<int:pk>/status/",
+        cgw_views.cgw_gateway_status,
+        name="cgw-gateway-status",
+    ),
+    path(
+        "cgw/<int:pk>/settings/",
+        cgw_views.cgw_gateway_settings,
+        name="cgw-gateway-settings",
+    ),
+    path(
+        "cgw/<int:pk>/reboot/",
+        cgw_views.cgw_gateway_reboot,
+        name="cgw-gateway-reboot",
+    ),
+    path(
+        "cgw/<int:pk>/alerts/",
+        cgw_views.cgw_gateway_alerts,
+        name="cgw-gateway-alerts",
+    ),
+    path(
+        "cgw/<int:pk>/alert/<int:alert_pk>/ack/",
+        cgw_views.cgw_gateway_alert_ack,
+        name="cgw-gateway-alert-ack",
+    ),
     path("cgw/board/<int:pk>/", cgw_views.cgw_board, name="cgw-board"),
     path(
         "cgw/board/<int:pk>/history/",

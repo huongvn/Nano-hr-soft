@@ -1,0 +1,42 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'cgw-gateway' gw.pk %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{{ gw }}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Acknowledged alerts" %}</div>
+                <div class="text-muted" style="font-size: 0.85rem">{% trans "Alerts this gateway raised and an administrator closed." %}</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="oh-sticky-table">
+        <div class="oh-sticky-table__table">
+            <div class="oh-sticky-table__thead">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__th">{% trans "Time" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Alert" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Detail" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Acknowledged by" %}</div>
+                </div>
+            </div>
+            <div class="oh-sticky-table__tbody">
+                {% for alert in alerts %}
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__td">{{ alert.time|date:"Y-m-d H:i:s" }}</div>
+                    <div class="oh-sticky-table__td">{{ alert.text }}</div>
+                    <div class="oh-sticky-table__td">{{ alert.detail }}</div>
+                    <div class="oh-sticky-table__td">{{ alert.acknowledged_by|default:"—" }} · {{ alert.acknowledged_at|date:"Y-m-d H:i:s" }}</div>
+                </div>
+                {% empty %}
+                <div class="oh-sticky-table__tr"><div class="oh-sticky-table__sd text-muted">{% trans "No alerts have been acknowledged yet." %}</div></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

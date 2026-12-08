@@ -1339,3 +1339,9 @@ class CgwCommand(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def finish(self, status, result=None):
+        self.status = status
+        self.result = result or {}
+        self.finished_at = timezone.now()
+        self.save(update_fields=["status", "result", "finished_at"])
