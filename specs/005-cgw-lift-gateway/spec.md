@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-07
 
-**Status**: Draft
+**Status**: Draft — contract v1.0 confirmed; gateway firmware T9/T10/T12/T13/T16 done
+(2026-12-08)
 
 **Input**: User description: "Integrate the Canopi Gateway (CGW) according to the
 frozen API contract v1.0 (`../canopi-timekeeper-gw/docs/integration-nano-hr-soft.md`,
@@ -69,6 +70,37 @@ sides.
   **Gateways**. Biometric Devices leaves the Attendance menu (no duplicate link).
   Access Control keeps only the rules: Schedules, Access levels, Validity dates.
   URLs do not change.
+
+### Update 2026-12-09 (gateway team): contract v1.0 confirmed, firmware done
+
+The gateway repository's `docs/integration-nano-hr-soft.md` was re-read on 2026-12-08
+(after gateway tasks T9, T10, T12, T13 and T16). Its message set, fields and ACK rules
+are **unchanged v1.0**; nothing on the Nano side needs a new contract version.
+
+What the review changed:
+
+- **TLS uplink**: the gateway verifies the server certificate; the server's CA bundle
+  or a private CA is entered as PEM on the gateway portal (step 2), and the firmware
+  waits up to 60 s for SNTP before opening `wss://`. This is gateway-side; Nano keeps
+  serving `/cgw/` behind nginx with the `Upgrade` headers (FR-001). Nano MUST NOT
+  require the gateway to skip certificate checks.
+- **Firmware status**: `LiftLog` and lift-board online reports (T10), `LiftOpen`
+  (T12), full `GetGwStatus`, `SetGwConfig` and `RebootGw` (T13) now exist on the
+  gateway. `FirmwareUpgradeHttp` exists but answers `Fail`/`NotImplemented` (T17 is
+  still open), so the app still MUST NOT offer firmware upgrade (FR-018).
+- **Assumption retired**: "a simulated gateway is used while the firmware is
+  unfinished" no longer applies to the four stories; hardware checks can follow
+  `quickstart.md` §4.
+- **Gaps found in the Nano implementation against the same doc** (recorded as tasks,
+  not as contract changes):
+  - the lift board page's promised **Refresh board info** and **Read entries**
+    actions (`contracts/ui.md`) have no screen or route yet;
+  - the status tiles omit the gateway's free-PSRAM figure that `GwStatus` sends;
+  - `ChildStatus` may carry an optional `Reason` (`timeout`, `disconnected`); the
+    app ignores it and shows only online/offline;
+  - a frame with no `DeviceSerialNo` is routed by command name by the gateway
+    (contract §2.2), so Nano should apply the same default for responses it
+    receives.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -319,6 +351,11 @@ It is not needed for daily attendance or lifts.
   board's log callback, wiping the board. The app does not offer them.
 - **Unknown fields or commands** answered by the gateway are shown as failures with
   the gateway's reason, never guessed around.
+- **Missing routing tag.** A response without `DeviceSerialNo` belongs to the request
+  that is outstanding on that socket; the app uses the command name and the contract's
+  default routing, never a guess from the payload.
+- **Device reason.** A gateway device report may say why a device is offline
+  (`timeout`, `disconnected`); that reason is shown beside the offline state.
 - **Large messages**: the app does not depend on photos coming through the gateway.
 
 ## Requirements *(mandatory)*
@@ -396,9 +433,13 @@ It is not needed for daily attendance or lifts.
 
 **Gateway monitoring and control**
 
-- **FR-016**: The system MUST show each gateway's latest status and its devices'
-  online states and last-seen times. It MUST list gateway alerts with readable
-  meanings until an administrator acknowledges them.
+- **FR-016**: The system MUST show each gateway's latest status — network, signal,
+  lowest free heap, free PSRAM, queue depth, TLS, clock, mirror size, time model,
+  lift trigger/mode and device online states — with the time it was reported, and its
+  devices' online states and last-seen times. A device report that carries a reason
+  (for example `timeout` or `disconnected`) MUST show that reason with the device's
+  state. It MUST list gateway alerts with readable meanings until an administrator
+  acknowledges them.
 - **FR-017**: Authorised users MUST be able to:
   - request a fresh gateway status;
   - change the gateway's lift settings, sending only changed fields and showing the
@@ -419,6 +460,15 @@ It is not needed for daily attendance or lifts.
 - **FR-020**: Managing gateways, devices, floors and lift settings MUST need the
   access-control permission of 004, or device-management rights. Viewing lift history
   MUST need at least the right to view biometric devices.
+- **FR-021**: The lift board page MUST let an authorised user ask the board for its
+  current device information, configuration and log counts (**Refresh board info**) and
+  read the entries currently on the board (**Read entries**), so the board can be
+  compared with the app. Both are read-only requests; they never change the board, and
+  their answers are shown with the board's own result and reason.
+- **FR-022**: A request Nano receives without a `DeviceSerialNo` MUST be routed the way
+  the contract routes it: to the gateway for gateway commands, to the lift board for
+  lift APIs, and otherwise to the device whose request is outstanding — never guessed
+  from the payload.
 
 ### Key Entities
 
@@ -470,14 +520,14 @@ It is not needed for daily attendance or lifts.
 
 - **Topology**: one gateway serves one FaceID terminal and one lift board (type 61),
   with up to 5,000 people.
-- **The contract governs**: the gateway follows contract v1.0. Where its firmware is
-  not finished, a simulated gateway is used:
-  - the lift-open results are gateway task T12;
-  - the alerts are gateway task T13;
-  - lift online reports are gateway task T10.
-
-  The real FaceID terminal HT2025010001 and a real board in the lab are used for the
-  final checks.
+- **The contract governs**: the gateway follows contract v1.0, which is unchanged
+  since 2026-12-07. Gateway firmware for the four stories is in place as of
+  2026-12-08: `LiftLog` and lift online reports (T10), `LiftOpen` (T12), full
+  `GetGwStatus`, `SetGwConfig` and `RebootGw` (T13), and the portal/TLS uplink (T16).
+  `FirmwareUpgradeHttp` is still not implemented (T17) and stays out of the app.
+  The simulator and the scripted socket remain the automated test path; the real
+  FaceID terminal HT2025010001 and the real board are used for the final live check
+  in `quickstart.md` §4.
 - **Access model**: time-of-day limits stay on the FaceID terminal (004). The lift
   board grants floors and validity dates only, so floors do not change with the time
   of day, and there are no holidays.

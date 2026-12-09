@@ -1,7 +1,8 @@
 # Data Model: Canopi Gateway
 
-All models are in the `biometric` app, in migration `0009_cgw_lift`, which depends on
-`biometric 0008`. No optional app is involved.
+All models are in the `biometric` app, in migration `0009_cgw_lift` (v1.0), which
+depends on `biometric 0008`. Migration `0010_lift_board_reads` adds the board read
+fields of T056. No optional app is involved.
 
 ## CgwGateway (`HorillaModel`)
 
@@ -46,9 +47,14 @@ A terminal with a `gateway` is:
 | `name` | Char(100) | defaults to the serial |
 | `company_id` | FK `base.Company`, null | |
 | `state` | `pending` / `approved` / `blocked` | |
+| `state_reason` | Char(255) | the optional `ChildStatus.Reason` (`timeout`, `disconnected`); cleared on an online report (T057) |
 | `online` | Bool | from `ChildStatus.Online` |
 | `last_seen` | DateTime, null | |
 | `firmware` | Char(64) | |
+| `board_info` | JSON `{}`, migration `0010` | the board's `getDeviceInfo`, `getConfig` and `getLogCount` answers (T056) |
+| `board_info_at` | DateTime, null | when the refresh ran |
+| `board_entries` | JSON `[]`, migration `0010` | `getUserPower` answers, for comparing with the app |
+| `entries_at` | DateTime, null | when the entries were read |
 
 ## LiftFloor
 
@@ -132,7 +138,7 @@ Indexes: `(board, time)` and `(employee, time)`.
 | Field | Type | Rules |
 |---|---|---|
 | `gateway` | FK `CgwGateway`, CASCADE | |
-| `kind` | `get_status` / `set_config` / `reboot` / `approve` / `block` / `unblock` / `approve_child` / `block_child` / `unblock_child` | the last six are audit-only |
+| `kind` | `get_status` / `set_config` / `reboot` / `read_board` / `read_entries` / `approve` / `block` / `unblock` / `approve_child` / `block_child` / `unblock_child` | the last six are audit-only; `read_board` and `read_entries` are read-only board requests (T056) and point at the board through `args.board` |
 | `args` | JSON | e.g. the changed config fields, or the child serial |
 | `status` | `queued` / `running` / `done` / `failed` | |
 | `result` | JSON | the gateway's answer, or the error |

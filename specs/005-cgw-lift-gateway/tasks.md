@@ -475,6 +475,43 @@ a restart each show the gateway's answer and are recorded.
 
 ---
 
+## Phase 9: Contract re-read 2026-12-09 (gateway doc v1.0, firmware done)
+
+The gateway document was re-read on 2026-12-08 after T9/T10/T12/T13/T16. The message
+set is still v1.0; the differences are the TLS/CA note, the implementation appendix, and
+four gaps this implementation left against the same contract (spec.md "Update
+2026-12-09"). **T049 is no longer blocked by missing firmware.**
+
+- [ ] T055 [P] Write `biometric/tests/test_cgw_board_read.py` first:
+  - the board page shows **Refresh board info** and **Read entries** to managers only;
+  - a POST queues one read and records who asked;
+  - the runner sends `getDeviceInfo`, `getConfig` and `getLogCount` for a refresh;
+  - `Read entries` pages `getUserPower` from `index=0` until `message=complete`;
+  - the page shows the board's fields and compares its entries with the app's people,
+    marking entries that differ or are missing on either side;
+  - a refusal keeps the gateway's `GwResult`/`Reason`;
+  - an offline board gets a clear message;
+  - reads never send `setUserPower`, `setConfig`, `setPassword`, `setLogCallBack`,
+    `resetDevice` or `deleteAll*`.
+- [ ] T056 [US3] Implement the board reads:
+  - `LiftBoard` gets `board_info` JSON + `board_info_at` and `board_entries` JSON +
+    `entries_at`; migration `biometric 0010_lift_board_reads`;
+  - `CgwCommand` gains the kinds `read_board` and `read_entries` (choices migration);
+  - runners in `biometric/cgw/commands.py`, one request at a time on the board's lock;
+  - views, routes and buttons in `biometric/cgw_views.py` and
+    `templates/biometric/cgw/board.html`, recorded with `requested_by`.
+- [ ] T057 [US5] Complete the status and device-report fields:
+  - add the free-PSRAM figure (`PsramFree`) to the status tiles;
+  - store `ChildStatus.Reason` on the child (`state_reason` where it fits) and show it
+    beside the online/offline pill;
+  - test in `test_cgw_control.py` and `test_cgw_routing.py`.
+- [ ] T058 [US1] Route a frame with no `DeviceSerialNo` as contract §2.2 does: a lift
+  API answer to the board with a request outstanding, a gateway answer to the gateway,
+  otherwise the child with a request outstanding; never guess from the payload. Test in
+  `test_cgw_routing.py` (gateway `GetGwStatus`, lift `setUserPower`, child `GetTime`).
+- [ ] T059 Run T055–T058 green, then the gates (ruff, Black, isort), the `biometric`
+  suite, and record the result in `live-check.md`.
+
 ## Dependencies & Execution Order
 
 - **Setup (T001–T002)** → **Foundational (T003–T007)** → the stories.
@@ -483,7 +520,10 @@ a restart each show the gateway's answer and are recorded.
 - **US3 (T024–T035)** depends on US1 (board trust) and US2 (FID user IDs).
 - **US4 (T036–T039)** depends on US1. It uses names from US2/US3 when present.
 - **US5 (T040–T044)** depends on US1.
-- **Polish (T045–T050)** comes last. T049 waits for the gateway firmware.
+- **Polish (T045–T050)** comes last. T049 no longer waits for the gateway firmware:
+  T10/T12/T13 are in place (2026-12-08); it still needs the owner and the hardware.
+- **Contract re-read (T055–T059)** follows the implementation; T055 ∥ T057 ∥ T058,
+  T056 after T055, T059 last.
 
 ### Parallel opportunities
 
