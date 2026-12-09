@@ -68,3 +68,28 @@ loaded. Serials: `CGW-00000000F001`, `FHUI-FID-1`, `LIFT-00000000000FF001`.
 
 **Not done**: T049, the live check with the real gateway and firmware T10, T12
 and T13, still needs the owner and the hardware.
+
+## Contract re-read and board reads (T055–T059), 2026-12-09
+
+The gateway document was re-read after its firmware work (T9/T10/T12/T13/T16). It is
+still contract v1.0: no message, field or ACK changed (see `spec.md`, Update
+2026-12-09). Four implementation gaps against the same document were closed:
+
+| Test file | Coverage |
+|---|---|
+| `test_cgw_board_read` (9) | the board page's two reads, permissions, queueing, `getDeviceInfo`/`getConfig`/`getLogCount`, `getUserPower` paging from index 0, the gateway's refusal, an offline board, no write API ever sent, and the comparison with the app |
+| `test_cgw_control` (+2) | `PsramFree` tile; an offline child's reported `timeout`/`disconnected` reason |
+| `test_cgw_routing` (+2) | `ChildStatus.Reason` stored and cleared; a response with no `DeviceSerialNo` reaching the gateway, the lift board or the child by command name |
+
+- `biometric` suite: **315 tests, OK** (301 before).
+- Gates: ruff 0.16.5, Black 24.4.2 and isort 5.13.2 pass on the touched files;
+  `makemigrations --check` shows only the pre-existing `whatsapp` drift.
+- **Live stack** (simulator, `CGW-00000000F001`): after approving the gateway and the
+  lift board, `read_board` and `read_entries` finished `done`; the board page showed
+  `sim-board`, its info tiles and one entry (`cardSN=99999`, floors 1 and 5) marked
+  **Not in the app**. The board password is not stored.
+  - First attempt failed with *"The board LIFT-… is not connected."* because the
+    board had just been approved and was not bound yet — the intended clear message.
+  - **Clean-up**: the test gateway, its devices, the board, commands and unknown
+    attempt were deleted; one pre-existing gateway/board from earlier work remains
+    untouched.

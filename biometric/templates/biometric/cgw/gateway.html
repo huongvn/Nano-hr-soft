@@ -62,6 +62,7 @@
                     <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=fid.state %}</div>
                     <div class="oh-sticky-table__td">
                         {% if fid.connected %}{% include "biometric/access/_status.html" with state="online" %}{% else %}{% include "biometric/access/_status.html" with state="offline" %}{% endif %}
+                        {% if fid.state_reason %}<div class="text-amber-700" style="font-size: 0.78rem">{{ fid.state_reason }}</div>{% endif %}
                         <div class="text-muted" style="font-size: 0.78rem">{% if fid.last_seen %}{{ fid.last_seen|date:"Y-m-d H:i:s" }}{% else %}—{% endif %}</div>
                     </div>
                     {% if can_manage %}
@@ -82,6 +83,7 @@
                     <div class="oh-sticky-table__td">{% include "biometric/access/_status.html" with state=board.state %}</div>
                     <div class="oh-sticky-table__td">
                         {% if board.online %}{% include "biometric/access/_status.html" with state="online" %}{% else %}{% include "biometric/access/_status.html" with state="offline" %}{% endif %}
+                        {% if board.state_reason %}<div class="text-amber-700" style="font-size: 0.78rem">{{ board.state_reason }}</div>{% endif %}
                         <div class="text-muted" style="font-size: 0.78rem">{% if board.last_seen %}{{ board.last_seen|date:"Y-m-d H:i:s" }}{% else %}—{% endif %}</div>
                     </div>
                     {% if can_manage %}

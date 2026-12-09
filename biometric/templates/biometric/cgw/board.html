@@ -19,13 +19,24 @@
                     {{ board.serial }}{% if board.firmware %} · {% trans "firmware" %} {{ board.firmware }}{% endif %}
                     {% if gw.lift_mode %} · {% trans "lift mode" %}: {{ gw.get_lift_mode_display }}{% endif %}
                 </div>
+                {% if board.state_reason %}<div class="text-amber-700" style="font-size: 0.85rem">{{ board.state_reason }}</div>{% endif %}
             </div>
         </div>
-        <div class="oh-main__titlebar oh-main__titlebar--right d-flex" style="gap: 8px">
+        <div class="oh-main__titlebar oh-main__titlebar--right d-flex flex-wrap" style="gap: 8px">
             <a href="{% url 'cgw-board-history' board.pk %}" class="{% btn 'default' 'md' %}">
                 <ion-icon name="time-outline" aria-hidden="true"></ion-icon>{% trans "Lift history" %}
             </a>
-            {% if can_manage and board.state == "approved" %}
+            {% if can_manage and board.state == "approved" and gw %}
+            <form method="post" action="{% url 'cgw-board-refresh' board.pk %}">{% csrf_token %}
+                <button type="submit" class="{% btn 'default' 'md' %}">
+                    <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>{% trans "Refresh board info" %}
+                </button>
+            </form>
+            <form method="post" action="{% url 'cgw-board-entries' board.pk %}">{% csrf_token %}
+                <button type="submit" class="{% btn 'default' 'md' %}">
+                    <ion-icon name="list-outline" aria-hidden="true"></ion-icon>{% trans "Read entries" %}
+                </button>
+            </form>
             <form method="post" action="{% url 'cgw-board-resend' board.pk %}">{% csrf_token %}
                 <button type="submit" class="{% btn 'default' 'md' %}">
                     <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>{% trans "Send everyone again" %}
@@ -121,6 +132,65 @@
             </div>
         </div>
     </div>
+
+    {% if board_info_rows %}
+    <div class="oh-card p-3 mt-4">
+        <div class="fw-bold mb-1 d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px">
+            <span>{% trans "Board information" %}</span>
+            {% if board.board_info_at %}<span class="text-muted fw-normal" style="font-size: 0.8rem">· {{ board.board_info_at|date:"Y-m-d H:i:s" }}</span>{% endif %}
+        </div>
+        <p class="text-muted mb-2" style="font-size: 0.82rem">{% trans "What the board itself reports; it is read-only and never changes the board." %}</p>
+        <table style="font-size: 0.85rem; border-collapse: collapse; width: 100%">
+            {% for label, value in board_info_rows %}
+            <tr><td class="text-muted" style="padding: 2px 12px 2px 0; width: 40%">{{ label }}</td><td style="padding: 2px 0">{{ value }}</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endif %}
+
+    {% if board.entries_at %}
+    <div class="oh-card p-3 mt-4">
+        <div class="fw-bold mb-1 d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px">
+            <span>{% trans "Entries on the board" %}</span>
+            <span class="text-muted fw-normal" style="font-size: 0.8rem">· {{ board.entries_at|date:"Y-m-d H:i:s" }}</span>
+        </div>
+        <p class="text-muted mb-2" style="font-size: 0.82rem">{% trans "Read from the board. Floors are compared with what the app gives each person." %}</p>
+        <table style="width: 100%; font-size: 0.85rem; border-collapse: collapse">
+            <thead><tr class="text-muted" style="text-align: left">
+                <th style="padding: 2px 8px 6px 0">{% trans "Employee" %}</th>
+                <th style="padding: 2px 8px 6px 0">{% trans "Floors on the board" %}</th>
+                <th style="padding: 2px 8px 6px 0">{% trans "Valid" %}</th>
+                <th style="padding: 2px 0 6px">{% trans "Compared with the app" %}</th>
+            </tr></thead>
+            <tbody>
+            {% for row in board_entries %}
+            <tr style="border-top: 1px solid; border-color: inherit" class="border-gray-200">
+                <td style="padding: 6px 8px 6px 0">{% if row.employee %}{{ row.employee.get_full_name }}{% else %}<span class="text-muted">{% trans "unknown" %}</span>{% endif %}<div class="text-muted" style="font-size: 0.75rem">ID {{ row.user_id }}</div></td>
+                <td style="padding: 6px 8px 6px 0">{% for name in row.floors %}{{ name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">{% trans "none" %}</span>{% endfor %}</td>
+                <td style="padding: 6px 8px 6px 0; font-size: 0.78rem">{{ row.begin|slice:":10" }} → {{ row.end|slice:":10" }}</td>
+                <td style="padding: 6px 0">
+                    {% if row.state == "match" %}<span class="text-green-700">{% trans "Matches the app" %}</span>
+                    {% elif row.state == "differs" %}<span class="text-amber-700">{% trans "Differs from the app" %}</span>
+                    {% else %}<span class="text-red-700">{% trans "Not in the app" %}</span>{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted" style="padding: 6px 0">{% trans "The board has no entries." %}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if missing_on_board %}
+        <div class="mt-3" style="font-size: 0.85rem">
+            <div class="fw-bold">{% trans "People in the app who are not on the board" %}</div>
+            <ul class="mb-0">
+                {% for person in missing_on_board %}
+                <li>{{ person.employee.get_full_name }} <span class="text-muted">(ID {{ person.user_id }})</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
 {% if can_manage %}
 <template id="floorRowTemplate">

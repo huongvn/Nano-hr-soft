@@ -152,6 +152,7 @@ STATUS_LABELS = [
     ("IP", _("IP address")),
     ("RSSI", _("Wi-Fi signal (dBm)")),
     ("HeapMin", _("Lowest free memory (bytes)")),
+    ("PsramFree", _("Free PSRAM (bytes)")),
     ("QueuePending", _("Messages waiting to send")),
     ("Tls", _("Secure connection")),
     ("Sntp", _("Clock sync")),
@@ -346,15 +347,82 @@ def _board_context(request, board, floor_formset=None):
                 for f in board.floors.all()
             ]
         )
+    people = access.describe_lift_board(board) if board.state == "approved" else []
+    entries, missing = _board_comparison(board, people)
     return {
         "board": board,
         "gw": board.gateway,
         "floor_formset": floor_formset,
-        "people": (
-            access.describe_lift_board(board) if board.state == "approved" else []
-        ),
+        "people": people,
+        "board_entries": entries,
+        "missing_on_board": missing,
+        "board_info_rows": board_info_rows(board),
         "can_manage": request.user.has_perm(MANAGE),
     }
+
+
+BOARD_INFO_LABELS = {
+    "getDeviceInfo": [
+        ("deviceKey", _lazy("Device key")),
+        ("firmWareVer", _lazy("Firmware")),
+        ("doorType", _lazy("Doors")),
+        ("regPowCnt", _lazy("People the board reports")),
+        ("newLogCnt", _lazy("New logs")),
+        ("closeDelay", _lazy("Close delay (s)")),
+    ],
+    "getConfig": [
+        ("appFirstFloor", _lazy("First floor from the app")),
+        ("logSaveType", _lazy("Log save type")),
+        ("reVerify", _lazy("Re-verify")),
+    ],
+    "getLogCount": [
+        ("oldLogCnt", _lazy("Old logs")),
+        ("readPos", _lazy("Read position")),
+        ("writePos", _lazy("Write position")),
+    ],
+}
+
+
+def board_info_rows(board):
+    rows = []
+    for api, labels in BOARD_INFO_LABELS.items():
+        data = (board.board_info or {}).get(api) or {}
+        for key, label in labels:
+            if key in data:
+                rows.append((label, data[key]))
+    return rows
+
+
+def _board_comparison(board, people):
+    """The board's entries next to the app's people; floors are compared."""
+    names = {f.door_id: f.name for f in board.floors.all()}
+    by_user = {person.user_id: person for person in people}
+    rows, seen = [], set()
+    for entry in board.board_entries or []:
+        user_id = str(entry.get("cardSN") or "")
+        person = by_user.get(user_id)
+        floors = list(entry.get("floors") or [])
+        if person is None:
+            state = "extra"
+        else:
+            seen.add(user_id)
+            app_floors = sorted(door for door, _name, _lobby in person.floors)
+            state = "match" if sorted(floors) == app_floors else "differs"
+        rows.append(
+            {
+                "user_id": user_id,
+                "employee": person.employee if person else None,
+                "floors": [names.get(door, str(door)) for door in floors],
+                "begin": entry.get("validStart", ""),
+                "end": entry.get("validEnd", ""),
+                "state": state,
+            }
+        )
+    # Only people the app gives floors to: the rest are meant to be absent.
+    missing = [
+        person for person in people if person.floors and person.user_id not in seen
+    ]
+    return rows, missing
 
 
 @login_required
@@ -381,6 +449,44 @@ def cgw_board_floors(request, pk):
     return render(
         request, "biometric/cgw/board.html", _board_context(request, board, formset)
     )
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_board_refresh(request, pk):
+    """Ask the board for its device information, configuration and log counts."""
+    from biometric.cgw import commands
+
+    board = get_object_or_404(LiftBoard.objects.select_related("gateway"), pk=pk)
+    if not board.gateway_id:
+        messages.error(request, _("This board is not behind a gateway yet."))
+        return redirect("cgw-board", pk=pk)
+    commands.queue(board.gateway, CgwCommand.READ_BOARD, request.user, board=board.pk)
+    messages.success(
+        request, _("Reading the board. Its answer appears once it replies.")
+    )
+    return redirect("cgw-board", pk=pk)
+
+
+@login_required
+@install_required
+@permission_required(MANAGE)
+@require_POST
+def cgw_board_entries(request, pk):
+    """Read the entries currently on the board, to compare with the app."""
+    from biometric.cgw import commands
+
+    board = get_object_or_404(LiftBoard.objects.select_related("gateway"), pk=pk)
+    if not board.gateway_id:
+        messages.error(request, _("This board is not behind a gateway yet."))
+        return redirect("cgw-board", pk=pk)
+    commands.queue(board.gateway, CgwCommand.READ_ENTRIES, request.user, board=board.pk)
+    messages.success(
+        request, _("Reading the board's entries. They appear once it replies.")
+    )
+    return redirect("cgw-board", pk=pk)
 
 
 @login_required

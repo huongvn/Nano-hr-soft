@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+from asgiref.sync import async_to_sync
 from django.test import TestCase
 
 from biometric.ebkn import gateway
@@ -141,3 +142,71 @@ class CgwRoutingTests(TestCase):
         cgw.child_status(FID_SERIAL, "F500")
         self.assertEqual(cgw.responses("ChildStatus"), [])
         self.assertFalse(EbknTerminal.objects.filter(serial_no=FID_SERIAL).exists())
+
+    def test_a_child_report_stores_its_reason(self):
+        self.cgw.event(
+            "ChildStatus",
+            serial=FID_SERIAL,
+            TerminalType="F500",
+            Firmware="1.0",
+            Online="0",
+            LastSeen="2026-12-07 10:00:00",
+            Reason="timeout",
+        )
+        self.cgw.event(
+            "ChildStatus",
+            serial=LIFT_SERIAL,
+            TerminalType="CLIFT",
+            Firmware="2023010601",
+            Online="0",
+            LastSeen="2026-12-07 10:00:00",
+            Reason="disconnected",
+        )
+        fid = EbknTerminal.objects.get(serial_no=FID_SERIAL)
+        board = LiftBoard.objects.get(serial=LIFT_SERIAL)
+        self.assertEqual(fid.state_reason, "timeout")
+        self.assertEqual(board.state_reason, "disconnected")
+        self.cgw.child_status(FID_SERIAL, "F500", online="1")
+        fid.refresh_from_db()
+        self.assertEqual(fid.state_reason, "")
+
+    def test_a_response_without_a_serial_reaches_the_open_request(self):
+        """Contract §2.2: with no DeviceSerialNo, the name decides."""
+        from biometric.cgw import liftxml
+        from biometric.ebkn import codec
+
+        self.cgw.child_status(FID_SERIAL, "F500")
+        self.cgw.child_status(LIFT_SERIAL, "CLIFT")
+        EbknTerminal.objects.filter(serial_no=FID_SERIAL).update(state="approved")
+        LiftBoard.objects.filter(serial=LIFT_SERIAL).update(state="approved")
+        self.cgw.child_status(FID_SERIAL, "F500")
+        self.cgw.child_status(LIFT_SERIAL, "CLIFT")
+
+        fid = EbknTerminal.objects.get(serial_no=FID_SERIAL)
+        board = LiftBoard.objects.get(serial=LIFT_SERIAL)
+        self.cgw.responder = lambda message: {
+            "Result": "OK",
+            "Time": "2026-12-7-T10:00:00Z",
+            "GwResult": "OK",
+            "result": "true",
+            "data": "{}",
+            "IP": "10.0.0.5",
+        }
+
+        async def ask():
+            child = await self.gw.request(fid.pk, "GetTime")
+            lift = await self.gw.request_on(
+                self.gw.by_board[board.pk],
+                "getDeviceInfo",
+                liftxml.build("getDeviceInfo", {}, board.serial),
+            )
+            gw_conn = self.gw.by_gateway[self.gateway.pk]
+            gateway_reply = await self.gw.request_on(
+                gw_conn, "GetGwStatus", codec.build_request("GetGwStatus")
+            )
+            return child, lift, gateway_reply
+
+        child, lift, gateway_reply = async_to_sync(ask)()
+        self.assertEqual(child.fields["Time"], "2026-12-7-T10:00:00Z")
+        self.assertEqual(lift.fields["data"], "{}")
+        self.assertEqual(gateway_reply.fields["IP"], "10.0.0.5")

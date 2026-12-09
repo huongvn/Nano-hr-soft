@@ -1135,9 +1135,15 @@ class LiftBoard(HorillaModel):
         verbose_name=_("Company"),
     )
     state = models.CharField(max_length=8, choices=DEVICE_STATES, default="pending")
+    state_reason = models.CharField(max_length=255, blank=True, default="")
     online = models.BooleanField(default=False)
     last_seen = models.DateTimeField(null=True, blank=True)
     firmware = models.CharField(max_length=64, blank=True, default="")
+    # The board's own answers, read from the board page (contract §4.2).
+    board_info = models.JSONField(default=dict, blank=True)
+    board_info_at = models.DateTimeField(null=True, blank=True)
+    board_entries = models.JSONField(default=list, blank=True)
+    entries_at = models.DateTimeField(null=True, blank=True)
 
     objects = HorillaCompanyManager()
 
@@ -1301,10 +1307,13 @@ class CgwCommand(models.Model):
     """A gateway action; also the audit trail of approvals."""
 
     GET_STATUS, SET_CONFIG, REBOOT = "get_status", "set_config", "reboot"
+    READ_BOARD, READ_ENTRIES = "read_board", "read_entries"
     KINDS = [
         (GET_STATUS, _("Refresh status")),
         (SET_CONFIG, _("Lift settings")),
         (REBOOT, _("Restart")),
+        (READ_BOARD, _("Read board info")),
+        (READ_ENTRIES, _("Read entries")),
         ("approve", _("Approve")),
         ("block", _("Block")),
         ("unblock", _("Unblock")),
@@ -1312,7 +1321,7 @@ class CgwCommand(models.Model):
         ("block_child", _("Block device")),
         ("unblock_child", _("Unblock device")),
     ]
-    RUNNABLE = (GET_STATUS, SET_CONFIG, REBOOT)
+    RUNNABLE = (GET_STATUS, SET_CONFIG, REBOOT, READ_BOARD, READ_ENTRIES)
     STATUSES = [
         ("queued", _("Queued")),
         ("running", _("Running")),

@@ -68,10 +68,16 @@ date and open a fresh Unreleased above it.
     board automatically, and a removal tells the board to delete the entry.
   - **Lift history**: per controller, with names, readable reasons and alarms,
     filterable by date, employee, floor and result.
-  - **Monitoring and control**: status tiles, alerts with readable meanings and
-    acknowledgement, refresh status, lift settings (only changed fields are sent)
-    and a confirmed restart. Every action records who did it and when. Remote
-    firmware upgrade is not offered.
+  - **Monitoring and control**: status tiles (including free memory and PSRAM),
+    alerts with readable meanings and acknowledgement, refresh status, lift settings
+    (only changed fields are sent) and a confirmed restart. Every action records who
+    did it and when. Remote firmware upgrade is not offered.
+  - **Checking one board**: the lift controller page can read the board's own device
+    information, configuration and log counts, and the entries it currently holds,
+    then compare those entries with the app's people and floors. Both are read-only;
+    the board's answer, or its reason for refusing, is shown.
+  - **Device reasons**: when a gateway reports a device offline with a reason
+    (`timeout`, `disconnected`), the reason is shown beside its state.
   - **Menu**: a top-level **Devices** menu holds Biometric Devices and Gateways;
     Access Control keeps Schedules, Access levels and Validity dates. Device
     actions are buttons, not text links.

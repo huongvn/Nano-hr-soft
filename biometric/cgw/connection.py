@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 CONTROL_EVENTS = ("ChildStatus", "GwStatus", "GwAlert")
 LIFT_EVENTS = ("LiftLog", "LiftOpen")
 LIFT_EVENT_HANDLERS = {}  # name -> async fn(gateway, cgw_conn, board, message, frame)
+GATEWAY_REQUESTS = frozenset({"GetGwStatus", "SetGwConfig", "RebootGw"})
+LIFT_REQUESTS = frozenset(liftxml.SCHEMAS)
 
 
 def add_routing(text, serial, terminal_type=""):
@@ -95,9 +97,7 @@ def _children_of(gateway_id):
     # changes its company. A mismatch here is a stale/inconsistent row (for
     # example, only the gateway FK was moved), so it must not be bound and used.
     return [
-        row
-        for row in rows
-        if row["device__company_id"] == row["gateway__company_id"]
+        row for row in rows if row["device__company_id"] == row["gateway__company_id"]
     ]
 
 
@@ -169,6 +169,29 @@ async def unbind_child(gateway, conn, serial):
 # -- frames --------------------------------------------------------------------------
 
 
+def _waiting(conn, name):
+    return conn is not None and conn.inflight is not None and conn.inflight[0] == name
+
+
+def _response_target(conn, name):
+    """
+    Contract §2.2: a response with no DeviceSerialNo belongs to the device that
+    has that request outstanding. The command name picks the device kind; the
+    payload is never used to guess.
+    """
+    if name in GATEWAY_REQUESTS:
+        return conn if _waiting(conn, name) else None
+    if name in LIFT_REQUESTS:
+        for board in conn.boards.values():
+            if _waiting(board, name):
+                return board
+        return None
+    for child in conn.children.values():
+        if _waiting(child, name):
+            return child
+    return conn if _waiting(conn, name) else None
+
+
 async def _ack(conn, message, result="OK"):
     fields = {"DeviceSerialNo": message.get("DeviceSerialNo") or conn.serial}
     if message.get("TransID"):
@@ -211,6 +234,11 @@ async def handle_frame(gateway, conn, frame):
     if message.kind == "Event" and message.name in CONTROL_EVENTS:
         await _control_event(gateway, conn, message)
         return
+    if message.kind == "Response" and not serial:
+        target = _response_target(conn, message.name)
+        if target is not None:
+            gateway.handle_response(target, message)
+            return
     if serial in conn.children:
         await gateway.handle_frame(conn.children[serial], frame)
         return

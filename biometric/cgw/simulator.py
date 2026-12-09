@@ -10,6 +10,7 @@ answered OK (FaceID) or accepted (lift), and printed. The gateway repo's own
 
 import asyncio
 import datetime as dt
+import json
 import logging
 
 from biometric.ebkn import codec
@@ -57,6 +58,7 @@ class SimulatedGateway:
                 "message": "",
                 "data": "",
             }
+            reply.update(self.board_data(message))
         elif serial and serial != self.serial:
             reply = {"DeviceSerialNo": serial, "Result": "OK"}
             if message.name == "GetTime":
@@ -66,6 +68,57 @@ class SimulatedGateway:
             if message.name == "GetGwStatus":
                 reply.update(self.status_fields())
         await self.send(codec.build_response(message.name, **reply))
+
+    def board_data(self, message):
+        """Answers to the board page's read-only requests (T055/T056)."""
+        try:
+            index = int(message.fields.get("index") or 0)
+        except (TypeError, ValueError):
+            index = 0
+        if message.name == "getDeviceInfo":
+            return {
+                "data": json.dumps(
+                    {
+                        "deviceKey": self.lift.split("-", 1)[-1],
+                        "newLogCnt": 0,
+                        "regPowCnt": 0,
+                        "firmWareVer": "sim-board",
+                        "doorType": 64,
+                        "deviceType": 61,
+                        "closeDelay": 5,
+                    }
+                )
+            }
+        if message.name == "getConfig":
+            return {
+                "data": json.dumps(
+                    {"logSaveType": 1, "appFirstFloor": 1, "reVerify": 0}
+                )
+            }
+        if message.name == "getLogCount":
+            return {
+                "data": json.dumps(
+                    {"newLogCnt": 0, "oldLogCnt": 0, "readPos": 0, "writePos": 0}
+                )
+            }
+        if message.name == "getUserPower":
+            if index:
+                return {"message": "complete"}
+            return {
+                "data": json.dumps(
+                    {
+                        "index": 1,
+                        "cardSN": 99999,
+                        "validStart": "2000-01-01 00:00:00",
+                        "validEnd": "2099-12-31 23:00:00",
+                        "password": "",
+                        "isSuper": 0,
+                        "times": 0,
+                        "doorPower": [{"doorId": 1}, {"doorId": 5}],
+                    }
+                )
+            }
+        return {}
 
     def status_fields(self):
         return {

@@ -73,6 +73,8 @@ def child_status(gateway_id, fields):
     online = (fields.get("Online") or "").strip() == "1"
     seen = parse_gw_time(fields.get("LastSeen")) or timezone.now()
     firmware = (fields.get("Firmware") or "")[:64]
+    # ChildStatus may say why a device is offline (timeout, disconnected, …).
+    reason = "" if online else (fields.get("Reason") or "").strip()[:255]
     with transaction.atomic():
         if serial.startswith(LIFT_PREFIX):
             board, created = (
@@ -88,9 +90,7 @@ def child_status(gateway_id, fields):
                     },
                 )
             )
-            if not created and not _same_owner(
-                gw, board.company_id_id, board.gateway
-            ):
+            if not created and not _same_owner(gw, board.company_id_id, board.gateway):
                 logger.warning(
                     "CGW %s: ChildStatus for %s from another company ignored",
                     gw.serial,
@@ -99,7 +99,11 @@ def child_status(gateway_id, fields):
                 return None
             if _newer(seen, board.last_seen):
                 LiftBoard.objects.entire().filter(pk=board.pk).update(
-                    gateway=gw, online=online, last_seen=seen, firmware=firmware
+                    gateway=gw,
+                    online=online,
+                    last_seen=seen,
+                    firmware=firmware,
+                    state_reason=reason,
                 )
             return "lift"
         terminal = (
@@ -134,6 +138,7 @@ def child_status(gateway_id, fields):
                 online_via_gateway=online,
                 child_firmware=firmware,
                 last_seen=seen,
+                state_reason=reason,
                 terminal_type=(fields.get("TerminalType") or terminal.terminal_type)[
                     :64
                 ],

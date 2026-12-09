@@ -28,6 +28,10 @@ and cover:
   enrolment.
 - **History and the gateway**: `LiftOpen`/`LiftLog` storage and filters;
   `GwStatus`/`GwAlert`/`GetGwStatus`/`SetGwConfig`/`RebootGw`.
+- **Board reads**: `getDeviceInfo`/`getConfig`/`getLogCount` and paged
+  `getUserPower`, the comparison with the app, and refusals or an offline board.
+- **Device reasons**: `ChildStatus.Reason` shown beside an offline device; a response
+  with no `DeviceSerialNo` routed by command name.
 
 ## 3. Simulated gateway demo (before hardware)
 
@@ -42,11 +46,14 @@ docker exec -it -w /app nano-hr-soft-web-1 python manage.py cgw_simulate \
 2. Enrol a test employee on the FaceID device, declare floors 1 (lobby) and 5, and
    add them to a test level for that employee. The simulator prints the
    `setUserPower` it received, and the page shows "in sync".
-3. Have the simulator send a recognition, a `LiftOpen` and an alarm: attendance and
+3. On the lift controller page, **Refresh board info** and **Read entries** show the
+   board's own answers and compare its entries with the app's people.
+4. Have the simulator send a recognition, a `LiftOpen` and an alarm: attendance and
    the lift history show them.
-4. Stop and restart the simulator with buffered events: they arrive once each, in
+5. Stop and restart the simulator with buffered events: they arrive once each, in
    order.
-5. **Clean up**: delete the test gateway `CGW-00000000F001`, its devices, the floors and the level.
+6. **Clean up**: delete the test gateway `CGW-00000000F001`, its devices, the floors
+   and the level.
 
 ## 4. Live check (hardware)
 

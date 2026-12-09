@@ -482,7 +482,7 @@ set is still v1.0; the differences are the TLS/CA note, the implementation appen
 four gaps this implementation left against the same contract (spec.md "Update
 2026-12-09"). **T049 is no longer blocked by missing firmware.**
 
-- [ ] T055 [P] Write `biometric/tests/test_cgw_board_read.py` first:
+- [X] T055 [P] Write `biometric/tests/test_cgw_board_read.py` first:
   - the board page shows **Refresh board info** and **Read entries** to managers only;
   - a POST queues one read and records who asked;
   - the runner sends `getDeviceInfo`, `getConfig` and `getLogCount` for a refresh;
@@ -493,23 +493,23 @@ four gaps this implementation left against the same contract (spec.md "Update
   - an offline board gets a clear message;
   - reads never send `setUserPower`, `setConfig`, `setPassword`, `setLogCallBack`,
     `resetDevice` or `deleteAll*`.
-- [ ] T056 [US3] Implement the board reads:
+- [X] T056 [US3] Implement the board reads:
   - `LiftBoard` gets `board_info` JSON + `board_info_at` and `board_entries` JSON +
     `entries_at`; migration `biometric 0010_lift_board_reads`;
   - `CgwCommand` gains the kinds `read_board` and `read_entries` (choices migration);
   - runners in `biometric/cgw/commands.py`, one request at a time on the board's lock;
   - views, routes and buttons in `biometric/cgw_views.py` and
     `templates/biometric/cgw/board.html`, recorded with `requested_by`.
-- [ ] T057 [US5] Complete the status and device-report fields:
+- [X] T057 [US5] Complete the status and device-report fields:
   - add the free-PSRAM figure (`PsramFree`) to the status tiles;
   - store `ChildStatus.Reason` on the child (`state_reason` where it fits) and show it
     beside the online/offline pill;
   - test in `test_cgw_control.py` and `test_cgw_routing.py`.
-- [ ] T058 [US1] Route a frame with no `DeviceSerialNo` as contract §2.2 does: a lift
+- [X] T058 [US1] Route a frame with no `DeviceSerialNo` as contract §2.2 does: a lift
   API answer to the board with a request outstanding, a gateway answer to the gateway,
   otherwise the child with a request outstanding; never guess from the payload. Test in
   `test_cgw_routing.py` (gateway `GetGwStatus`, lift `setUserPower`, child `GetTime`).
-- [ ] T059 Run T055–T058 green, then the gates (ruff, Black, isort), the `biometric`
+- [X] T059 Run T055–T058 green, then the gates (ruff, Black, isort), the `biometric`
   suite, and record the result in `live-check.md`.
 
 ## Dependencies & Execution Order

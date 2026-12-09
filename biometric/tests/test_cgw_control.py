@@ -242,3 +242,28 @@ class ControlViewTests(TestCase):
         self.assertNotContains(page, "Upgrade firmware")
         response = self.client.post(self.page + "firmware/")
         self.assertEqual(response.status_code, 404)
+
+    def test_psram_is_a_status_tile(self):
+        CgwGateway.objects.filter(pk=self.gateway.pk).update(
+            status={"IP": "10.0.0.5", "PsramFree": "8321832"}
+        )
+        response = self.client.get(self.page)
+        self.assertContains(response, "Free PSRAM")
+        self.assertContains(response, "8321832")
+
+    def test_an_offline_child_shows_the_reason_it_reported(self):
+        from biometric.models import EbknTerminal
+
+        from .cgw_fixtures import LIFT_SERIAL, make_board, make_child_fid
+
+        fid = make_child_fid(self.gateway, state="approved", online=False)
+        board = make_board(self.gateway, state="approved", online=False)
+        EbknTerminal.objects.filter(pk=fid.pk).update(state_reason="timeout")
+        from biometric.models import LiftBoard
+
+        LiftBoard.objects.filter(pk=board.pk).update(state_reason="disconnected")
+        response = self.client.get(self.page)
+        self.assertContains(response, fid.serial_no)
+        self.assertContains(response, "timeout")
+        self.assertContains(response, LIFT_SERIAL)
+        self.assertContains(response, "disconnected")

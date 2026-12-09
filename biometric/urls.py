@@ -314,6 +314,16 @@ urlpatterns = [
         name="cgw-board-floors",
     ),
     path(
+        "cgw/board/<int:pk>/refresh/",
+        cgw_views.cgw_board_refresh,
+        name="cgw-board-refresh",
+    ),
+    path(
+        "cgw/board/<int:pk>/entries/",
+        cgw_views.cgw_board_entries,
+        name="cgw-board-entries",
+    ),
+    path(
         "cgw/board/<int:pk>/resend/",
         cgw_views.cgw_board_resend,
         name="cgw-board-resend",
