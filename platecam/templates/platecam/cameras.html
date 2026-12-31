@@ -1,0 +1,71 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Plate cameras" %}</div>
+                <div class="text-muted" style="font-size: 0.85rem">{% trans "Cameras looking at vehicle plates. A camera pulls a snapshot when its paired FaceID event happens." %}</div>
+            </div>
+        </div>
+        <div class="oh-main__titlebar oh-main__titlebar--right d-flex flex-wrap" style="gap: 8px">
+            {% if can_manage %}<a href="{% url 'platecam-ocr-settings' %}" class="{% btn 'default' 'md' %}"><ion-icon name="options-outline" aria-hidden="true"></ion-icon>{% trans "OCR settings" %}</a>{% endif %}
+            <a href="{% url 'platecam-captures' %}" class="{% btn 'default' 'md' %}"><ion-icon name="images-outline" aria-hidden="true"></ion-icon>{% trans "Captures" %}</a>
+            <a href="{% url 'platecam-vehicles' %}" class="{% btn 'default' 'md' %}"><ion-icon name="car-outline" aria-hidden="true"></ion-icon>{% trans "Vehicle registry" %}</a>
+        </div>
+    </section>
+
+    {% if can_manage %}
+    <form method="post" action="{% url 'platecam-camera-add' %}" class="oh-card p-3 mb-4">
+        {% csrf_token %}
+        <div class="fw-bold mb-2">{% trans "Add camera" %}</div>
+        {% if form.non_field_errors %}<div class="text-red-700 mb-2" style="font-size: 0.85rem">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row" style="row-gap: 10px">
+            {% for field in form %}
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="{{ field.id_for_label }}" style="font-size: 0.85rem">{{ field.label }}</label>
+                {% if field.field.widget.input_type == "checkbox" %}<div>{{ field }}</div>{% else %}{{ field }}{% endif %}
+                {% if field.help_text %}<div class="text-muted" style="font-size: 0.75rem">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-red-700" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <button type="submit" class="{% btn 'primary' 'md' %} mt-3">{% trans "Add camera" %}</button>
+    </form>
+    {% endif %}
+
+    <div class="oh-sticky-table">
+        <div class="oh-sticky-table__table">
+            <div class="oh-sticky-table__thead">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__th">{% trans "Name" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Company" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Mode" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Address" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Direction" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "State" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Last test" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Pairings" %}</div>
+                </div>
+            </div>
+            <div class="oh-sticky-table__tbody">
+                {% for camera in cameras %}
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__td"><a href="{% url 'platecam-camera' camera.pk %}"><strong>{{ camera.name }}</strong></a></div>
+                    <div class="oh-sticky-table__td">{{ camera.company_id|default:"—" }}</div>
+                    <div class="oh-sticky-table__td">{{ camera.get_mode_display }}</div>
+                    <div class="oh-sticky-table__td" style="word-break: break-all">{{ camera.display_address }}</div>
+                    <div class="oh-sticky-table__td">{{ camera.get_direction_display }}</div>
+                    <div class="oh-sticky-table__td">{% if camera.enabled %}{% include "platecam/_status.html" with state="enabled" %}{% else %}{% include "platecam/_status.html" with state="disabled" %}{% endif %}</div>
+                    <div class="oh-sticky-table__td" style="font-size: 0.8rem">{% if camera.last_test_at %}{{ camera.last_test_at|date:"Y-m-d H:i" }} · {{ camera.last_test_message|truncatechars:60 }}{% else %}—{% endif %}</div>
+                    <div class="oh-sticky-table__td">{{ camera.pairings.all|length }}</div>
+                </div>
+                {% empty %}
+                <div class="oh-sticky-table__tr"><div class="oh-sticky-table__sd text-muted">{% trans "No plate cameras yet." %}</div></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% load i18n %}{% comment %}
+Status pill for the plate-camera module (Canopi theme tokens, text + icon).
+state: queued | pulling | ocr_queued | ocr_running | saved | no_plate |
+       ocr_unavailable | failed | skipped | enabled | disabled | matched | unknown |
+       delayed
+{% endcomment %}{% spaceless %}
+{% if state == "saved" or state == "enabled" or state == "matched" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700"><ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>{% if state == "saved" %}{% trans "Saved" %}{% elif state == "enabled" %}{% trans "Enabled" %}{% else %}{% trans "Matched" %}{% endif %}</span>
+{% elif state == "queued" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{% trans "Waiting for photo" %}</span>
+{% elif state == "pulling" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>{% trans "Taking photo" %}</span>
+{% elif state == "ocr_queued" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{% trans "Waiting for plate read" %}</span>
+{% elif state == "ocr_running" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon>{% trans "Reading plate" %}</span>
+{% elif state == "no_plate" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600"><ion-icon name="remove-circle-outline" aria-hidden="true"></ion-icon>{% trans "No plate read" %}</span>
+{% elif state == "ocr_unavailable" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{% trans "OCR unavailable" %}</span>
+{% elif state == "failed" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{% trans "Failed" %}</span>
+{% elif state == "skipped" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600"><ion-icon name="play-skip-forward-outline" aria-hidden="true"></ion-icon>{% trans "Skipped" %}</span>
+{% elif state == "disabled" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600"><ion-icon name="remove-circle-outline" aria-hidden="true"></ion-icon>{% trans "Disabled" %}</span>
+{% elif state == "delayed" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="hourglass-outline" aria-hidden="true"></ion-icon>{% trans "Delayed" %}</span>
+{% elif state == "unknown" %}
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="help-circle-outline" aria-hidden="true"></ion-icon>{% trans "Unknown plate" %}</span>
+{% endif %}
+{% endspaceless %}

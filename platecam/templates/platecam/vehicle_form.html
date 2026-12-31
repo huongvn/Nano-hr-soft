@@ -1,0 +1,30 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'platecam-vehicles' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{% trans "Vehicle registry" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Edit vehicle" %} · {{ vehicle.plate }}</div>
+            </div>
+        </div>
+    </section>
+    <form method="post" class="oh-card p-3">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="text-red-700 mb-2" style="font-size: 0.85rem">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row" style="row-gap: 10px">
+            {% for field in form %}
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="{{ field.id_for_label }}" style="font-size: 0.85rem">{{ field.label }}</label>
+                {% if field.field.widget.input_type == "checkbox" %}<div>{{ field }}</div>{% else %}{{ field }}{% endif %}
+                {% for error in field.errors %}<div class="text-red-700" style="font-size: 0.8rem">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <button type="submit" class="{% btn 'primary' 'md' %} mt-3">{% trans "Save" %}</button>
+    </form>
+</div>
+{% endblock %}

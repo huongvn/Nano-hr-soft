@@ -10,6 +10,7 @@ attendance is installed.
 
 from datetime import timedelta
 
+from django.apps import apps
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
@@ -64,6 +65,13 @@ class AttendanceActivitySnapshots(HorillaModel):
             thumbs,
         )
 
+    def plate_captures_html(self):
+        if not apps.is_installed("platecam"):
+            return ""
+        from platecam.attendance_ext import plate_captures_html
+
+        return plate_captures_html(self)
+
 
 class AttendanceDetailWithSnapshots(HorillaViewInheritMixin, AttendanceDetailView):
     _inherit = True
@@ -73,3 +81,5 @@ class AttendanceDetailWithSnapshots(HorillaViewInheritMixin, AttendanceDetailVie
         self.body = list(self.body) + [
             (_("Recognition snapshot"), "ebkn_snapshots_html", True)
         ]
+        if apps.is_installed("platecam"):
+            self.body.append((_("Plate camera"), "plate_captures_html", True))

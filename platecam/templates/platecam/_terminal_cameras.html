@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}
+Plate cameras paired with one FaceID terminal; included by the terminal's page in
+biometric only when this module is installed. Needs: terminal.
+{% endcomment %}{% if perms.attendance.view_attendance or perms.biometric.manage_access_control %}{% with pairings=terminal.plate_pairings.all %}{% if pairings %}
+<div class="oh-card p-3 mb-4" style="font-size: 0.85rem">
+    <div class="fw-bold mb-2">{% trans "Plate cameras" %}</div>
+    {% for pairing in pairings %}
+    <div class="d-flex flex-wrap align-items-center mb-1" style="gap: 10px">
+        <a href="{% url 'platecam-camera' pairing.camera_id %}">{{ pairing.camera.name }}</a>
+        <span>{{ pairing.get_event_kind_display }}</span>
+        {% if pairing.window_start %}<span class="text-muted">{{ pairing.window_start|time:"H:i" }}–{{ pairing.window_end|time:"H:i" }}</span>{% endif %}
+        {% if pairing.enabled and pairing.camera.enabled %}{% include "platecam/_status.html" with state="enabled" %}{% else %}{% include "platecam/_status.html" with state="disabled" %}{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}{% endwith %}{% endif %}
