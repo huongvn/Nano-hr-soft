@@ -1,10 +1,11 @@
 """Worker queue, pull, OCR states, retries and recovery (T011)."""
 
 import os
+import threading
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 from horilla.testkit.factories import make_company
@@ -215,3 +216,81 @@ class OcrTests(WorkerBase):
         capture.refresh_from_db()
         self.assertEqual(capture.state, "failed")
         self.assertIn("no photo", capture.last_error.lower())
+
+
+class LateQueueTests(WorkerBase):
+    """A capture that waited past the window would show the wrong vehicle (FR-008)."""
+
+    def test_old_queued_capture_is_skipped_not_photographed(self):
+        capture = self.make_capture()
+        PlateCapture.objects.filter(pk=capture.pk).update(
+            event_at=timezone.now() - timedelta(minutes=10)
+        )
+        with self.snapshot_ok() as fetch:
+            self.assertTrue(worker.run_once())
+        fetch.assert_not_called()
+        capture.refresh_from_db()
+        self.assertEqual(capture.state, "skipped")
+        self.assertIn("older than the capture window", capture.last_error)
+        self.assertIsNotNone(capture.finished_at)
+
+    def test_old_photo_is_still_read(self):
+        capture = self.make_capture()
+        with self.snapshot_ok():
+            worker.run_once()
+        PlateCapture.objects.filter(pk=capture.pk).update(
+            event_at=timezone.now() - timedelta(minutes=10)
+        )
+        with self.ocr_ok():
+            worker.run_once()
+        capture.refresh_from_db()
+        self.assertEqual(capture.state, "saved")
+
+
+class ParallelLoopTests(SimpleTestCase):
+    """A slow OCR or an offline camera never holds up another camera (FR-020)."""
+
+    def test_pulls_go_on_while_ocr_and_one_camera_are_stuck(self):
+        stop, release, pulled = (threading.Event() for _ in range(3))
+        ocr_started = threading.Event()
+        calls = iter(range(1000))
+        ocr_threads = set()
+
+        def pull():
+            call = next(calls)
+            if call == 0:
+                release.wait(10)  # the offline camera
+                return True
+            if call == 1:
+                ocr_started.wait(10)
+                pulled.set()
+                return True
+            return False
+
+        def read():
+            ocr_threads.add(threading.get_ident())
+            ocr_started.set()
+            release.wait(10)
+            return False
+
+        with patch("platecam.worker.run_pull_once", side_effect=pull), patch(
+            "platecam.worker.run_ocr_once", side_effect=read
+        ), patch("platecam.worker._look_after"), patch(
+            "platecam.worker._load_model"
+        ), patch(
+            "platecam.worker.wake.listen"
+        ), patch(
+            "platecam.worker.connections"
+        ):
+            loop = threading.Thread(
+                target=worker.run_forever, kwargs={"stop_event": stop, "interval": 0.01}
+            )
+            loop.start()
+            try:
+                self.assertTrue(pulled.wait(5))
+            finally:
+                stop.set()
+                release.set()
+                loop.join(10)
+        self.assertFalse(loop.is_alive())
+        self.assertEqual(len(ocr_threads), 1)

@@ -1,30 +1,46 @@
 """
 The plate-camera worker (specs/006-plate-cameras, R3): snapshot pulls first, then
 OCR, through the durable queue in ``PlateCapture``. Runs in its own container
-(``manage.py platecam_worker``); also callable from tests via ``run_once``.
+(``manage.py platecam_worker``): several pull threads beside one OCR loop, so an
+offline camera or a slow reading never delays another camera's photo. ``run_once``
+does one job in the calling thread (``--once`` and tests).
 """
 
 import io
 import logging
+import threading
 import time
 from datetime import timedelta
 
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import connections, transaction
+from django.db.models import Count
 from django.utils import timezone
 from PIL import Image
 
-from platecam import snapshots
-from platecam.ocr import OcrUnavailable, model_version, recognize_image
+from platecam import snapshots, streams, wake
+from platecam.ocr import (
+    OcrUnavailable,
+    check_config,
+    current_config,
+    model_version,
+    recognize_image,
+)
 from platecam.plates import clean_plate, match_vehicle, normalise_plate
 
 logger = logging.getLogger(__name__)
 
 MAX_PULL_ATTEMPTS = 2
+PULL_THREADS = 8
+# A camera that hangs may hold this many of them, never all.
+PULLS_PER_CAMERA = 2
+STREAM_CHECK_SECONDS = 5
 STALE_AFTER = timedelta(minutes=2)
 # Imported at module level so tests can patch these two seams.
 fetch_snapshot = snapshots.fetch_snapshot
+# Set whenever there may be a photo to take or to read.
+work = wake.Signal()
 
 
 def _claims():
@@ -37,9 +53,12 @@ def _models():
     return PlateCapture
 
 
-def _claim(state, next_state, order, filter_kwargs=None, bump_attempts=False):
-    model = _models()
+def _claim(
+    state, next_state, order, filter_kwargs=None, bump_attempts=False, skip_cameras=()
+):
     query = _claims().filter(state=state)
+    if skip_cameras:
+        query = query.exclude(camera__in=skip_cameras)
     if filter_kwargs:
         query = query.filter(**filter_kwargs)
     with transaction.atomic():
@@ -86,9 +105,49 @@ def recover_stale(max_age=None):
     return failed
 
 
+def _busy_cameras():
+    """Cameras with as many photos under way as one camera may have."""
+    timeout = float(getattr(settings, "HORILLA_PLATE_SNAPSHOT_TIMEOUT", 5.0))
+    since = timezone.now() - timedelta(seconds=2 * timeout)
+    return list(
+        _claims()
+        .filter(state=_models().PULLING, claimed_at__gte=since, camera__isnull=False)
+        .order_by()
+        .values("camera")
+        .annotate(count=Count("pk"))
+        .filter(count__gte=PULLS_PER_CAMERA)
+        .values_list("camera", flat=True)
+    )
+
+
+def _too_late(capture):
+    """Seconds count from when the app got the event, whatever the terminal's clock."""
+    from platecam.signals import maximum_delay
+
+    created = _claims().values_list("created_at", flat=True).get(pk=capture.pk)
+    return (timezone.now() - created).total_seconds() > maximum_delay()
+
+
 def _process_pull(capture):
     """Fetch the snapshot, store the JPEG, queue OCR; bounded retry on failure."""
+    from platecam.signals import DELAY_REASON, LATE_REASON, is_late
+
     model = _models()
+    reason = ""
+    if is_late(capture.event_at):
+        reason = LATE_REASON
+    elif _too_late(capture):
+        reason = DELAY_REASON
+    if reason:
+        # The worker was down or behind: a photo taken now would show another
+        # vehicle (FR-008).
+        _claims().filter(pk=capture.pk).update(
+            state=model.SKIPPED,
+            last_error=str(reason),
+            finished_at=timezone.now(),
+            claimed_at=None,
+        )
+        return
     camera = capture.camera
     try:
         if camera is None:
@@ -103,7 +162,8 @@ def _process_pull(capture):
     except Exception as error:
         message = str(error)[:500] or "The photo could not be taken."
         logger.info("Plate camera pull failed for capture %s: %s", capture.pk, message)
-        if capture.attempts >= MAX_PULL_ATTEMPTS:
+        # Out of time as well: a second try would only be skipped.
+        if capture.attempts >= MAX_PULL_ATTEMPTS or _too_late(capture):
             _claims().filter(pk=capture.pk).update(
                 state=model.FAILED,
                 last_error=message,
@@ -135,7 +195,7 @@ def _process_pull(capture):
 
 
 def _threshold():
-    return float(getattr(settings, "HORILLA_PLATE_OCR_MIN_CONFIDENCE", 0.7))
+    return current_config().min_confidence
 
 
 def _save_crop(capture, box):
@@ -252,29 +312,42 @@ def _process_ocr(capture):
     _finish_ocr(capture, reading)
 
 
-def run_once():
-    """Process one job: a snapshot pull if any is waiting, else an OCR job."""
+def run_pull_once():
+    """Take one waiting photo; False when none is waiting."""
     model = _models()
-    recover_stale()
     capture = _claim(
         model.QUEUED,
         model.PULLING,
         ("event_at", "pk"),
         filter_kwargs={"attempts__lt": MAX_PULL_ATTEMPTS},
         bump_attempts=True,
+        skip_cameras=_busy_cameras(),
     )
-    if capture is not None:
-        _process_pull(capture)
-        return True
+    if capture is None:
+        return False
+    _process_pull(capture)
+    work.set()  # a photo to read, or this camera is free again
+    return True
+
+
+def run_ocr_once():
+    """Read one waiting photo; False when none is waiting."""
+    model = _models()
     capture = _claim(
         model.OCR_QUEUED,
         model.OCR_RUNNING,
         ("pulled_at", "event_at", "pk"),
     )
-    if capture is not None:
-        _process_ocr(capture)
-        return True
-    return False
+    if capture is None:
+        return False
+    _process_ocr(capture)
+    return True
+
+
+def run_once():
+    """Process one job: a snapshot pull if any is waiting, else an OCR job."""
+    recover_stale()
+    return run_pull_once() or run_ocr_once()
 
 
 def run_until_idle(limit=None):
@@ -287,24 +360,86 @@ def run_until_idle(limit=None):
     return done
 
 
-def run_forever(stop_event=None, interval=None):
-    """Loop until ``stop_event`` is set (or forever); poll every interval."""
-    interval = (
-        interval
-        if interval is not None
-        else float(getattr(settings, "HORILLA_PLATE_WORKER_INTERVAL", 1.0))
+def _loop(step, stop_event, interval):
+    """
+    Repeat ``step`` until stopped. Without a job it waits for ``work``, or ``interval``
+    in case a wake-up was lost. The database connection stays open between jobs.
+    """
+    try:
+        while not stop_event.is_set():
+            worked = False
+            seen = work.count
+            try:
+                worked = step()
+            except Exception:
+                logger.exception("Plate camera worker loop failed")
+                connections.close_all()
+                stop_event.wait(interval)
+            if not worked:
+                work.wait(seen, interval)
+    finally:
+        connections.close_all()
+
+
+def streamed_cameras():
+    """RTSP cameras an event can ask for: their streams stay open."""
+    from platecam.models import PlateCamera
+
+    return list(
+        PlateCamera.objects.entire()
+        .filter(mode=PlateCamera.MODE_RTSP, enabled=True, pairings__enabled=True)
+        .distinct()
     )
-    while True:
-        if stop_event is not None and stop_event.is_set():
-            return
-        worked = False
-        try:
-            worked = run_once()
-        except Exception:
-            logger.exception("Plate camera worker loop failed")
-        if not worked:
-            if stop_event is not None:
-                if stop_event.wait(interval):
-                    return
-            else:
-                time.sleep(interval)
+
+
+def _look_after():
+    """Everything that is not a job: stale rows and the list of open streams."""
+    recover_stale()
+    streams.keep(streamed_cameras())
+    return False
+
+
+def _maintain(stop_event):
+    try:
+        while not stop_event.is_set():
+            try:
+                _look_after()
+            except Exception:
+                logger.exception("Plate camera upkeep failed")
+                connections.close_all()
+            stop_event.wait(STREAM_CHECK_SECONDS)
+    finally:
+        streams.stop_all()
+        connections.close_all()
+
+
+def _load_model():
+    """The first photo must not wait for the model."""
+    started = time.monotonic()
+    try:
+        check_config(current_config())
+        logger.info("Plate models loaded in %.1f s", time.monotonic() - started)
+    except Exception as error:
+        logger.warning("Plate models are not loaded yet: %s", error)
+
+
+def run_forever(stop_event=None, interval=None):
+    """Run the pull threads and the single OCR loop until ``stop_event`` is set."""
+    stop_event = stop_event or threading.Event()
+    if interval is None:
+        interval = float(getattr(settings, "HORILLA_PLATE_WORKER_INTERVAL", 1.0))
+    # Daemon threads: an interrupted pull is requeued by recover_stale().
+    for number in range(PULL_THREADS):
+        threading.Thread(
+            target=_loop,
+            args=(run_pull_once, stop_event, interval),
+            name=f"platecam-pull-{number + 1}",
+            daemon=True,
+        ).start()
+    for target, args in (
+        (wake.listen, (work, stop_event)),
+        (_maintain, (stop_event,)),
+    ):
+        threading.Thread(target=target, args=args, daemon=True).start()
+    _load_model()
+    _loop(run_ocr_once, stop_event, interval)

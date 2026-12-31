@@ -24,6 +24,7 @@ urlpatterns = [
     ),
     path("cameras/", views.cameras, name="platecam-cameras"),
     path("cameras/add/", views.camera_add, name="platecam-camera-add"),
+    path("cameras/ocr/", views.ocr_settings, name="platecam-ocr-settings"),
     path("cameras/<int:pk>/", views.camera_detail, name="platecam-camera"),
     path("cameras/<int:pk>/edit/", views.camera_edit, name="platecam-camera-edit"),
     path(

@@ -242,6 +242,23 @@ the capture list; the images and plates are shown; filters narrow the list corre
 
 ---
 
+7. **Given** a recognition photographed by several cameras, **When** the list is
+   opened, **Then** it is one entry showing the terminal's FaceID photo and every
+   camera's photo side by side, each with its plate or the reason there is no photo;
+   a filter that matches one of the photos still shows the whole entry. (Owner
+   request, 2026-12-31.)
+
+8. **Given** each camera declares the way it watches (in, out, or both/not set),
+   **When** a recognition is listed, **Then** a Direction column says **In** or **Out**
+   from the camera that read a plate. When cameras of both ways read one, the vehicle
+   registered to the recognised employee decides, else **Needs checking**; with no plate
+   it is **Unknown**; while photos are still being read it is **Reading**. (Owner
+   request, 2026-12-31: one FaceID terminal serves both lanes and reports no way.)
+
+9. **Given** a capture whose vehicle belongs to another employee than the recognised one,
+   **When** it is shown, **Then** it says so, and the list can be filtered for such
+   captures: the photo may show the next person's vehicle, or a borrowed one.
+
 ### User Story 5 - Old captures do not pile up forever (Priority: P3)
 
 A scheduled job deletes captures and their image files older than the retention period,
@@ -260,7 +277,34 @@ the retention period; only the old captures and their files are removed.
 2. **Given** the retention setting changes, **When** the job next runs, **Then** the
    new period is used.
 
+### User Story 6 - Set up plate reading from the Cameras screen (Priority: P2)
+
+An administrator opens **OCR settings** from the Cameras screen and chooses the plate
+detector, the reading model, both confidence limits and the CPU threads, without
+editing `.env` or restarting a service. (Owner request, 2026-12-31.)
+
+**Why this priority**: tuning at the real gate needs several tries; it depends on US1.
+
+**Independent Test**: save another confidence limit; the next capture is flagged by the
+new limit while the worker keeps running.
+
+**Acceptance Scenarios**:
+
+1. **Given** nothing was saved yet, **When** the page opens, **Then** it shows the
+   values in use (environment settings, else built-in defaults).
+2. **Given** model files in the model volume, **When** the page opens, **Then** they are
+   offered as offline choices, apart from library models that need a download.
+3. **Given** a chosen model cannot be loaded, **When** the administrator saves, **Then**
+   nothing changes and the reason is shown.
+4. **Given** new settings are saved, **When** the worker reads the next photo, **Then**
+   it uses them without a restart; earlier captures keep their reading and flag.
+5. **Given** a user without the managing permission, **When** they open or post the
+   page, **Then** it is refused and the button is not shown.
+
 ### Edge Cases
+
+- **A chosen model file disappears later**: captures become "OCR unavailable" with the
+  reason, and the settings page still opens and marks the file as missing.
 
 - **Camera offline or slow at the event.** Attendance and the recognition ack are
   never delayed or lost; the capture is marked failed with a readable reason. One
@@ -326,7 +370,10 @@ the retention period; only the old captures and their files are removed.
 - **FR-007**: The system MUST capture at most once per camera and FaceID recognition,
   even when the recognition is delivered again or replayed.
 - **FR-008**: A FaceID recognition older than the capture window MUST NOT pull a
-  current photo; the skip MUST be recorded with its reason.
+  current photo; the skip MUST be recorded with its reason. The age of an event MUST
+  allow for the terminal's clock error when that is known. A photo that cannot be
+  requested within the maximum delay (default 3 seconds, configurable) after the app
+  received the event MUST be skipped too: in a busy lane it shows the next vehicle.
 - **FR-009**: Authorised users MUST be able to test a camera and see whether it
   answered, the snapshot time and the plate reading from the test photo (or "no plate
   read").
@@ -342,7 +389,8 @@ the retention period; only the old captures and their files are removed.
   attendance/recognition detail, beside the terminal's recognition snapshot, and MUST
   be able to open the full image.
 - **FR-013**: The system MUST provide a filterable list of captures: date range,
-  employee, plate text (partial match), camera and registry match; company-scoped.
+  employee, plate text (partial match), camera and registry match; company-scoped. The list MUST
+  show one entry per recognition with the FaceID photo and all its camera photos.
 - **FR-014**: Capture image files MUST be served only to users who may see that
   capture, including through the file path (no public media bypass).
 - **FR-015**: Managing cameras, pairings and the vehicle registry MUST require the
@@ -377,6 +425,20 @@ the retention period; only the old captures and their files are removed.
 - **FR-023**: When OCR is unavailable (model missing, worker down, engine error), the
   snapshot MUST still be saved and the capture MUST show the failure with its reason;
   a later "Read again" can fill the plate.
+- **FR-024**: Users with the managing permission MUST be able to view and change the
+  plate detector, reading model, detection and reading confidence limits and CPU
+  threads from the Cameras screen. Saved values override the environment settings, apply
+  to the whole installation (the worker is shared by all companies), take effect without
+  a restart, are recorded in the change history, and are refused with a reason when the
+  chosen model cannot be loaded.
+- **FR-025**: A camera MUST be able to declare the way it watches (in / out / both or not
+  set). The system MUST derive and show a recognition's direction from the plates its
+  cameras read, as in US4/AC8. Captures keep the way their camera had at the time.
+  Attendance MUST NOT change because of it.
+- **FR-026**: Taking the photo and reading the plate MUST start as soon as the event is
+  stored, without waiting for a polling interval; polling stays as the fallback. A
+  camera that hangs MUST NOT take the capacity other cameras need. Connections to cameras
+  (HTTP session, ONVIF snapshot address, RTSP stream) MUST be kept ready between events.
 
 ### Key Entities *(include if data involved)*
 
@@ -404,6 +466,9 @@ the retention period; only the old captures and their files are removed.
 - **SC-002**: When the camera answers, at least 95% of paired FaceID events have their
   snapshot pulled and saved within 3 seconds of the event (when the worker is up), and
   the plate reading follows within 15 seconds of the event.
+- **SC-002a**: With a camera answering within 0.4 seconds at 40 events a minute, 95% of photos
+  are requested within 0.2 seconds and saved within 1 second of the event, and 95% of
+  plates are read within 1.5 seconds; no photo is requested later than the maximum delay.
 - **SC-003**: Attendance and recognition acknowledgement are never delayed or failed by
   a camera that is offline, slow or returning errors (0 lost recognitions in tests with
   an offline camera).

@@ -65,6 +65,10 @@ until stopped (no crash loop).
    and place the artifacts in the `platecam_models` volume; set
    `HORILLA_PLATE_OCR_DETECTOR`, `HORILLA_PLATE_OCR_MODEL` and
    `HORILLA_PLATE_OCR_VERSION` in `.env`.
+   File layout (names are relative to `/app/models/platecam`): the detector is a
+   YOLOv9 `.onnx` with one "License Plate" class; the OCR model is `<name>.onnx` with its
+   `fast-plate-ocr` config beside it as `<name>.yaml`. For example
+   `HORILLA_PLATE_OCR_DETECTOR=vn-det.onnx`, `HORILLA_PLATE_OCR_MODEL=vn-ocr.onnx`.
 2. Confirm `.env`: `HORILLA_PLATE_CAPTURE_WINDOW`, `HORILLA_PLATE_SNAPSHOT_TIMEOUT`,
    `HORILLA_PLATE_OCR_MIN_CONFIDENCE`, `HORILLA_PLATE_RETENTION_DAYS`,
    `HORILLA_PLATE_WORKER_INTERVAL`.

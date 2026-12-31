@@ -12,7 +12,7 @@
                     {{ camera.name }}
                     {% if camera.enabled %}{% include "platecam/_status.html" with state="enabled" %}{% else %}{% include "platecam/_status.html" with state="disabled" %}{% endif %}
                 </div>
-                <div class="text-muted" style="font-size: 0.85rem">{{ camera.get_mode_display }} · {{ camera.address }}{% if camera.company_id %} · {{ camera.company_id }}{% endif %}</div>
+                <div class="text-muted" style="font-size: 0.85rem">{{ camera.get_mode_display }} · {{ camera.display_address }}{% if camera.company_id %} · {{ camera.company_id }}{% endif %}</div>
             </div>
         </div>
         {% if can_manage %}

@@ -50,41 +50,86 @@
                 <option value="">{% trans "All" %}</option>
                 <option value="matched" {% if filters.match == "matched" %}selected{% endif %}>{% trans "Matched" %}</option>
                 <option value="unknown" {% if filters.match == "unknown" %}selected{% endif %}>{% trans "Unknown plate" %}</option>
+                <option value="other" {% if filters.match == "other" %}selected{% endif %}>{% trans "Another person's vehicle" %}</option>
             </select>
         </div>
         <button type="submit" class="{% btn 'primary' 'md' %}">{% trans "Filter" %}</button>
     </form>
 
-    <div class="oh-sticky-table">
-        <div class="oh-sticky-table__table">
-            <div class="oh-sticky-table__thead">
-                <div class="oh-sticky-table__tr">
-                    <div class="oh-sticky-table__th">{% trans "Time" %}</div>
-                    <div class="oh-sticky-table__th">{% trans "Employee" %}</div>
-                    <div class="oh-sticky-table__th">{% trans "Terminal" %}</div>
-                    <div class="oh-sticky-table__th">{% trans "Plate" %}</div>
-                    <div class="oh-sticky-table__th">{% trans "Camera" %}</div>
-                    <div class="oh-sticky-table__th">{% trans "State" %}</div>
-                    <div class="oh-sticky-table__th">{% trans "Vehicle" %}</div>
-                </div>
-            </div>
-            <div class="oh-sticky-table__tbody">
-                {% for capture in page %}
-                <div class="oh-sticky-table__tr">
-                    <div class="oh-sticky-table__td"><a href="{% url 'platecam-capture' capture.pk %}">{{ capture.event_at|date:"Y-m-d H:i:s" }}</a></div>
-                    <div class="oh-sticky-table__td">{% if capture.employee %}{{ capture.employee.get_full_name }}{% else %}—{% endif %}</div>
-                    <div class="oh-sticky-table__td">{{ capture.terminal_serial|default:"—" }}</div>
-                    <div class="oh-sticky-table__td">{% if capture.plate %}<strong>{{ capture.plate }}</strong>{% else %}<span class="text-muted">{% trans "No plate read" %}</span>{% endif %}{% if capture.low_confidence %} <span class="text-amber-700" style="font-size: 0.75rem">{% trans "Low confidence" %}</span>{% endif %}</div>
-                    <div class="oh-sticky-table__td">{{ capture.camera_name|default:"—" }}</div>
-                    <div class="oh-sticky-table__td">{% include "platecam/_status.html" with state=capture.state %}</div>
-                    <div class="oh-sticky-table__td">{% if capture.vehicle %}{{ capture.vehicle.employee.get_full_name|default:capture.vehicle.plate }}{% elif capture.plate_key %}<span class="text-amber-700">{% trans "Unknown plate" %}</span>{% else %}—{% endif %}</div>
-                </div>
-                {% empty %}
-                <div class="oh-sticky-table__tr"><div class="oh-sticky-table__sd text-muted">{% trans "No plate captures match." %}</div></div>
-                {% endfor %}
+    {% if page.object_list %}
+    <style>
+        .plate-heads { display: none; }
+        @media (min-width: 1200px) { .plate-heads { display: flex; } }
+    </style>
+    <div class="plate-heads px-3 mb-1 text-muted" style="gap: 16px; font-size: 0.78rem; font-weight: 600" aria-hidden="true">
+        <span style="flex: 0 0 170px">{% trans "Recognition" %}</span>
+        <span style="flex: 0 0 120px">{% trans "Direction" %}</span>
+        <span>{% trans "Photos" %}</span>
+    </div>
+    {% endif %}
+    {% for event in page %}
+    <section class="oh-card px-3 py-2 mb-2 d-flex flex-wrap align-items-center" style="gap: 8px 16px; font-size: 0.8rem" aria-label="{{ event.event_at|date:'Y-m-d H:i:s' }}">
+        <div style="flex: 0 0 170px; line-height: 1.45">
+            <strong>{{ event.event_at|date:"Y-m-d H:i:s" }}</strong>
+            <div>{% if event.employee %}{{ event.employee.get_full_name }}{% else %}<span class="text-muted">{% trans "Unknown employee" %}</span>{% endif %}</div>
+            <div class="text-muted">{% if event.terminal %}{{ event.terminal.device.name }}{% else %}{{ event.terminal_serial }}{% endif %}{% if event.event_kind == "refused" %} · <span class="text-red-700">{{ event.event_kind_label }}</span>{% endif %}</div>
+        </div>
+        <div style="flex: 0 0 120px">{% include "platecam/_direction.html" with way=event.way %}</div>
+        {% if can_see_faces and event.log %}
+        {% trans "FaceID photo" as face_label %}
+        <div class="d-flex align-items-center" style="gap: 8px; flex: 0 1 130px">
+            {% include "platecam/_photo.html" with photo=event.log.snapshot label=face_label moment=event.event_at reason="" %}
+            <span class="text-muted">{{ face_label }}</span>
+        </div>
+        {% endif %}
+        {% for capture in event.photos %}
+        <div class="d-flex align-items-center" style="gap: 8px; flex: 0 1 230px; min-width: 0">
+            {% include "platecam/_photo.html" with photo=capture.image label=capture.camera_name moment=event.event_at reason=capture.last_error %}
+            <div style="line-height: 1.45; min-width: 0">
+                <div class="text-muted">{{ capture.camera_name|default:"—" }}</div>
+                <a href="{% url 'platecam-capture' capture.pk %}">{% if capture.plate %}<strong style="font-size: 0.9rem">{{ capture.plate }}</strong>{% else %}{% include "platecam/_status.html" with state=capture.state %}{% endif %}</a>
+                {% if capture.is_delayed %}{% include "platecam/_status.html" with state="delayed" %}{% endif %}
+                {% if capture.low_confidence %}<span class="text-amber-700">{% trans "Low confidence" %}</span>{% endif %}
+                {% if capture.is_other_owner %}<div class="text-red-700" title="{% trans "Another person's vehicle" %}">{% trans "Belongs to" %} {{ capture.vehicle.employee.get_full_name }}</div>{% elif capture.vehicle %}<div class="text-green-700">{{ capture.vehicle.employee.get_full_name|default:capture.vehicle.plate }}</div>{% elif capture.low_confidence %}<div class="text-muted">{% trans "Not matched" %}</div>{% elif capture.plate_key %}<div class="text-amber-700">{% trans "Unknown plate" %}</div>{% elif not capture.image and capture.last_error %}<div class="text-muted">{{ capture.last_error }}</div>{% endif %}
             </div>
         </div>
-    </div>
+        {% endfor %}
+    </section>
+    {% empty %}
+    <div class="oh-card p-3 text-muted">{% trans "No plate captures match." %}</div>
+    {% endfor %}
+
+    <dialog id="photoZoom" class="oh-card p-3" aria-labelledby="photoZoomTitle" style="margin: auto; max-width: min(1100px, 94vw); max-height: 94vh; border-radius: 8px">
+        <div class="d-flex align-items-center justify-content-between mb-2" style="gap: 12px">
+            <strong id="photoZoomTitle" style="font-size: 0.9rem"></strong>
+            <div class="d-flex" style="gap: 8px">
+                <a id="photoZoomOriginal" href="#" target="_blank" rel="noopener" class="{% btn 'default' 'sm' %}">{% trans "Open original" %}</a>
+                <button type="button" id="photoZoomClose" class="{% btn 'default' 'sm' %}">{% trans "Close" %}</button>
+            </div>
+        </div>
+        <img id="photoZoomImage" alt="" style="display: block; margin: auto; width: 1000px; max-width: 100%; height: 78vh; object-fit: contain">
+    </dialog>
+    <script>
+        (function () {
+            const dialog = document.getElementById("photoZoom");
+            const image = document.getElementById("photoZoomImage");
+            document.querySelectorAll("a[data-zoom]").forEach(function (link) {
+                link.addEventListener("click", function (event) {
+                    // Ctrl/middle click keeps opening the original in a tab.
+                    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                    event.preventDefault();
+                    image.src = link.href;
+                    image.alt = link.dataset.zoom;
+                    document.getElementById("photoZoomTitle").textContent = link.dataset.zoom;
+                    document.getElementById("photoZoomOriginal").href = link.href;
+                    dialog.showModal();
+                });
+            });
+            document.getElementById("photoZoomClose").addEventListener("click", () => dialog.close());
+            // A click outside the box lands on the dialog element itself.
+            dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+        })();
+    </script>
 
     {% if page.has_other_pages %}
     <nav class="mt-3 d-flex align-items-center" style="gap: 8px" aria-label="{% trans 'Pages' %}">

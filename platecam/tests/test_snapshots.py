@@ -6,7 +6,12 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from django.test import SimpleTestCase, override_settings
 
-from platecam.snapshots import SnapshotError, fetch_snapshot, normalise_image
+from platecam.snapshots import (
+    SnapshotError,
+    fetch_snapshot,
+    forget_clients,
+    normalise_image,
+)
 
 from .fixtures import jpeg_bytes, png_bytes
 
@@ -49,10 +54,14 @@ class NormaliseImageTests(SimpleTestCase):
 
 @override_settings(HORILLA_PLATE_SNAPSHOT_TIMEOUT=2.0)
 class HttpSnapshotTests(SimpleTestCase):
+    def setUp(self):
+        forget_clients()
+        self.addCleanup(forget_clients)
+
     def test_http_get_returns_normalised_image(self):
         camera = FakeCamera()
         with patch(
-            "platecam.snapshots.requests.get",
+            "platecam.snapshots.requests.Session.get",
             return_value=fake_response(200, png_bytes()),
         ) as get:
             data = fetch_snapshot(camera)
@@ -62,7 +71,9 @@ class HttpSnapshotTests(SimpleTestCase):
     def test_digest_then_basic_fallback(self):
         camera = FakeCamera()
         responses = [fake_response(401), fake_response(200, jpeg_bytes())]
-        with patch("platecam.snapshots.requests.get", side_effect=responses) as get:
+        with patch(
+            "platecam.snapshots.requests.Session.get", side_effect=responses
+        ) as get:
             data = fetch_snapshot(camera)
         self.assertTrue(data.startswith(b"\xff\xd8"))
         self.assertEqual(get.call_count, 2)
@@ -75,13 +86,15 @@ class HttpSnapshotTests(SimpleTestCase):
 
     def test_http_error_and_network_error_are_readable(self):
         camera = FakeCamera()
-        with patch("platecam.snapshots.requests.get", return_value=fake_response(500)):
+        with patch(
+            "platecam.snapshots.requests.Session.get", return_value=fake_response(500)
+        ):
             with self.assertRaisesMessage(SnapshotError, "HTTP 500"):
                 fetch_snapshot(camera)
         import requests
 
         with patch(
-            "platecam.snapshots.requests.get",
+            "platecam.snapshots.requests.Session.get",
             side_effect=requests.ConnectionError("refused"),
         ):
             with self.assertRaisesMessage(SnapshotError, "did not answer"):
@@ -90,6 +103,10 @@ class HttpSnapshotTests(SimpleTestCase):
 
 @override_settings(HORILLA_PLATE_SNAPSHOT_TIMEOUT=2.0)
 class RtspSnapshotTests(SimpleTestCase):
+    def setUp(self):
+        forget_clients()
+        self.addCleanup(forget_clients)
+
     def test_rtsp_reads_a_frame_and_injects_credentials(self):
         seen = {}
         image = jpeg_bytes()
@@ -112,7 +129,7 @@ class RtspSnapshotTests(SimpleTestCase):
                 return image
 
         fake_cv2 = MagicMock()
-        fake_cv2.VideoCapture.side_effect = lambda url: Capture(url)
+        fake_cv2.VideoCapture.side_effect = lambda url, *options: Capture(url)
         fake_cv2.imencode.return_value = (True, Buffer())
         camera = FakeCamera(mode="rtsp", address="rtsp://cam.local:554/stream1")
         with patch.dict(sys.modules, {"cv2": fake_cv2}):
@@ -140,7 +157,7 @@ class RtspSnapshotTests(SimpleTestCase):
 CAPABILITIES = b"""<?xml version="1.0"?>
 <s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"
  xmlns:trt="http://www.onvif.org/ver10/media/wsdl">
- <s:Body><trt:Capabilities><trt:Media><trt:XAddr>http://cam/onvif/media</trt:XAddr></trt:Media></trt:Capabilities></s:Body>
+ <s:Body><trt:Capabilities><trt:Analytics><trt:XAddr>http://cam/onvif/analytics</trt:XAddr></trt:Analytics><trt:Device><trt:XAddr>http://cam/onvif/device_service</trt:XAddr></trt:Device><trt:Media><trt:XAddr>http://cam/onvif/media</trt:XAddr></trt:Media></trt:Capabilities></s:Body>
 </s:Envelope>"""
 
 PROFILES = b"""<?xml version="1.0"?>
@@ -165,6 +182,10 @@ FAULT = b"""<?xml version="1.0"?>
 
 @override_settings(HORILLA_PLATE_SNAPSHOT_TIMEOUT=2.0)
 class OnvifSnapshotTests(SimpleTestCase):
+    def setUp(self):
+        forget_clients()
+        self.addCleanup(forget_clients)
+
     def test_onvif_flow(self):
         camera = FakeCamera(mode="onvif", address="http://cam/onvif/device_service")
 
@@ -181,21 +202,40 @@ class OnvifSnapshotTests(SimpleTestCase):
                 return fake_response(200, SNAPSHOT_URI)
             raise AssertionError("unexpected SOAP body")
 
-        with patch("platecam.snapshots.requests.post", side_effect=post) as post_mock:
+        with patch(
+            "platecam.snapshots.requests.Session.post", side_effect=post
+        ) as post_mock:
             with patch(
-                "platecam.snapshots.requests.get",
+                "platecam.snapshots.requests.Session.get",
                 return_value=fake_response(200, jpeg_bytes()),
             ) as get_mock:
                 data = fetch_snapshot(camera)
         self.assertTrue(data.startswith(b"\xff\xd8"))
-        self.assertEqual(post_mock.call_count, 3)
+        self.assertEqual(
+            [call.args[0] for call in post_mock.call_args_list],
+            [
+                "http://cam/onvif/device_service",
+                "http://cam/onvif/media",
+                "http://cam/onvif/media",
+            ],
+        )
         self.assertEqual(get_mock.call_args.args[0], "http://cam/snap/1.jpg")
 
     def test_onvif_fault_is_a_readable_error(self):
         camera = FakeCamera(mode="onvif", address="http://cam/onvif/device_service")
         with patch(
-            "platecam.snapshots.requests.post",
+            "platecam.snapshots.requests.Session.post",
             return_value=fake_response(200, FAULT),
         ):
             with self.assertRaisesMessage(SnapshotError, "not authorized"):
                 fetch_snapshot(camera)
+
+    def test_unexpected_error_does_not_leak_the_address(self):
+        camera = FakeCamera(mode="rtsp", address="rtsp://cam.local/x")
+        fake_cv2 = MagicMock()
+        fake_cv2.VideoCapture.side_effect = RuntimeError("rtsp://cam:pw@cam.local/x")
+        with patch.dict(sys.modules, {"cv2": fake_cv2}):
+            with self.assertLogs("platecam.snapshots", "WARNING") as logs:
+                with self.assertRaises(SnapshotError) as raised:
+                    fetch_snapshot(camera)
+        self.assertNotIn("pw@", str(raised.exception) + "".join(logs.output))

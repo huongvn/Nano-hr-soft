@@ -178,3 +178,65 @@ class RegistryViewTests(TestCase):
         self.assertNotContains(response, "51C-999.99")
         response = self.client.get(reverse("platecam-vehicles"), {"q": "30a12345"})
         self.assertContains(response, "30A-123.45")
+
+    def test_search_by_employee_and_symbol_only_search(self):
+        owner = make_employee(
+            company=self.company, email="hoa@regview.test", first_name="Hoa"
+        )
+        make_vehicle(self.company, "30A-123.45", owner)
+        make_vehicle(self.company, "51C-999.99")
+        self.client.force_login(self.viewer)
+        response = self.client.get(reverse("platecam-vehicles"), {"q": "hoa"})
+        self.assertContains(response, "30A-123.45")
+        self.assertNotContains(response, "51C-999.99")
+        response = self.client.get(reverse("platecam-vehicles"), {"q": "@@"})
+        self.assertNotContains(response, "30A-123.45")
+        self.assertNotContains(response, "51C-999.99")
+
+
+class RematchTests(TestCase):
+    """Registry changes reach the captures that already exist (FR-011)."""
+
+    def setUp(self):
+        self.company = make_company("Rematch Ltd")
+
+    def capture(self, plate="30A-123.45", company=None, **extra):
+        return PlateCapture.objects.create(
+            company_id=company or self.company,
+            event_at=timezone.now(),
+            state="saved",
+            plate=plate,
+            plate_key="".join(c for c in plate if c.isalnum()),
+            **extra,
+        )
+
+    def vehicle_of(self, capture):
+        capture.refresh_from_db()
+        return capture.vehicle_id
+
+    def test_new_vehicle_matches_old_captures(self):
+        capture = self.capture()
+        low = self.capture(low_confidence=True)
+        other = self.capture(company=make_company("Rematch Other Ltd"))
+        vehicle = make_vehicle(self.company, "30a 12345")
+        self.assertEqual(self.vehicle_of(capture), vehicle.pk)
+        self.assertIsNone(self.vehicle_of(low))
+        self.assertIsNone(self.vehicle_of(other))
+
+    def test_changed_plate_moves_the_match(self):
+        first, second = self.capture(), self.capture("51C-999.99")
+        vehicle = make_vehicle(self.company, "30A-123.45")
+        vehicle.plate = "51C-999.99"
+        vehicle.save()
+        self.assertIsNone(self.vehicle_of(first))
+        self.assertEqual(self.vehicle_of(second), vehicle.pk)
+
+    def test_disabled_vehicle_keeps_history_but_takes_no_new_match(self):
+        old = self.capture()
+        vehicle = make_vehicle(self.company, "30A-123.45")
+        vehicle.enabled = False
+        vehicle.save(update_fields=["enabled"])
+        new = self.capture()
+        vehicle.save()
+        self.assertEqual(self.vehicle_of(old), vehicle.pk)
+        self.assertIsNone(self.vehicle_of(new))

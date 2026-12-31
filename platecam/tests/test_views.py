@@ -3,7 +3,9 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -113,6 +115,91 @@ class CaptureScreenTests(ViewBase):
             url, {"date_to": (today - timedelta(days=1)).isoformat()}
         )
         self.assertNotContains(response, "30A-123.45")
+
+    def make_event(self, user_id="2001", **photo):
+        """One recognition with a FaceID photo and two camera captures."""
+        out = make_camera("Out cam", self.company)
+        make_pairing(out, self.terminal)
+        first = self.capture(
+            user_id,
+            state="saved",
+            plate="30A-123.45",
+            plate_key="30A12345",
+            image="platecam/captures/in.jpg",
+        )
+        log = first.log
+        type(log).objects.filter(pk=log.pk).update(
+            snapshot="biometric/ebknlog/snapshot/face.jpg"
+        )
+        by_camera = {c.camera_id: c for c in log.plate_captures.all()}
+        PlateCapture.objects.filter(log=log).update(plate="", plate_key="", image="")
+        PlateCapture.objects.filter(pk=by_camera[self.camera.pk].pk).update(
+            state="saved",
+            plate="30A-123.45",
+            plate_key="30A12345",
+            image="platecam/captures/in.jpg",
+        )
+        PlateCapture.objects.filter(pk=by_camera[out.pk].pk).update(
+            state="failed", last_error="The camera did not answer in time."
+        )
+        return log, out
+
+    def test_one_entry_per_recognition_with_every_photo(self):
+        log, out = self.make_event()
+        self.client.force_login(self.viewer)
+        url = reverse("platecam-captures")
+        # Also when the filter matches only one of the two cameras.
+        for query in ({}, {"plate": "30A123"}, {"camera": out.pk}):
+            with self.subTest(query):
+                response = self.client.get(url, query)
+                self.assertEqual(len(response.context["page"].object_list), 1)
+                self.assertContains(response, "/biometric/ebknlog/snapshot/face.jpg")
+                self.assertContains(response, "/platecam/captures/in.jpg")
+                self.assertContains(response, "The camera did not answer in time.")
+                self.assertContains(response, "30A-123.45")
+        self.assertEqual(
+            len(self.client.get(url, {"plate": "99"}).context["page"].object_list), 0
+        )
+
+    def test_every_photo_has_a_zoom_button(self):
+        self.make_event()
+        self.client.force_login(self.viewer)
+        response = self.client.get(reverse("platecam-captures"))
+        # The FaceID photo and one camera; the camera without a photo has none.
+        self.assertContains(response, "data-zoom=", count=2)
+        self.assertContains(response, 'data-zoom="Gate cam')
+        self.assertContains(response, '<dialog id="photoZoom"', count=1)
+
+    def test_face_photo_needs_the_attendance_permission(self):
+        self.make_event()
+        guard = make_role_user(
+            "guard", self.company, ("biometric", "manage_access_control")
+        )
+        self.client.force_login(guard)
+        response = self.client.get(reverse("platecam-captures"))
+        self.assertContains(response, "/platecam/captures/in.jpg")
+        self.assertNotContains(response, "face.jpg")
+
+    def test_capture_whose_recognition_is_gone_stays_listed(self):
+        for user_id in ("3001", "3002"):
+            self.capture(user_id, state="saved", plate="51C-1", plate_key="51C1")
+        PlateCapture.objects.update(log=None)
+        self.client.force_login(self.viewer)
+        page = self.client.get(reverse("platecam-captures")).context["page"]
+        self.assertEqual(len(page.object_list), 2)
+
+    def test_list_does_not_query_per_entry(self):
+        self.client.force_login(self.viewer)
+        url = reverse("platecam-captures")
+        self.capture("4000")
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as one:
+            self.client.get(url)
+        for user_id in range(4001, 4006):
+            self.capture(str(user_id))
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(url)
+        self.assertLessEqual(len(many), len(one) + 1)
 
     def test_capture_detail_and_read_only_view(self):
         capture = self.capture(
@@ -413,3 +500,125 @@ class PermissionScopeTests(ViewBase):
         self.assertNotContains(response, hidden.name)
         response = self.client.get(reverse("platecam-camera", args=[hidden.pk]))
         self.assertEqual(response.status_code, 404)
+
+
+class CameraAddressTests(ViewBase):
+    """Credentials written into the address are never shown back (FR-017)."""
+
+    def save_address(self, address, **extra):
+        self.client.force_login(self.manager)
+        data = {
+            "name": "Gate cam",
+            "mode": "rtsp",
+            "address": address,
+            "username": "",
+            "password": "",
+            "company_id": self.company.pk,
+            "enabled": "on",
+        }
+        data.update(extra)
+        self.client.post(reverse("platecam-camera-edit", args=[self.camera.pk]), data)
+        self.camera.refresh_from_db()
+
+    def test_credentials_move_out_of_the_address(self):
+        self.save_address("rtsp://admin:p%40ss@cam.local:554/live?ch=1")
+        self.assertEqual(
+            (self.camera.address, self.camera.username, self.camera.password),
+            ("rtsp://cam.local:554/live?ch=1", "admin", "p@ss"),
+        )
+
+    def test_secrets_in_the_query_are_masked_on_screen(self):
+        PlateCamera.objects.filter(pk=self.camera.pk).update(
+            address="http://cam.local/snap.cgi?user=admin&pwd=hush77&ch=1"
+        )
+        self.client.force_login(self.viewer)
+        for url in (
+            reverse("platecam-cameras"),
+            reverse("platecam-camera", args=[self.camera.pk]),
+        ):
+            response = self.client.get(url)
+            self.assertNotContains(response, "hush77")
+            self.assertContains(response, "ch=1")
+
+    def test_masked_address_can_be_saved_unchanged_and_is_masked_in_history(self):
+        from auditlog.models import LogEntry
+
+        secret = "http://cam.local/snap.cgi?user=admin&pwd=hush77"
+        self.save_address(secret, mode="http")
+        response = self.client.get(reverse("platecam-camera", args=[self.camera.pk]))
+        self.assertNotContains(response, "hush77")
+        self.save_address(self.camera.display_address, mode="http", name="Renamed")
+        self.assertEqual((self.camera.name, self.camera.address), ("Renamed", secret))
+        entries = LogEntry.objects.get_for_object(self.camera)
+        self.assertTrue(entries.exists())
+        for entry in entries:
+            self.assertNotIn("hush77", f"{entry.changes}{entry.serialized_data}")
+
+
+class ReadableStateTests(ViewBase):
+    def detail(self, capture):
+        self.client.force_login(self.viewer)
+        return self.client.get(reverse("platecam-capture", args=[capture.pk]))
+
+    def test_waiting_too_long_is_delayed(self):
+        late = timezone.now() - timedelta(minutes=10)
+        capture = self.capture(state="queued")
+        self.assertNotContains(self.detail(capture), "Delayed")
+        PlateCapture.objects.filter(pk=capture.pk).update(created_at=late)
+        self.assertContains(self.detail(capture), "Delayed")
+        self.assertContains(self.client.get(reverse("platecam-captures")), "Delayed")
+        PlateCapture.objects.filter(pk=capture.pk).update(state="saved")
+        self.assertNotContains(self.detail(capture), "Delayed")
+
+    def test_low_confidence_is_not_called_unknown(self):
+        capture = self.capture(
+            state="saved", plate="30A-1", plate_key="30A1", low_confidence=True
+        )
+        response = self.detail(capture)
+        self.assertContains(response, "Low confidence — not matched")
+        self.assertNotContains(response, "Unknown plate")
+        response = self.client.get(reverse("platecam-captures"), {"match": "unknown"})
+        self.assertNotContains(response, "30A-1<")
+
+    def test_owner_state_and_event_name(self):
+        vehicle = make_vehicle(self.company, "30A-1", self.employee)
+        capture = self.capture(
+            state="saved", plate="30A-1", plate_key="30A1", vehicle=vehicle
+        )
+        response = self.detail(capture)
+        self.assertContains(response, "<td>Arrival</td>")
+        self.assertNotContains(response, "Inactive employee")
+        type(self.employee).objects.filter(pk=self.employee.pk).update(is_active=False)
+        self.assertContains(self.detail(capture), "Inactive employee")
+        PlateVehicle.objects.filter(pk=vehicle.pk).update(employee=None)
+        self.assertContains(self.detail(capture), "No owner")
+
+
+class TerminalPageTests(ViewBase):
+    """The pairing is also listed from the FaceID terminal's side (US1)."""
+
+    def setUp(self):
+        super().setUp()
+        make_pairing(self.camera, self.terminal, "arrival")
+        self.user = make_role_user(
+            "termadmin",
+            self.company,
+            ("biometric", "view_biometricdevices"),
+            ("biometric", "manage_access_control"),
+        )
+        self.url = reverse("ebkn-terminal-employees", args=[self.terminal.device_id])
+
+    def test_paired_cameras_are_listed(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Plate cameras")
+        self.assertContains(response, "Gate cam")
+        self.assertContains(response, reverse("platecam-camera", args=[self.camera.pk]))
+
+    def test_nothing_is_shown_when_the_module_is_off(self):
+        self.client.force_login(self.user)
+        with patch("base.templatetags.horillafilters.apps.is_installed") as installed:
+            installed.side_effect = lambda name: name != "platecam"
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Gate cam")

@@ -14,6 +14,7 @@ extend `HorillaModel`; machine-written event rows extend `models.Model` like `Eb
 | `address` | Char(500) | ONVIF device-service URL, RTSP URL, or HTTP snapshot URL |
 | `username` | Char(100), blank | optional |
 | `password` | Char(255), blank | optional; never rendered back, excluded from auditlog, never logged |
+| `direction` | `in` / `out` / blank | the way it watches; blank = both or not set (migration `0003`) |
 | `enabled` | Bool | disabled camera keeps history but captures nothing |
 | `last_test_at` | DateTime, null | |
 | `last_test_ok` | Bool, null | |
@@ -49,11 +50,24 @@ Constraint: unique `(camera, terminal, event_kind)` (`platecam_pairing_unique`).
 Constraint: unique `(company_id, plate_key)` (`platecam_vehicle_company_plate`); form
 reports a clear duplicate message. `objects = HorillaCompanyManager()`. Auditlog.
 
+## PlateOcrSettings (`HorillaModel`, auditlog, migration `0002`)
+
+One row (`pk=1`) for the installation; without a row the environment settings apply.
+
+| Field | Type | Rules |
+|---|---|---|
+| `detector` | Char(200), blank | library name or `*.onnx` in the model volume; blank = environment/default |
+| `ocr_model` | Char(200), blank | the same; a file needs `name.yaml` beside it |
+| `detection_confidence` | PositiveSmallInteger, default 40 | percent, 5–95 |
+| `min_confidence` | PositiveSmallInteger, default 70 | percent, 1–100; below it a reading is "Low confidence" |
+| `threads` | PositiveSmallInteger, default 4 | 1–32, capped to the CPUs present |
+
 ## PlateCapture (`models.Model`)
 
 | Field | Type | Rules |
 |---|---|---|
 | `camera` | FK `PlateCamera`, null, SET_NULL, related_name `captures` | removed camera keeps row |
+| `direction` | `in` / `out` / blank | copied from the camera when queued (migration `0003`) |
 | `camera_name` | Char(100) | snapshot of the camera name for history |
 | `company_id` | FK `base.Company`, null, PROTECT | copied from camera |
 | `log` | FK `biometric.EbknLog`, null, SET_NULL, related_name `plate_captures` | the FaceID recognition |

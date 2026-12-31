@@ -10,11 +10,12 @@
                 </a>
                 <div class="oh-main__titlebar-title fw-bold mb-0 d-flex align-items-center flex-wrap" style="gap: 10px">
                     {% if capture.plate %}{{ capture.plate }}{% else %}{% trans "No plate read" %}{% endif %}
-                    {% include "platecam/_status.html" with state=capture.state %}
+                    {% include "platecam/_status.html" with state=capture.state %}{% if capture.is_delayed %} {% include "platecam/_status.html" with state="delayed" %}{% endif %}
                     {% if capture.low_confidence %}<span class="text-amber-700" style="font-size: 0.8rem">{% trans "Low confidence" %}</span>{% endif %}
                     {% if capture.several_plates %}<span class="text-amber-700" style="font-size: 0.8rem">{% trans "Several plates in the photo" %}</span>{% endif %}
                 </div>
                 <div class="text-muted" style="font-size: 0.85rem">{{ capture.event_at|date:"Y-m-d H:i:s" }} · {{ capture.camera_name|default:"—" }} · {{ capture.terminal_serial|default:"—" }}</div>
+                {% if capture.is_delayed %}<div class="text-amber-700" style="font-size: 0.85rem">{% trans "The plate-camera worker has not picked this up yet. Check that it is running." %}</div>{% endif %}
                 {% if capture.last_error %}<div class="text-red-700" style="font-size: 0.85rem">{{ capture.last_error }}</div>{% endif %}
             </div>
         </div>
@@ -49,12 +50,14 @@
                 <table style="width: 100%; border-collapse: collapse">
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Employee" %}</td><td>{% if capture.employee %}{{ capture.employee.get_full_name }}{% else %}—{% endif %}</td></tr>
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Terminal" %}</td><td>{{ capture.terminal_serial|default:"—" }}</td></tr>
-                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Event" %}</td><td>{{ capture.event_kind|default:"—" }}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "FaceID event" %}</td><td>{{ capture.event_kind_label|default:"—" }}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Direction" %}</td><td>{% include "platecam/_direction.html" with way=capture.way %}</td></tr>
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Camera" %}</td><td>{{ capture.camera_name|default:"—" }}</td></tr>
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Confidence" %}</td><td>{% if capture.confidence != None %}{{ capture.confidence|floatformat:2 }}{% else %}—{% endif %}</td></tr>
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "OCR model" %}</td><td>{{ capture.ocr_model|default:"—" }}</td></tr>
-                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Vehicle" %}</td><td>{% if capture.vehicle %}{{ capture.vehicle.plate }}{% if capture.vehicle.employee %} · {{ capture.vehicle.employee.get_full_name }}{% endif %}{% if capture.vehicle.note %} · {{ capture.vehicle.note }}{% endif %}{% elif capture.plate_key %}<span class="text-amber-700">{% trans "Unknown plate" %}</span>{% else %}—{% endif %}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Vehicle" %}</td><td>{% if capture.vehicle %}{{ capture.vehicle.plate }}{% if capture.vehicle.employee %} · {{ capture.vehicle.employee.get_full_name }}{% if not capture.vehicle.employee.is_active %} <span class="text-muted">({% trans "Inactive employee" %})</span>{% endif %}{% else %} · <span class="text-muted">{% trans "No owner" %}</span>{% endif %}{% if capture.vehicle.note %} · {{ capture.vehicle.note }}{% endif %}{% elif capture.low_confidence %}<span class="text-amber-700">{% trans "Low confidence — not matched" %}</span>{% elif capture.plate_key %}<span class="text-amber-700">{% trans "Unknown plate" %}</span>{% else %}—{% endif %}</td></tr>
                     {% if capture.vehicle and not capture.vehicle.enabled %}<tr><td></td><td class="text-muted" style="font-size: 0.8rem">{% trans "This vehicle is disabled in the registry." %}</td></tr>{% endif %}
+                    {% if capture.is_other_owner %}<tr><td></td><td class="text-red-700" style="font-size: 0.8rem"><strong>{% trans "Another person's vehicle" %}</strong><br>{% trans "The photo may show the next vehicle in the lane, or this one was borrowed." %}</td></tr>{% endif %}
                 </table>
             </div>
         </div>

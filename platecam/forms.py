@@ -7,7 +7,17 @@ from django.utils.translation import gettext_lazy as _lazy
 from base.models import Company
 from biometric.models import EbknTerminal
 from employee.models import Employee
-from platecam.models import CameraPairing, PlateCamera, PlateVehicle
+from platecam.addresses import split_credentials
+from platecam.models import CameraPairing, PlateCamera, PlateOcrSettings, PlateVehicle
+from platecam.ocr import (
+    LIBRARY_DETECTORS,
+    LIBRARY_MODELS,
+    OcrUnavailable,
+    build_config,
+    check_config,
+    default_names,
+    volume_files,
+)
 from platecam.plates import clean_plate, normalise_plate
 
 
@@ -35,6 +45,7 @@ class CameraForm(forms.ModelForm):
             "address",
             "username",
             "password",
+            "direction",
             "enabled",
         ]
         widgets = {
@@ -42,6 +53,14 @@ class CameraForm(forms.ModelForm):
             "mode": forms.Select(attrs={"class": "oh-select w-100"}),
             "address": _input(),
             "username": _input(attrs={"autocomplete": "off"}),
+            "direction": forms.Select(attrs={"class": "oh-select w-100"}),
+        }
+        help_texts = {
+            "direction": _lazy(
+                "The way vehicles go in front of this camera. The camera that reads a "
+                "plate decides the direction shown in Captures. When one FaceID "
+                "terminal serves both ways, pair both cameras with Recognition."
+            )
         }
         labels = {
             "address": _lazy(
@@ -54,13 +73,123 @@ class CameraForm(forms.ModelForm):
         self.fields["company_id"].queryset = Company.objects.all().order_by("company")
         self.fields["company_id"].widget.attrs.update({"class": "oh-select w-100"})
         self.fields["company_id"].required = False
+        if self.instance.pk:
+            self.initial["address"] = self.instance.display_address
+
+    def clean_address(self):
+        address = self.cleaned_data["address"].strip()
+        if self.instance.pk and address == self.instance.display_address:
+            return self.instance.address  # shown masked and left unchanged
+        return address
 
     def clean(self):
         cleaned = super().clean()
+        address, username, password = split_credentials(cleaned.get("address"))
+        if username:
+            cleaned["address"] = address
+            cleaned["username"] = username
+            cleaned["password"] = password
         if self.instance.pk and not cleaned.get("password"):
             cleaned["password"] = self.instance.password
         if not cleaned.get("password"):
             cleaned["password"] = ""
+        return cleaned
+
+
+def _model_choices(default, files, library, current):
+    """Default, files of the model volume, library models; the saved one stays listed."""
+    choices = [("", _("Default (%(name)s)") % {"name": default})]
+    if current and current not in files and current not in library:
+        choices.append((current, _("%(name)s (file missing)") % {"name": current}))
+    if files:
+        choices.append((_("In the model folder (offline)"), [(n, n) for n in files]))
+    choices.append(
+        (_("Download on first use (needs internet)"), [(n, n) for n in library])
+    )
+    return choices
+
+
+def _number(label, lowest, highest, help_text):
+    return forms.IntegerField(
+        label=label,
+        min_value=lowest,
+        max_value=highest,
+        help_text=help_text,
+        widget=forms.NumberInput(attrs={"class": "oh-input w-100"}),
+    )
+
+
+class OcrSettingsForm(forms.ModelForm):
+    detector = forms.ChoiceField(
+        required=False,
+        label=_lazy("Plate detector"),
+        widget=forms.Select(attrs={"class": "oh-select w-100"}),
+        help_text=_lazy("Finds where the plate is in the photo."),
+    )
+    ocr_model = forms.ChoiceField(
+        required=False,
+        label=_lazy("Reading model"),
+        widget=forms.Select(attrs={"class": "oh-select w-100"}),
+        help_text=_lazy("Reads the characters of the plate that was found."),
+    )
+
+    # Explicit limits: HorillaModel.clean_fields() skips the model's validators.
+    detection_confidence = _number(
+        _lazy("Detection confidence (%)"),
+        5,
+        95,
+        _lazy("Lower finds more plates but also more things that are not plates."),
+    )
+    min_confidence = _number(
+        _lazy("Minimum reading confidence (%)"),
+        1,
+        100,
+        _lazy(
+            "Readings below this are marked Low confidence and are not matched to a "
+            "vehicle. Photos already read do not change."
+        ),
+    )
+    threads = _number(
+        _lazy("CPU threads"),
+        1,
+        32,
+        _lazy(
+            "4 is usually fastest. More threads can be slower and slow down "
+            "everything else on the server."
+        ),
+    )
+
+    class Meta:
+        model = PlateOcrSettings
+        fields = [
+            "detector",
+            "ocr_model",
+            "detection_confidence",
+            "min_confidence",
+            "threads",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        names, files = default_names(), volume_files()
+        for index, (name, library) in enumerate(
+            (("detector", LIBRARY_DETECTORS), ("ocr_model", LIBRARY_MODELS))
+        ):
+            self.fields[name].choices = _model_choices(
+                names[index], files[index], library, getattr(self.instance, name)
+            )
+
+    def clean(self):
+        cleaned = super().clean()
+        # The limits stay editable while an unchanged model cannot be loaded.
+        if not self.errors and {"detector", "ocr_model"} & set(self.changed_data):
+            try:
+                check_config(build_config(PlateOcrSettings(**cleaned)))
+            except OcrUnavailable as error:
+                raise forms.ValidationError(
+                    _("Not saved: these models cannot be used. %(why)s")
+                    % {"why": error}
+                ) from error
         return cleaned
 
 

@@ -28,7 +28,12 @@ class PlatecamConfig(AppConfig):
     def _register_audit():
         from auditlog.registry import auditlog
 
-        from platecam.models import CameraPairing, PlateCamera, PlateVehicle
+        from platecam.models import (
+            CameraPairing,
+            PlateCamera,
+            PlateOcrSettings,
+            PlateVehicle,
+        )
 
         targets = {
             PlateCamera: {
@@ -37,10 +42,14 @@ class PlatecamConfig(AppConfig):
                     "last_test_at",
                     "last_test_ok",
                     "last_test_message",
-                ]
+                ],
+                # The history keeps the address, never a secret inside it.
+                "mask_fields": ["address"],
+                "mask_callable": "platecam.addresses.mask_address",
             },
             CameraPairing: {},
             PlateVehicle: {},
+            PlateOcrSettings: {},
         }
         for model, extra in targets.items():
             if not auditlog.contains(model):

@@ -8,6 +8,7 @@ import hashlib
 import io
 import logging
 import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime
@@ -19,6 +20,8 @@ import requests
 from defusedxml import ElementTree as SafeET
 from django.conf import settings
 from PIL import Image
+
+from platecam import streams
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +38,73 @@ class SnapshotError(Exception):
     """The camera could not be reached or did not return an image."""
 
 
+class _Client:
+    """
+    What is kept for one camera between photos (R13): a thread, whose digest nonce and
+    HTTP connection stay valid, the login scheme that worked and the ONVIF address.
+    """
+
+    def __init__(self):
+        self.executor = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="platecam-camera"
+        )
+        self.session = requests.Session()
+        self.auth = None
+        self.used = False
+        self.snapshot_url = ""
+
+    def request(self, method, url, camera, **options):
+        """One request; a kept connection the camera has closed is opened again."""
+        if self.auth is None and camera.username:
+            self.auth = requests.auth.HTTPDigestAuth(camera.username, camera.password)
+        send = getattr(self.session, method)
+        reused, self.used = self.used, True
+        try:
+            return send(url, auth=self.auth, **options)
+        except requests.Timeout:
+            raise
+        except requests.ConnectionError:
+            if not reused:
+                raise
+            return send(url, auth=self.auth, **options)
+
+    def close(self):
+        self.executor.shutdown(wait=False)
+        self.session.close()
+
+
+MAX_CLIENTS = 64
+_clients = {}
+_clients_lock = threading.Lock()
+
+
+def _client_key(camera):
+    return (camera.mode, camera.address, camera.username, camera.password)
+
+
+def _take_client(key):
+    """A kept client nobody is using, or a new one."""
+    with _clients_lock:
+        free = _clients.get(key)
+        return free.pop() if free else _Client()
+
+
+def _keep_client(key, client):
+    with _clients_lock:
+        if key in _clients or len(_clients) < MAX_CLIENTS:
+            _clients.setdefault(key, []).append(client)
+            return
+    client.close()
+
+
+def forget_clients():
+    with _clients_lock:
+        clients = [client for free in _clients.values() for client in free]
+        _clients.clear()
+    for client in clients:
+        client.close()
+
+
 def fetch_snapshot(camera, timeout=None):
     """Pull one snapshot from ``camera`` and return JPEG bytes (R4)."""
     timeout = timeout or getattr(settings, "HORILLA_PLATE_SNAPSHOT_TIMEOUT", 5.0)
@@ -45,19 +115,30 @@ def fetch_snapshot(camera, timeout=None):
     }.get(camera.mode)
     if fetch is None:
         raise SnapshotError("The camera mode is not supported.")
+    key = _client_key(camera)
+    client = _take_client(key)
+    keep = False
     # A hard overall timeout keeps a hanging RTSP/ONVIF call from holding the worker.
-    executor = ThreadPoolExecutor(max_workers=1)
     try:
-        future = executor.submit(fetch, camera, timeout)
-        data = future.result(timeout=timeout)
+        data = client.executor.submit(fetch, camera, timeout, client).result(
+            timeout=timeout
+        )
+        keep = True
     except FutureTimeout as error:
         raise SnapshotError("The camera did not answer in time.") from error
     except SnapshotError:
         raise
     except Exception as error:
-        raise SnapshotError(f"The camera failed: {error}") from error
+        # The raw error may quote the address with its password: keep it out of
+        # both the message and the log (FR-017).
+        logger.warning("Plate camera snapshot failed: %s", type(error).__name__)
+        raise SnapshotError("The camera could not send a photo.") from error
     finally:
-        executor.shutdown(wait=False)
+        # After any failure the next photo starts afresh.
+        if keep:
+            _keep_client(key, client)
+        else:
+            client.close()
     return data
 
 
@@ -86,18 +167,12 @@ def normalise_image(raw):
 # -- HTTP(S) ----------------------------------------------------------------------
 
 
-def _http_get(url, camera, timeout):
-    auth = None
-    if camera.username:
-        auth = requests.auth.HTTPDigestAuth(camera.username, camera.password)
+def _http_get(url, camera, timeout, client):
     try:
-        response = requests.get(url, auth=auth, timeout=timeout)
+        response = client.request("get", url, camera, timeout=timeout)
         if response.status_code == 401 and camera.username:
-            response = requests.get(
-                url,
-                auth=requests.auth.HTTPBasicAuth(camera.username, camera.password),
-                timeout=timeout,
-            )
+            client.auth = requests.auth.HTTPBasicAuth(camera.username, camera.password)
+            response = client.request("get", url, camera, timeout=timeout)
     except requests.RequestException as error:
         raise SnapshotError("The camera did not answer.") from error
     if response.status_code != 200:
@@ -105,14 +180,14 @@ def _http_get(url, camera, timeout):
     return response.content
 
 
-def _http_snapshot(camera, timeout):
-    return normalise_image(_http_get(camera.address, camera, timeout))
+def _http_snapshot(camera, timeout, client):
+    return normalise_image(_http_get(camera.address, camera, timeout, client))
 
 
 # -- RTSP -------------------------------------------------------------------------
 
 
-def _rtsp_url(camera):
+def rtsp_url(camera):
     parts = urlsplit(camera.address)
     if camera.username and "@" not in parts.netloc:
         netloc = (
@@ -123,24 +198,27 @@ def _rtsp_url(camera):
     return urlunsplit(parts)
 
 
-def _rtsp_snapshot(camera, timeout):
+def _rtsp_snapshot(camera, timeout, client):
     try:
         import cv2
     except ImportError as error:
         raise SnapshotError("RTSP needs OpenCV, which is not installed.") from error
-    capture = cv2.VideoCapture(_rtsp_url(camera))
-    try:
-        if not capture.isOpened():
-            raise SnapshotError("The RTSP camera did not answer.")
-        ok, frame = capture.read()
-    finally:
-        capture.release()
-    if not ok or frame is None:
-        raise SnapshotError("The RTSP camera did not return a frame.")
-    ok, buffer = cv2.imencode(".jpg", frame)
+    # The worker keeps the stream open; two seconds without a frame means it is stuck.
+    frame = streams.next_frame(camera, min(timeout / 2, 2))
+    if frame is None:
+        capture = streams.open_video(rtsp_url(camera), timeout)
+        try:
+            if not capture.isOpened():
+                raise SnapshotError("The RTSP camera did not answer.")
+            ok, frame = capture.read()
+        finally:
+            capture.release()
+        if not ok or frame is None:
+            raise SnapshotError("The RTSP camera did not return a frame.")
+    ok, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
     if not ok:
         raise SnapshotError("The RTSP frame could not be saved.")
-    return normalise_image(buffer.tobytes())
+    return buffer.tobytes()  # our own encoding: nothing to check or strip
 
 
 # -- ONVIF ------------------------------------------------------------------------
@@ -194,17 +272,25 @@ def _find_text(root, *names):
     return ""
 
 
-def _soap_post(url, body, camera, timeout):
+def _media_address(capabilities):
+    """The Media service's XAddr; every other service reports one too."""
+    for node in capabilities.iter():
+        if _local(node) == "Media":
+            address = _find_text(node, "XAddr")
+            if address:
+                return address
+    return ""
+
+
+def _soap_post(url, body, camera, timeout, client):
     headers = {"Content-Type": "application/soap+xml; charset=utf-8"}
-    auth = None
-    if camera.username:
-        auth = requests.auth.HTTPDigestAuth(camera.username, camera.password)
     try:
-        response = requests.post(
+        response = client.request(
+            "post",
             url,
+            camera,
             data=_soap_envelope(body, camera.username, camera.password).encode("utf-8"),
             headers=headers,
-            auth=auth,
             timeout=timeout,
         )
     except requests.RequestException as error:
@@ -222,17 +308,18 @@ def _soap_post(url, body, camera, timeout):
     return root
 
 
-def _onvif_snapshot(camera, timeout):
+def _onvif_snapshot_url(camera, timeout, client):
     capabilities = _soap_post(
         camera.address,
         "<tds:GetCapabilities><tds:Category>All</tds:Category></tds:GetCapabilities>",
         camera,
         timeout,
+        client,
     )
-    media_url = _find_text(capabilities, "XAddr")
+    media_url = _media_address(capabilities)
     if not media_url:
         raise SnapshotError("The ONVIF camera did not report its media address.")
-    profiles = _soap_post(media_url, "<trt:GetProfiles/>", camera, timeout)
+    profiles = _soap_post(media_url, "<trt:GetProfiles/>", camera, timeout, client)
     token = ""
     for node in profiles.iter():
         if _local(node) == "Profiles" and node.attrib.get("token"):
@@ -246,8 +333,23 @@ def _onvif_snapshot(camera, timeout):
         f"{escape(token)}</trt:ProfileToken></trt:GetSnapshotUri>",
         camera,
         timeout,
+        client,
     )
     snapshot_url = _find_text(uri_root, "SnapshotUri", "Uri")
     if not snapshot_url:
         raise SnapshotError("The ONVIF camera did not give a snapshot address.")
-    return normalise_image(_http_get(snapshot_url, camera, timeout))
+    return snapshot_url
+
+
+def _onvif_snapshot(camera, timeout, client):
+    if client.snapshot_url:
+        try:
+            return normalise_image(
+                _http_get(client.snapshot_url, camera, timeout, client)
+            )
+        except SnapshotError:
+            client.snapshot_url = ""  # some cameras hand out short-lived addresses
+    url = _onvif_snapshot_url(camera, timeout, client)
+    data = normalise_image(_http_get(url, camera, timeout, client))
+    client.snapshot_url = url
+    return data

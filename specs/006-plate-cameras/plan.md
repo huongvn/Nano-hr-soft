@@ -40,6 +40,15 @@ app's caller.
 - **Go-live gate**: the production model is fine-tuned on Vietnamese plates and
   validated on a held-out set before rollout (Q10); generic models are dev/demo only.
 
+- **OCR settings (US6, FR-024)**: a single `PlateOcrSettings` row (migration
+  `platecam 0002`) edited at `/platecam/cameras/ocr/`. `ocr.current_config()` merges the
+  row over the environment settings; web and worker read it for every photo, and the
+  loaded model is replaced when the configuration changes. CPU threads default to 4:
+  measured 20 fps against 7 fps with the library default on an 8-core CPU.
+  Constitution: optional app only (I), tests first (II), manage permission + POST +
+  auditlog (III; no `company_id` because one worker serves every company), additive
+  migration (IV), theme classes (V) — PASS.
+
 ## Technical Context
 
 **Language/Version**: Python 3.12, Django 5.2

@@ -10,6 +10,7 @@
             </div>
         </div>
         <div class="oh-main__titlebar oh-main__titlebar--right d-flex flex-wrap" style="gap: 8px">
+            {% if can_manage %}<a href="{% url 'platecam-ocr-settings' %}" class="{% btn 'default' 'md' %}"><ion-icon name="options-outline" aria-hidden="true"></ion-icon>{% trans "OCR settings" %}</a>{% endif %}
             <a href="{% url 'platecam-captures' %}" class="{% btn 'default' 'md' %}"><ion-icon name="images-outline" aria-hidden="true"></ion-icon>{% trans "Captures" %}</a>
             <a href="{% url 'platecam-vehicles' %}" class="{% btn 'default' 'md' %}"><ion-icon name="car-outline" aria-hidden="true"></ion-icon>{% trans "Vehicle registry" %}</a>
         </div>
@@ -42,6 +43,7 @@
                     <div class="oh-sticky-table__th">{% trans "Company" %}</div>
                     <div class="oh-sticky-table__th">{% trans "Mode" %}</div>
                     <div class="oh-sticky-table__th">{% trans "Address" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Direction" %}</div>
                     <div class="oh-sticky-table__th">{% trans "State" %}</div>
                     <div class="oh-sticky-table__th">{% trans "Last test" %}</div>
                     <div class="oh-sticky-table__th">{% trans "Pairings" %}</div>
@@ -53,7 +55,8 @@
                     <div class="oh-sticky-table__td"><a href="{% url 'platecam-camera' camera.pk %}"><strong>{{ camera.name }}</strong></a></div>
                     <div class="oh-sticky-table__td">{{ camera.company_id|default:"—" }}</div>
                     <div class="oh-sticky-table__td">{{ camera.get_mode_display }}</div>
-                    <div class="oh-sticky-table__td" style="word-break: break-all">{{ camera.address }}</div>
+                    <div class="oh-sticky-table__td" style="word-break: break-all">{{ camera.display_address }}</div>
+                    <div class="oh-sticky-table__td">{{ camera.get_direction_display }}</div>
                     <div class="oh-sticky-table__td">{% if camera.enabled %}{% include "platecam/_status.html" with state="enabled" %}{% else %}{% include "platecam/_status.html" with state="disabled" %}{% endif %}</div>
                     <div class="oh-sticky-table__td" style="font-size: 0.8rem">{% if camera.last_test_at %}{{ camera.last_test_at|date:"Y-m-d H:i" }} · {{ camera.last_test_message|truncatechars:60 }}{% else %}—{% endif %}</div>
                     <div class="oh-sticky-table__td">{{ camera.pairings.all|length }}</div>

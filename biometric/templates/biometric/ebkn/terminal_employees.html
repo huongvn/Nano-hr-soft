@@ -1,5 +1,5 @@
 {% extends 'index.html' %}
-{% load i18n static device_ui %}
+{% load i18n static device_ui horillafilters %}
 {% block content %}
 <div class="oh-wrapper">
     <section class="oh-main__topbar">
@@ -74,6 +74,8 @@
         </div>
     </form>
     {% endif %}
+
+    {% if "platecam"|app_installed %}{% include "platecam/_terminal_cameras.html" %}{% endif %}
 
     {% if rows %}
     <div class="oh-sticky-table">

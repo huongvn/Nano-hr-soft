@@ -31,6 +31,10 @@ CAPTURE_EVENT_KINDS = [
 ]
 
 
+# PlateCapture states before a photo is taken and read.
+WAITING_STATES = {"queued", "pulling", "ocr_queued", "ocr_running"}
+
+
 def clean_plate(text):
     """Display form: trimmed, upper-case, spaces collapsed, unknown symbols dropped."""
     value = (text or "").strip().upper()
@@ -81,6 +85,29 @@ def in_window(pairing, moment=None):
     return local >= start or local <= end
 
 
+def event_direction(captures, employee_id):
+    """
+    Which way a recognition went, from all its captures (FR-025): "in", "out",
+    "check" (both ways show a vehicle and nothing tells them apart), "unknown", or
+    "reading" while a photo is still being taken or read.
+    """
+    declared = [capture for capture in captures if capture.direction]
+    if any(capture.state in WAITING_STATES for capture in declared):
+        return "reading"
+    read = [capture for capture in declared if capture.plate_key]
+    ways = {capture.direction for capture in read}
+    if len(ways) > 1:
+        # A second vehicle stands in the other lane: the employee's own one counts.
+        ways = {
+            capture.direction
+            for capture in read
+            if employee_id and capture.vehicle
+            if capture.vehicle.employee_id == employee_id
+        }
+        return ways.pop() if len(ways) == 1 else "check"
+    return ways.pop() if ways else "unknown"
+
+
 def match_vehicle(capture, vehicles=None):
     """
     The registry vehicle for a capture, or None. A low-confidence reading is
@@ -100,3 +127,24 @@ def match_vehicle(capture, vehicles=None):
         .order_by("pk")
         .first()
     )
+
+
+def rematch_vehicle(vehicle):
+    """
+    Bring existing captures in line with a saved vehicle (FR-011): drop matches its
+    plate no longer fits, and match unmatched captures of its plate. A disabled
+    vehicle keeps its old captures but takes no new ones.
+    """
+    from .models import PlateCapture
+
+    captures = PlateCapture.objects.entire()
+    captures.filter(vehicle=vehicle).exclude(
+        plate_key=vehicle.plate_key, company_id=vehicle.company_id_id
+    ).update(vehicle=None)
+    if vehicle.enabled and vehicle.plate_key:
+        captures.filter(
+            vehicle__isnull=True,
+            company_id=vehicle.company_id_id,
+            plate_key=vehicle.plate_key,
+            low_confidence=False,
+        ).update(vehicle=vehicle)

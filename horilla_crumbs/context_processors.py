@@ -156,6 +156,7 @@ CRUMB_NAMES_BY_URL_NAME = {
     "payroll-batch-progress": _("Progress"),
     "payroll-batch-inputs": _("Inputs"),
     "cgw-board-history": _("Lift history"),
+    "platecam-ocr-settings": _("OCR settings"),
 }
 
 sidebar_urls = [

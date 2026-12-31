@@ -69,33 +69,60 @@ date and open a fresh Unreleased above it.
     in-app with an ONNX ALPR pipeline (CPU; no cloud service). Attendance and
     FaceID acknowledgement never wait for the camera or OCR. A failure or an
     unavailable model is shown with its reason and keeps the photo.
+    Photos are pulled in parallel, so one offline camera does not hold up the others.
+    A photo that could not be taken within the capture window is skipped, and a
+    capture that waits too long is marked **Delayed**.
   - **Vehicle registry**: plates linked to the employee who drives them; captures
     match automatically (ignoring case, spaces and separators), unknown plates are
     flagged and can be added from the capture.
+    Adding or changing a vehicle also updates the captures already stored.
+  - **Camera credentials**: `user:password@` in an address moves to the username and
+    password fields; secrets in the address are masked on screen and in the history.
   - **Corrections**: authorised users can correct a plate and run "Read again"; every
     reading is kept with who, when and the OCR model version.
+  - **Captures list**: one entry per recognition shows the FaceID photo and the photo
+    of every paired camera as small pictures side by side, or why a photo is missing.
+    A zoom button enlarges each photo.
+  - **Speed**: the worker is woken the moment a FaceID event is stored, keeps the HTTP
+    session, ONVIF address and RTSP stream of each camera ready, and loads the models at
+    start.
+  - **No wrong vehicle**: a photo that cannot be requested within
+    `HORILLA_PLATE_MAX_DELAY` seconds (default 3) is skipped instead of showing the next
+    vehicle, and old events re-sent by a terminal are recognised by its clock error. A
+    plate registered to another employee is marked, with a filter for it.
+  - **Direction**: a camera can be set to watch the way in or out. The Direction column
+    comes from the camera that read a plate, so one FaceID terminal can serve both
+    lanes; it says "Needs checking" when both lanes show a vehicle. Attendance is not
+    affected.
   - **History**: captures list filters by date, employee, plate, camera and registry
     match; plate captures appear on the attendance detail beside the FaceID snapshot.
     Image files are served through the protected media rules only.
   - **Retention**: daily job deletes captures and files older than
     `HORILLA_PLATE_RETENTION_DAYS` (default 90); logs, attendance and the registry stay.
-  - **Vietnamese model**: the generic OCR model is for development only. Before
-    go-live, fine-tune and validate a Vietnamese plate model (Q10) and mount it in
-    the `platecam_models` volume; set `HORILLA_PLATE_OCR_DETECTOR`,
+  - **OCR settings**: a button on the Cameras screen opens the plate detector, reading
+    model, confidence limits and CPU threads. Saved values override the environment
+    settings, apply to all companies from the next photo without a restart, and are
+    refused when the chosen model cannot be loaded. The default is now 4 CPU threads,
+    which is about three times faster than the library's own choice on an 8-core CPU.
+  - **Vietnamese plates**: the default models read 96% of 299 held-out Vietnamese plate
+    photos exactly. Check them at the real gate before go-live. A fine-tuned model can be
+    mounted in the `platecam_models` volume with `HORILLA_PLATE_OCR_DETECTOR`,
     `HORILLA_PLATE_OCR_MODEL` and `HORILLA_PLATE_OCR_VERSION`.
   - **New dependencies**: `fast-alpr`, `fast-plate-ocr`, `open-image-models`,
     `onnxruntime`, `opencv-python-headless` (all pinned).
   - **New settings** (see `.env.dist`): `HORILLA_PLATE_CAPTURE_WINDOW`,
+    `HORILLA_PLATE_MAX_DELAY`,
     `HORILLA_PLATE_SNAPSHOT_TIMEOUT`, `HORILLA_PLATE_WORKER_INTERVAL`,
     `HORILLA_PLATE_OCR_MIN_CONFIDENCE`, `HORILLA_PLATE_RETENTION_DAYS`,
     `HORILLA_PLATE_OCR_DETECTOR`, `HORILLA_PLATE_OCR_MODEL`,
     `HORILLA_PLATE_OCR_VERSION`.
   - **Upgrade**:
     1. Rebuild the image (new dependencies).
-    2. Run `migrate` (migration `platecam 0001`).
+    2. Run `migrate` (migrations `platecam 0001` to `0003`).
     3. Start the `platecam` service (`python manage.py platecam_worker`).
     4. Mount the OCR model artifacts in the `platecam_models` volume and set the
-       three `HORILLA_PLATE_OCR_*` settings.
+       three `HORILLA_PLATE_OCR_*` settings. An OCR model `name.onnx` needs its
+       config beside it as `name.yaml`.
 
 - **Canopi Gateway**: one connection carries FaceID attendance and lift floor
   control. Gateways and their devices are approved separately, can be blocked and

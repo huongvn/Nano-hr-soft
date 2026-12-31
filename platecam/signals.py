@@ -16,11 +16,42 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from biometric.models import BiometricEmployees, EbknLog
-from platecam.models import PlateCapture
+from platecam.models import PlateCapture, PlateVehicle
+from platecam.plates import rematch_vehicle
+from platecam.wake import notify
 
 logger = logging.getLogger(__name__)
 
 LATE_REASON = _("The event is older than the capture window.")
+DELAY_REASON = _(
+    "The photo could not be taken in time; a later one would show another vehicle."
+)
+# Terminal clocks are read in whole seconds, twice.
+CLOCK_SLACK = 3
+
+
+def is_late(moment, now=None):
+    """True when a photo taken now would no longer show this event's vehicle."""
+    window = int(getattr(settings, "HORILLA_PLATE_CAPTURE_WINDOW", 120))
+    return ((now or timezone.now()) - moment).total_seconds() > window
+
+
+def maximum_delay():
+    return float(getattr(settings, "HORILLA_PLATE_MAX_DELAY", 3.0))
+
+
+def is_old_event(log, now):
+    """
+    True when a terminal sent this event long after it happened. Its clock may be
+    wrong, so the last known clock error is taken off; an event that is recent by
+    either reading counts, as the clock may have been set since.
+    """
+    age = (now - log.punched_at).total_seconds()
+    drift = log.terminal.clock_drift
+    if drift is None:
+        return is_late(log.punched_at, now)
+    corrected = age + drift.total_seconds()
+    return min(abs(age), abs(corrected)) > maximum_delay() + CLOCK_SLACK
 
 
 def queue_captures(log):
@@ -37,8 +68,7 @@ def queue_captures(log):
         return []
     kind = plates.log_event_kind(log)
     now = timezone.now()
-    window = int(getattr(settings, "HORILLA_PLATE_CAPTURE_WINDOW", 120))
-    late = (now - log.punched_at).total_seconds() > window
+    late = is_old_event(log, now)
     created = []
     for pairing in pairings:
         if not plates.pairing_matches(pairing, kind):
@@ -47,6 +77,7 @@ def queue_captures(log):
             continue
         defaults = {
             "camera_name": pairing.camera.name,
+            "direction": pairing.camera.direction,
             "company_id": pairing.camera.company_id,
             "terminal": log.terminal,
             "terminal_serial": log.terminal.serial_no[:100],
@@ -66,6 +97,8 @@ def queue_captures(log):
             continue
         if was_created:
             created.append(capture)
+    if any(capture.state == PlateCapture.QUEUED for capture in created):
+        notify()
     return created
 
 
@@ -96,6 +129,11 @@ def _on_mapping_saved(sender, instance, **kwargs):
         ).update(employee=instance.employee_id)
     except Exception:
         logger.exception("Syncing the employee on plate captures failed")
+
+
+@receiver(post_save, sender=PlateVehicle)
+def _on_vehicle_saved(sender, instance, **kwargs):
+    rematch_vehicle(instance)
 
 
 @receiver(post_delete, sender=PlateCapture)

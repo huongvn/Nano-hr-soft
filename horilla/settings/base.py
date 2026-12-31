@@ -522,6 +522,9 @@ HORILLA_EBKN_REQUEST_TIMEOUT = env.int("HORILLA_EBKN_REQUEST_TIMEOUT", default=1
 # Plate cameras (platecam, specs/006-plate-cameras).
 # A FaceID event older than this (seconds) is skipped, never photographed late.
 HORILLA_PLATE_CAPTURE_WINDOW = env.int("HORILLA_PLATE_CAPTURE_WINDOW", default=120)
+# A photo that cannot be requested this many seconds after the app got the event is
+# skipped: in a busy lane it would show the next vehicle.
+HORILLA_PLATE_MAX_DELAY = env.float("HORILLA_PLATE_MAX_DELAY", default=3.0)
 # Seconds to wait for a camera snapshot or the ONVIF/RTSP call.
 HORILLA_PLATE_SNAPSHOT_TIMEOUT = env.float(
     "HORILLA_PLATE_SNAPSHOT_TIMEOUT", default=5.0

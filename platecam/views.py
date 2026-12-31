@@ -10,7 +10,7 @@ from datetime import datetime, time, timedelta
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, F, Min, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -24,22 +24,30 @@ from horilla.decorators import (
     login_required,
     permission_required,
 )
-from platecam.forms import CameraForm, CorrectionForm, PairingForm, VehicleForm
+from platecam.forms import (
+    CameraForm,
+    CorrectionForm,
+    OcrSettingsForm,
+    PairingForm,
+    VehicleForm,
+)
 from platecam.models import (
     CameraPairing,
     PlateCamera,
     PlateCapture,
+    PlateOcrSettings,
     PlateReading,
     PlateVehicle,
 )
 from platecam.ocr import OcrUnavailable, model_version, recognize_image
-from platecam.plates import clean_plate, match_vehicle, normalise_plate
+from platecam.plates import clean_plate, event_direction, match_vehicle, normalise_plate
 from platecam.snapshots import SnapshotError, fetch_snapshot
+from platecam.wake import notify
 
 VIEW = "attendance.view_attendance"
 MANAGE = "biometric.manage_access_control"
-PAGE_SIZE = 50
-MATCH_FILTERS = ["matched", "unknown"]
+EVENTS_PER_PAGE = 20  # each one shows several photos
+MATCH_FILTERS = ["matched", "unknown", "other"]
 
 
 def _view_or_manage():
@@ -58,12 +66,46 @@ def _date_param(request, name):
 # -- captures ---------------------------------------------------------------------
 
 
+def _one_per_event(query):
+    """
+    The first matching capture of every recognition, newest first. A capture whose
+    recognition was deleted stands for itself.
+    """
+    first = (
+        query.exclude(log=None)
+        .order_by()
+        .values("log")
+        .annotate(first=Min("pk"))
+        .values("first")
+    )
+    return (
+        query.filter(Q(log=None) | Q(pk__in=first))
+        .select_related("employee", "terminal__device", "log")
+        .order_by("-event_at", "-pk")
+    )
+
+
+def _attach_photos(events):
+    """
+    Give every entry ``photos``, all captures of its recognition by camera, and
+    ``way``, the direction they show.
+    """
+    photos = {}
+    for capture in (
+        PlateCapture.objects.filter(log__in=[e.log_id for e in events if e.log_id])
+        .select_related("vehicle__employee")
+        .order_by("camera_name", "pk")
+    ):
+        photos.setdefault(capture.log_id, []).append(capture)
+    for event in events:
+        event.photos = photos.get(event.log_id) or [event]
+        event.way = event_direction(event.photos, event.employee_id)
+
+
 @login_required
 @_view_or_manage()
 def captures(request):
-    query = PlateCapture.objects.select_related(
-        "employee", "camera", "vehicle", "terminal"
-    )
+    query = PlateCapture.objects.all()
     filters = {
         key: (request.GET.get(key) or "").strip()
         for key in ("employee", "plate", "camera", "match", "date_from", "date_to")
@@ -89,12 +131,19 @@ def captures(request):
         query = query.filter(camera_id=int(filters["camera"]))
     if filters["match"] == "matched":
         query = query.filter(vehicle__isnull=False)
+    elif filters["match"] == "other":
+        query = query.filter(
+            vehicle__employee__isnull=False, employee__isnull=False
+        ).exclude(vehicle__employee=F("employee"))
     elif filters["match"] == "unknown":
-        query = query.filter(vehicle__isnull=True).exclude(plate_key="")
+        query = query.filter(vehicle__isnull=True, low_confidence=False).exclude(
+            plate_key=""
+        )
 
-    page = Paginator(query.order_by("-event_at", "-pk"), PAGE_SIZE).get_page(
+    page = Paginator(_one_per_event(query), EVENTS_PER_PAGE).get_page(
         request.GET.get("page")
     )
+    _attach_photos(page.object_list)
     query_copy = request.GET.copy()
     query_copy.pop("page", None)
     return render(
@@ -109,6 +158,7 @@ def captures(request):
                 pk__in=PlateCapture.objects.exclude(employee=None).values("employee")
             ).order_by("employee_first_name", "employee_last_name"),
             "matches": MATCH_FILTERS,
+            "can_see_faces": request.user.has_perm(VIEW),
             "can_manage": request.user.has_perm(MANAGE),
         },
     )
@@ -123,6 +173,7 @@ def capture_detail(request, pk):
         ),
         pk=pk,
     )
+    _attach_photos([capture])
     return render(
         request,
         "platecam/capture.html",
@@ -198,8 +249,11 @@ def capture_reread(request, pk):
         messages.error(request, _("There is no photo to read."))
         return redirect("platecam-capture", pk=pk)
     PlateCapture.objects.filter(pk=pk).update(
-        state=PlateCapture.OCR_QUEUED, last_error="", claimed_at=None
+        state=PlateCapture.OCR_QUEUED,
+        last_error="",
+        claimed_at=timezone.now(),  # waiting since now, see is_delayed
     )
+    notify()
     messages.success(request, _("Queued to read the plate again."))
     return redirect("platecam-capture", pk=pk)
 
@@ -261,6 +315,17 @@ def camera_add(request):
         },
         status=200,
     )
+
+
+@login_required
+@permission_required(MANAGE)
+def ocr_settings(request):
+    form = OcrSettingsForm(request.POST or None, instance=PlateOcrSettings.load())
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("OCR settings saved. The next photo uses them."))
+        return redirect("platecam-ocr-settings")
+    return render(request, "platecam/ocr_settings.html", {"form": form})
 
 
 def _camera_context(request, camera, form=None, pairing_form=None):
@@ -425,11 +490,16 @@ def vehicles(request):
     search = (request.GET.get("q") or "").strip()
     if search:
         key = normalise_plate(search)
-        query = query.filter(
-            Q(plate__icontains=search)
-            | Q(note__icontains=search)
-            | Q(plate_key__icontains=key)
-        )
+        wanted = Q(plate__icontains=search) | Q(note__icontains=search)
+        if key:
+            wanted |= Q(plate_key__icontains=key)
+        # Every word must be in the owner's name: "Lan Nguyen" and "Nguyen Lan".
+        owner = Q()
+        for word in search.split():
+            owner &= Q(employee__employee_first_name__icontains=word) | Q(
+                employee__employee_last_name__icontains=word
+            )
+        query = query.filter(wanted | owner)
     return render(
         request,
         "platecam/vehicles.html",
@@ -456,7 +526,9 @@ def vehicle_add(request):
         request,
         "platecam/vehicles.html",
         {
-            "vehicles": PlateVehicle.objects.select_related("employee"),
+            "vehicles": PlateVehicle.objects.select_related("employee").annotate(
+                n_captures=Count("captures")
+            ),
             "form": form,
             "search": "",
             "can_manage": True,

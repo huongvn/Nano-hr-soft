@@ -126,11 +126,13 @@ and wsdl downloads); `ffmpeg` CLI (new system package, process per grab).
 - `model_version()` = `settings.HORILLA_PLATE_OCR_VERSION` or the configured model name.
 - Any missing package or model-load failure raises `OcrUnavailable` with a readable
   message; the worker records `ocr_unavailable` and keeps the photo (FR-023).
-- Settings defaults are the generic global models (`yolo-v9-t-384-license-plate-end2end`,
-  `cct-xs-v2-global-model`) for development/demo only. Go-live requires a Vietnamese
+- Settings defaults are the generic global models (`yolo-v9-t-512-license-plate-end2end`,
+  `cct-s-v2-global-model`, chosen on Vietnamese plates, see live-check.md) for development/demo only. Go-live requires a Vietnamese
   fine-tuned model placed in `HORILLA_PLATE_OCR_MODEL` / `HORILLA_PLATE_OCR_DETECTOR`
   (paths or names inside the `/app/models/platecam` volume) and `HORILLA_PLATE_OCR_VERSION`
   set to its version string (FR-022, Q10).
+- A reading's confidence is that of its weakest character: a mean hides one wrong
+  character.
 - `HORILLA_PLATE_OCR_MIN_CONFIDENCE` (default 0.7): below it the capture is saved with
   `low_confidence=True`; several plates set `several_plates=True`. Registry matching
   is skipped for low confidence (FR-005, FR-011).
@@ -259,3 +261,18 @@ misfire_grace_time=3600*6)`.
   `platecam_models` for the camera Test button.
 - Requirements pinned exact; `.env.dist` documents the new settings; CHANGELOG entry
   with upgrade steps and the fine-tune go-live note.
+
+## R13 — Lowest delay from recognition to photo (rush-hour findings, 2026-12-31)
+
+- **Wake-up: PostgreSQL `NOTIFY`**, sent in the transaction that queues the capture, so it
+  arrives exactly at commit and adds no service. The Redis wake-up of 002 was not reused
+  here: with Redis down its one-second connect timeout would sit in front of the
+  terminal's acknowledgement (SC-003). Polling remains the fallback.
+- **Maximum delay (3 s) counts from the server's receipt**, not from the terminal's clock,
+  which may be minutes off. For the age of the event itself, the clock error known from
+  KeepAlive is taken off; without it the old 120 s window applies.
+- **At most two photos at a time per camera**, eight pull threads: one hanging camera
+  leaves six.
+- **Kept connections**: one HTTP session per camera (keeps the digest nonce and the TLS
+  connection), the ONVIF snapshot address, and one open RTSP stream per paired RTSP camera
+  in the worker, because opening a stream costs one to three seconds.
