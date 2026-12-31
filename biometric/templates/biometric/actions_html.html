@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n device_ui %}
 
 {% if device.machine_type == "anviz" or device.machine_type == "cosec" %}
     <style>
@@ -13,16 +13,16 @@
 {% else %}
 <div
     class="d-block oh-kanban-card__biometric-actions"
-    style="display: flex !important; justify-content: space-between"
+    style="display: flex !important; justify-content: space-between; align-items: flex-end; gap: 8px"
 >
-    <div>
+    <div class="d-flex flex-wrap" style="gap: 6px">
         <!-- Test -->
         <a
             hx-get="{% url 'biometric-device-test' device.id %}"
             data-toggle="oh-modal-toggle"
             data-target="#BiometricDeviceTestModal"
             hx-target="#BiometricDeviceTestFormTarget"
-            class="oh-checkpoint-badge text-success mr-2"
+            class="{% btn %}"
         >
             {% trans "Test" %}
         </a>
@@ -33,7 +33,7 @@
                 hx-confirm="{% trans 'Do you want to unschedule the device attendance fetching?' %}"
                 hx-post="{% url 'biometric-device-unschedule' device.id %}"
                 hx-target="#biometricDeviceList"
-                class="oh-checkpoint-badge text-info"
+                class="{% btn %}"
             >
                 {% trans "Unschedule" %}
             </a>
@@ -43,7 +43,7 @@
                 data-toggle="oh-modal-toggle"
                 data-target="#BiometricDeviceModal"
                 hx-target="#BiometricDeviceFormTarget"
-                class="oh-checkpoint-badge text-info"
+                class="{% btn %}"
             >
                 {% trans "Schedule" %}
             </a>
@@ -53,7 +53,7 @@
         {% if device.machine_type == "zk" or device.machine_type == "cosec" %}
             <a
                 href="{% url 'biometric-device-employees' device.id %}"
-                class="oh-checkpoint-badge text-secondary bio-user-list ml-4"
+                class="{% btn %} bio-user-list"
             >
                 {% trans "Employee" %}
             </a>

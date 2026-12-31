@@ -118,6 +118,9 @@ def peer_ip(ws):
 class Gateway:
     def __init__(self):
         self.by_terminal = {}
+        # Canopi gateways and their lift boards (specs/005-cgw-lift-gateway).
+        self.by_gateway = {}
+        self.by_board = {}
         self.wake_event = asyncio.Event()
         self._last_sweep = 0.0
         self._tasks = set()
@@ -268,17 +271,31 @@ class Gateway:
         Send one request to a trusted terminal and wait for its response.
         Requests to the same terminal queue behind each other.
         """
-        timeout = timeout or settings.HORILLA_EBKN_REQUEST_TIMEOUT
         conn = self.by_terminal.get(terminal_id)
         if conn is None or not conn.trusted:
             raise TerminalUnavailable(f"terminal {terminal_id} is not connected")
+        return await self.request_on(
+            conn,
+            name,
+            codec.build_request(name, **fields),
+            timeout=timeout,
+            still_current=lambda: self.by_terminal.get(terminal_id) is conn,
+        )
+
+    async def request_on(self, conn, name, text, timeout=None, still_current=None):
+        """
+        Send one built request on ``conn`` and wait for the response named
+        ``name``. One request at a time per connection (``conn.lock``); used
+        for terminals, gateways and lift boards alike.
+        """
+        timeout = timeout or settings.HORILLA_EBKN_REQUEST_TIMEOUT
         async with conn.lock:
-            if conn.closed or self.by_terminal.get(terminal_id) is not conn:
-                raise TerminalUnavailable(f"terminal {terminal_id} reconnected")
+            if conn.closed or (still_current is not None and not still_current()):
+                raise TerminalUnavailable(f"{conn.serial} reconnected")
             future = asyncio.get_running_loop().create_future()
             conn.inflight = (name, future)
             try:
-                await conn.send(codec.build_request(name, **fields))
+                await conn.send(text)
                 return await asyncio.wait_for(future, timeout)
             except asyncio.TimeoutError as error:
                 raise TerminalTimeout(f"{name} on {conn.serial}") from error
@@ -363,6 +380,13 @@ class Gateway:
     # -- server -----------------------------------------------------------
 
     async def handler(self, ws):
+        path = getattr(getattr(ws, "request", None), "path", "") or ""
+        if path.startswith("/cgw"):
+            # Canopi Gateway sockets (specs/005-cgw-lift-gateway).
+            from biometric.cgw import connection as cgw_connection
+
+            await cgw_connection.serve(self, ws)
+            return
         conn = Connection(ws=ws, ip=peer_ip(ws))
         try:
             async for frame in ws:
@@ -378,6 +402,9 @@ class Gateway:
         stop = stop or asyncio.Event()
         port = port if port is not None else settings.HORILLA_EBKN_PORT
         await db(session.mark_all_disconnected)
+        from biometric.cgw import session as cgw_session
+
+        await db(cgw_session.mark_all_disconnected)
         async with serve(
             self.handler,
             host,

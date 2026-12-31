@@ -18,7 +18,7 @@
     {% comment %} Step wizard (T046): one form, four client-side steps. The server
       still validates the whole form; on an error the page opens on its step. {% endcomment %}
     <div id="levelWizard" data-start-step="{{ start_step }}">
-        {% trans "Details & schedule" as s1 %}{% trans "Terminals" as s2 %}{% trans "Given to" as s3 %}{% trans "Review & save" as s4 %}
+        {% trans "Details & schedule" as s1 %}{% trans "Terminals & floors" as s2 %}{% trans "Given to" as s3 %}{% trans "Review & save" as s4 %}
         {% trans "Name and weekly schedule" as h1 %}{% trans "Where the rule applies" as h2 %}{% trans "Employees, departments, companies" as h3 %}{% trans "Check before saving" as h4 %}
         {% trans "Access level steps" as wizard_label %}
         <div id="levelSteps">
@@ -67,13 +67,18 @@
             </div>
         </section>
 
-        <!-- Step 2: terminals -->
+        <!-- Step 2: terminals and lift floors (005) -->
         <section data-step="2" aria-labelledby="levelStep2" hidden>
-            <h3 id="levelStep2" class="fw-bold mb-1" style="font-size: 1rem">{% trans "2. Terminals" %}</h3>
-            <p class="text-gray-500 mb-3" style="font-size: 0.85rem">{% trans "The FaceID terminals where this schedule applies. On other terminals nothing changes." %}</p>
-            <label class="oh-label" for="{{ form.devices.id_for_label }}">{% trans "Terminals" %} <span class="text-red-600" aria-hidden="true">*</span></label>
+            <h3 id="levelStep2" class="fw-bold mb-1" style="font-size: 1rem">{% trans "2. Terminals & floors" %}</h3>
+            <p class="text-gray-500 mb-3" style="font-size: 0.85rem">{% trans "Choose at least one: the FaceID terminals where this schedule applies, the lift floors this level gives, or both. On other terminals nothing changes." %}</p>
+            <label class="oh-label" for="{{ form.devices.id_for_label }}">{% trans "Terminals" %}</label>
             {{ form.devices }}
             <div class="text-red-600 mt-1" style="font-size: 0.8rem" data-error-for="devices">{% for error in form.devices.errors %}{{ error }}{% endfor %}</div>
+            <label class="oh-label mt-3" for="{{ form.floors.id_for_label }}">{% trans "Lift floors" %}</label>
+            {{ form.floors }}
+            <div class="text-gray-500 mt-1" style="font-size: 0.8rem">{% trans "Floors do not follow the schedule: hours are checked by the FaceID terminal. A person gets the floors of all their levels." %}</div>
+            <div class="text-red-600 mt-1" style="font-size: 0.8rem" data-error-for="floors">{% for error in form.floors.errors %}{{ error }}{% endfor %}</div>
+            <div class="text-amber-700 mt-2" style="font-size: 0.8rem" id="directWarning" role="status"></div>
         </section>
 
         <!-- Step 3: given to -->
@@ -112,6 +117,7 @@
                 <dt class="col-12 col-md-3 text-gray-600">{% trans "Name" %}</dt><dd class="col-12 col-md-9 mb-0" data-review="name"></dd>
                 <dt class="col-12 col-md-3 text-gray-600">{% trans "Schedule" %}</dt><dd class="col-12 col-md-9 mb-0"><div data-review="schedule"></div><div data-review="week" class="mt-1" style="font-size: 0.82rem"></div></dd>
                 <dt class="col-12 col-md-3 text-gray-600">{% trans "Terminals" %}</dt><dd class="col-12 col-md-9 mb-0" data-review="devices"></dd>
+                <dt class="col-12 col-md-3 text-gray-600">{% trans "Lift floors" %}</dt><dd class="col-12 col-md-9 mb-0"><div data-review="floors"></div><div data-review="direct" class="text-amber-700" style="font-size: 0.82rem"></div></dd>
                 <dt class="col-12 col-md-3 text-gray-600">{% trans "Given to" %}</dt><dd class="col-12 col-md-9 mb-0" data-review="people"></dd>
             </dl>
         </section>
@@ -134,11 +140,13 @@
 </div>
 
 {{ schedule_weeks|json_script:"levelScheduleWeeks" }}
+{{ direct_floors|json_script:"levelDirectFloors" }}
 {% include "biometric/access/_steps_template.html" %}
 <script>
 (function () {
     var form = document.getElementById("levelForm");
     var weeks = JSON.parse(document.getElementById("levelScheduleWeeks").textContent);
+    var directFloors = JSON.parse(document.getElementById("levelDirectFloors").textContent);
     var steps = [
         {num: 1, title: "{{ s1|escapejs }}", hint: "{{ h1|escapejs }}"},
         {num: 2, title: "{{ s2|escapejs }}", hint: "{{ h2|escapejs }}"},
@@ -151,7 +159,9 @@
     var messages = {
         name: "{% trans 'Enter a name.' as m %}{{ m|escapejs }}",
         schedule: "{% trans 'Choose a schedule.' as m %}{{ m|escapejs }}",
-        devices: "{% trans 'Choose at least one terminal.' as m %}{{ m|escapejs }}",
+        devices: "{% trans 'Choose at least one terminal or floor.' as m %}{{ m|escapejs }}",
+        direct: "{% trans 'is in direct mode and opens at most one floor besides the lobby: people with several of these floors will get none.' as m %}{{ m|escapejs }}",
+        none: "{% trans 'none' as m %}{{ m|escapejs }}",
         nobody: "{% trans 'Nobody yet: the level limits no one until it is given to employees, departments or companies.' as m %}{{ m|escapejs }}",
         closed: "{% trans 'closed' as m %}{{ m|escapejs }}"
     };
@@ -177,10 +187,27 @@
             setError("schedule", schedule ? "" : messages.schedule); ok = ok && !!schedule;
         }
         if (step === 2) {
-            var count = selectedTexts("devices").length;
+            var count = selectedTexts("devices").length + selectedTexts("floors").length;
             setError("devices", count ? "" : messages.devices); ok = ok && count > 0;
         }
         return ok;
+    }
+    // Direct-mode lifts open one floor besides the lobby (D32): warn per lift.
+    function directText() {
+        var el = field("floors"), perBoard = {};
+        if (!el) { return ""; }
+        Array.prototype.forEach.call(el.options, function (o) {
+            var info = o.selected && directFloors[o.value];
+            if (info && !info.lobby) { perBoard[info.board] = (perBoard[info.board] || 0) + 1; }
+        });
+        return Object.keys(perBoard).filter(function (b) { return perBoard[b] > 1; })
+            .map(function (b) { return b + " " + messages.direct; }).join(" ");
+    }
+    function updateDirect() { document.getElementById("directWarning").textContent = directText(); }
+    if (field("floors")) {
+        field("floors").addEventListener("change", updateDirect);
+        if (window.jQuery) { window.jQuery(field("floors")).on("change", updateDirect); }
+        updateDirect();
     }
     function weekHtml(id) {
         var rows = weeks[id] || [];
@@ -196,7 +223,10 @@
         var sched = field("schedule");
         review("schedule", escapeHtml(sched.options[sched.selectedIndex] ? sched.options[sched.selectedIndex].text : ""));
         review("week", weekHtml(sched.value));
-        review("devices", escapeHtml(selectedTexts("devices").join(", ")));
+        var devices = selectedTexts("devices"), floors = selectedTexts("floors");
+        review("devices", devices.length ? escapeHtml(devices.join(", ")) : "<span class='text-gray-500'>" + messages.none + "</span>");
+        review("floors", floors.length ? escapeHtml(floors.join(", ")) : "<span class='text-gray-500'>" + messages.none + "</span>");
+        review("direct", escapeHtml(directText()));
         var people = [].concat(selectedTexts("employees"), selectedTexts("departments"), selectedTexts("companies"));
         review("people", people.length ? escapeHtml(people.join(", ")) : "<span class='text-amber-700'>" + messages.nobody + "</span>");
     }

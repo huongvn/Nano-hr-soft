@@ -90,6 +90,14 @@ def mark_dirty(terminal, user_id, employee=None, with_photo=False):
             defaults={"employee": employee, "with_photo": with_photo},
         )
     transaction.on_commit(wake)
+    _mark_lift([(terminal, user_id, employee)])
+
+
+def _mark_lift(pairs):
+    """Behind a Canopi Gateway, the same user also goes to its lift (005)."""
+    from biometric.cgw.lift_sync import mark_from_terminals
+
+    mark_from_terminals(pairs)
 
 
 def mark_employee(employee, with_photo=False):
@@ -110,6 +118,8 @@ def mark_many(pairs):
     """
     from biometric.ebkn.wake import wake
 
+    pairs = list(pairs)
+    _mark_lift(pairs)
     wanted = {}
     for terminal, user_id, employee in pairs:
         if terminal is not None and user_id:

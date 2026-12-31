@@ -15,7 +15,7 @@ from django.urls import path
 
 from biometric.cbv import biometric
 
-from . import access_views, ebkn_views, views
+from . import access_views, cgw_views, ebkn_views, views
 from .models import BiometricDevices
 
 urlpatterns = [
@@ -267,6 +267,72 @@ urlpatterns = [
         name="ebkn-recalculate",
     ),
     # Access control (specs/004-access-control/contracts/ui.md)
+    # Canopi Gateways (specs/005-cgw-lift-gateway/contracts/ui.md)
+    path("cgw/", cgw_views.cgw_gateways, name="cgw-gateways"),
+    path("cgw/add/", cgw_views.cgw_gateway_add, name="cgw-gateway-add"),
+    path("cgw/<int:pk>/", cgw_views.cgw_gateway, name="cgw-gateway"),
+    path(
+        "cgw/<int:pk>/state/<str:action>/",
+        cgw_views.cgw_gateway_state,
+        name="cgw-gateway-state",
+    ),
+    # Gateway monitoring and control (US5)
+    path(
+        "cgw/<int:pk>/status/",
+        cgw_views.cgw_gateway_status,
+        name="cgw-gateway-status",
+    ),
+    path(
+        "cgw/<int:pk>/settings/",
+        cgw_views.cgw_gateway_settings,
+        name="cgw-gateway-settings",
+    ),
+    path(
+        "cgw/<int:pk>/reboot/",
+        cgw_views.cgw_gateway_reboot,
+        name="cgw-gateway-reboot",
+    ),
+    path(
+        "cgw/<int:pk>/alerts/",
+        cgw_views.cgw_gateway_alerts,
+        name="cgw-gateway-alerts",
+    ),
+    path(
+        "cgw/<int:pk>/alert/<int:alert_pk>/ack/",
+        cgw_views.cgw_gateway_alert_ack,
+        name="cgw-gateway-alert-ack",
+    ),
+    path("cgw/board/<int:pk>/", cgw_views.cgw_board, name="cgw-board"),
+    path(
+        "cgw/board/<int:pk>/history/",
+        cgw_views.cgw_board_history,
+        name="cgw-board-history",
+    ),
+    path(
+        "cgw/board/<int:pk>/floors/",
+        cgw_views.cgw_board_floors,
+        name="cgw-board-floors",
+    ),
+    path(
+        "cgw/board/<int:pk>/refresh/",
+        cgw_views.cgw_board_refresh,
+        name="cgw-board-refresh",
+    ),
+    path(
+        "cgw/board/<int:pk>/entries/",
+        cgw_views.cgw_board_entries,
+        name="cgw-board-entries",
+    ),
+    path(
+        "cgw/board/<int:pk>/resend/",
+        cgw_views.cgw_board_resend,
+        name="cgw-board-resend",
+    ),
+    path(
+        "cgw/<int:pk>/device/<str:kind>/<int:child_pk>/<str:action>/",
+        cgw_views.cgw_child_state,
+        name="cgw-child-state",
+    ),
     path("access/", access_views.access_control, name="access-control"),
     path(
         "access/schedules/",

@@ -1,47 +1,47 @@
-{% load i18n %}{% with terminal=device.ebkn_terminal %}
-<div class="d-block oh-kanban-card__biometric-actions" style="display: flex !important; justify-content: space-between">
-    <div>
+{% load i18n device_ui %}{% with terminal=device.ebkn_terminal %}
+<div class="d-block oh-kanban-card__biometric-actions" style="display: flex !important; justify-content: space-between; align-items: flex-end; gap: 8px">
+    <div class="d-flex flex-wrap" style="gap: 6px">
         {% if perms.biometric.change_biometricdevices %}
             {% if terminal.state == "pending" %}
                 <a hx-post="{% url 'ebkn-set-state' device.id 'approve' %}" hx-swap="none"
                     hx-on-htmx-after-request="$('.reload-record').click()"
-                    class="oh-checkpoint-badge text-success mr-2">{% trans "Approve" %}</a>
+                    class="{% btn 'success' %}">{% trans "Approve" %}</a>
             {% endif %}
             {% if terminal.state == "blocked" %}
                 <a hx-post="{% url 'ebkn-set-state' device.id 'unblock' %}" hx-swap="none"
                     hx-on-htmx-after-request="$('.reload-record').click()"
-                    class="oh-checkpoint-badge text-info mr-2">{% trans "Unblock" %}</a>
+                    class="{% btn %}">{% trans "Unblock" %}</a>
             {% else %}
                 <a hx-post="{% url 'ebkn-set-state' device.id 'block' %}" hx-swap="none"
                     hx-confirm="{% trans 'Block this terminal? It is disconnected at once and its recognitions are refused.' %}"
                     hx-on-htmx-after-request="$('.reload-record').click()"
-                    class="oh-checkpoint-badge text-danger mr-2">{% trans "Block" %}</a>
+                    class="{% btn 'danger' %}">{% trans "Block" %}</a>
             {% endif %}
             {% if terminal.status == "online" %}
                 <a hx-post="{% url 'ebkn-sync-time' device.id %}"
                     data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
                     hx-target="#BiometricDeviceTestFormTarget"
-                    class="oh-checkpoint-badge text-info mr-2">{% trans "Sync time" %}</a>
+                    class="{% btn %}">{% trans "Sync time" %}</a>
                 <a hx-get="{% url 'ebkn-time-zone' device.id %}"
                     data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
                     hx-target="#BiometricDeviceTestFormTarget"
-                    class="oh-checkpoint-badge text-info mr-2">{% trans "Time zone" %}</a>
+                    class="{% btn %}">{% trans "Time zone" %}</a>
                 <a hx-get="{% url 'ebkn-fetch-logs' device.id %}"
                     data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
                     hx-target="#BiometricDeviceTestFormTarget"
-                    class="oh-checkpoint-badge text-secondary mr-2">{% trans "Fetch logs" %}</a>
+                    class="{% btn %}">{% trans "Fetch logs" %}</a>
             {% endif %}
         {% endif %}
         {% if device.device_direction == "first_last" and perms.attendance.change_attendance %}
         <a hx-get="{% url 'ebkn-recalculate' device.id %}"
             data-toggle="oh-modal-toggle" data-target="#BiometricDeviceTestModal"
             hx-target="#BiometricDeviceTestFormTarget"
-            class="oh-checkpoint-badge text-secondary mr-2">{% trans "Recalculate" %}</a>
+            class="{% btn %}">{% trans "Recalculate" %}</a>
         {% endif %}
-        <a href="{% url 'ebkn-terminal-employees' device.id %}" class="oh-checkpoint-badge text-secondary mr-2">{% trans "Employees" %}</a>
+        <a href="{% url 'ebkn-terminal-employees' device.id %}" class="{% btn %}">{% trans "Employees" %}</a>
         <a href="#" onclick="navigator.clipboard && navigator.clipboard.writeText('ws://' + location.hostname + ':8770/'); return false;"
             title="{% trans 'Server address to enter in the terminal menu (LAN). Production: wss://<domain>/ebkn/' %}"
-            class="oh-checkpoint-badge text-secondary">{% trans "Copy server address" %}</a>
+            class="{% btn %}">{% trans "Copy server address" %}</a>
     </div>
     <input type="checkbox" class="oh-input oh-input__checkbox biometric-device-instance w-fit"
         value="{{ device.id }}" onclick="event.stopPropagation()"

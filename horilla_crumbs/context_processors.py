@@ -138,6 +138,9 @@ BREADCRUMB_URL_NAMES = {
     "standard": "Standard Reports",
     "explorer": "Explorer",
     "work-status": _("Work Status"),
+    # Canopi Gateways (specs/005-cgw-lift-gateway): /biometric/cgw/board/<pk>/.
+    "cgw": _("Gateways"),
+    "board": _("Lift"),
 }
 
 # Pages whose crumb is named by the page, not by the URL word it ends in: the steps of a new
@@ -147,6 +150,7 @@ CRUMB_NAMES_BY_URL_NAME = {
     "payroll-batch-review": _("Review"),
     "payroll-batch-progress": _("Progress"),
     "payroll-batch-inputs": _("Inputs"),
+    "cgw-board-history": _("Lift history"),
 }
 
 sidebar_urls = [

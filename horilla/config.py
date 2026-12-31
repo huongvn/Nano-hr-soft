@@ -36,10 +36,13 @@ def sidebar(request):
         request.MENUS = []
         MENUS = request.MENUS
 
-        for app in base_dir_apps:
+        for entry in base_dir_apps:
+            # "app" loads app.sidebar; "app:module" loads app.module, so one
+            # app can add a second top-level menu.
+            app, _sep, module = entry.partition(":")
             if apps.is_installed(app):
                 try:
-                    sidebar = importlib.import_module(app + ".sidebar")
+                    sidebar = importlib.import_module(f"{app}.{module or 'sidebar'}")
 
                 except Exception as e:
                     logger.error(e)

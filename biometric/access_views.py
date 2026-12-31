@@ -241,9 +241,22 @@ def access_level_form(request, pk=None):
             "level": level,
             "assignments": assignments,
             "schedule_weeks": schedule_weeks,
+            "direct_floors": _direct_floors(),
             "start_step": _level_error_step(form),
         },
     )
+
+
+def _direct_floors():
+    """Floors of direct-mode lifts, for the wizard's warning (005, D32)."""
+    from biometric.models import LiftFloor
+
+    return {
+        str(f.pk): {"board": str(f.board), "lobby": f.is_lobby}
+        for f in LiftFloor.objects.select_related("board").filter(
+            board__state="approved", board__gateway__lift_mode="direct"
+        )
+    }
 
 
 def _level_error_step(form):
@@ -254,7 +267,7 @@ def _level_error_step(form):
         return 4
     if any(f in form.errors for f in ("name", "company_id", "schedule")):
         return 1
-    if "devices" in form.errors:
+    if "devices" in form.errors or "floors" in form.errors:
         return 2
     if any(f in form.errors for f in ("employees", "departments", "companies")):
         return 3
@@ -370,6 +383,8 @@ def access_employee(request, employee_id):
             "dates": {"from": valid_from, "to": valid_to, "source": source},
             "status_today": access.status_today(employee),
             "can_manage": request.user.has_perm(MANAGE),
+            "lift_rows": access.describe_lift(employee),
+            "can_view_devices": request.user.has_perm(VIEW),
         },
     )
 
