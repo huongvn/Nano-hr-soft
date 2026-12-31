@@ -31,7 +31,7 @@
             <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'unblock' %}">{% csrf_token %}
                 <button type="submit" class="{% btn 'default' 'md' %}">{% trans "Unblock" %}</button></form>
             {% else %}
-            <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'block' %}" onsubmit="return confirm('{% trans "Block this gateway? Its devices stop reaching the app." %}')">{% csrf_token %}
+            <form method="post" action="{% url 'cgw-gateway-state' gw.pk 'block' %}" onsubmit="return confirm('{% trans "Block this gateway? Its devices stop reaching the app."|escapejs %}')">{% csrf_token %}
                 <button type="submit" class="{% btn 'danger' 'md' %}">{% trans "Block" %}</button></form>
             {% endif %}
         </div>
@@ -164,7 +164,7 @@
             <div class="oh-card p-3 h-100">
                 <div class="fw-bold mb-2">{% trans "Restart" %}</div>
                 <p class="text-muted" style="font-size: 0.85rem">{% trans "The gateway answers before it reboots; no firmware upgrade is available." %}</p>
-                <form method="post" action="{% url 'cgw-gateway-reboot' gw.pk %}" onsubmit="return confirm('{% trans "Restart this gateway? Connected devices will go offline." %}')">{% csrf_token %}
+                <form method="post" action="{% url 'cgw-gateway-reboot' gw.pk %}" onsubmit="return confirm('{% trans "Restart this gateway? Connected devices will go offline."|escapejs %}')">{% csrf_token %}
                     <input type="hidden" name="confirm" value="yes">
                     <button type="submit" class="{% btn 'danger' 'md' %}">{% trans "Restart gateway" %}</button>
                 </form>

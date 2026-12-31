@@ -21,7 +21,7 @@
                 {% if can_manage %}
                 <div class="oh-sticky-table__td">
                     {% if row.enabled %}
-                    <form method="post" action="{% url 'access-validity-switch' %}" onsubmit="return confirm('{% trans "Switch validity dates off? The terminals stop checking dates." %}')">
+                    <form method="post" action="{% url 'access-validity-switch' %}" onsubmit="return confirm('{% trans "Switch validity dates off? The terminals stop checking dates."|escapejs %}')">
                         {% csrf_token %}
                         <input type="hidden" name="company_id" value="{{ row.company.pk }}"><input type="hidden" name="on" value="0">
                         <button type="submit" class="oh-btn oh-btn--light-bkg">{% trans "Switch off" %}</button>

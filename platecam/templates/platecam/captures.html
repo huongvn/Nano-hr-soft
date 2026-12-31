@@ -1,0 +1,97 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Plate captures" %}</div>
+                <div class="text-muted" style="font-size: 0.85rem">{% trans "Photos pulled from plate cameras for FaceID events, with the plate read by OCR." %}</div>
+            </div>
+        </div>
+        {% if can_manage %}
+        <div class="oh-main__titlebar oh-main__titlebar--right d-flex flex-wrap" style="gap: 8px">
+            <a href="{% url 'platecam-cameras' %}" class="{% btn 'default' 'md' %}"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>{% trans "Cameras" %}</a>
+            <a href="{% url 'platecam-vehicles' %}" class="{% btn 'default' 'md' %}"><ion-icon name="car-outline" aria-hidden="true"></ion-icon>{% trans "Vehicle registry" %}</a>
+        </div>
+        {% endif %}
+    </section>
+
+    <form method="get" class="oh-card p-3 mb-3 d-flex flex-wrap align-items-end" style="gap: 12px" aria-label="{% trans 'Filter plate captures' %}">
+        <div>
+            <label class="oh-label" for="cFrom">{% trans "From" %}</label>
+            <input type="date" class="oh-input" id="cFrom" name="date_from" value="{{ filters.date_from }}">
+        </div>
+        <div>
+            <label class="oh-label" for="cTo">{% trans "To" %}</label>
+            <input type="date" class="oh-input" id="cTo" name="date_to" value="{{ filters.date_to }}">
+        </div>
+        <div>
+            <label class="oh-label" for="cEmployee">{% trans "Employee" %}</label>
+            <select class="oh-select" id="cEmployee" name="employee">
+                <option value="">{% trans "Everyone" %}</option>
+                {% for employee in employees %}<option value="{{ employee.pk }}" {% if filters.employee == employee.pk|stringformat:"s" %}selected{% endif %}>{{ employee.get_full_name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="oh-label" for="cPlate">{% trans "Plate" %}</label>
+            <input type="text" class="oh-input" id="cPlate" name="plate" value="{{ filters.plate }}" placeholder="ABC-123.45">
+        </div>
+        <div>
+            <label class="oh-label" for="cCamera">{% trans "Camera" %}</label>
+            <select class="oh-select" id="cCamera" name="camera">
+                <option value="">{% trans "All cameras" %}</option>
+                {% for camera in cameras %}<option value="{{ camera.pk }}" {% if filters.camera == camera.pk|stringformat:"s" %}selected{% endif %}>{{ camera.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="oh-label" for="cMatch">{% trans "Registry" %}</label>
+            <select class="oh-select" id="cMatch" name="match">
+                <option value="">{% trans "All" %}</option>
+                <option value="matched" {% if filters.match == "matched" %}selected{% endif %}>{% trans "Matched" %}</option>
+                <option value="unknown" {% if filters.match == "unknown" %}selected{% endif %}>{% trans "Unknown plate" %}</option>
+            </select>
+        </div>
+        <button type="submit" class="{% btn 'primary' 'md' %}">{% trans "Filter" %}</button>
+    </form>
+
+    <div class="oh-sticky-table">
+        <div class="oh-sticky-table__table">
+            <div class="oh-sticky-table__thead">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__th">{% trans "Time" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Employee" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Terminal" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Plate" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Camera" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "State" %}</div>
+                    <div class="oh-sticky-table__th">{% trans "Vehicle" %}</div>
+                </div>
+            </div>
+            <div class="oh-sticky-table__tbody">
+                {% for capture in page %}
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__td"><a href="{% url 'platecam-capture' capture.pk %}">{{ capture.event_at|date:"Y-m-d H:i:s" }}</a></div>
+                    <div class="oh-sticky-table__td">{% if capture.employee %}{{ capture.employee.get_full_name }}{% else %}—{% endif %}</div>
+                    <div class="oh-sticky-table__td">{{ capture.terminal_serial|default:"—" }}</div>
+                    <div class="oh-sticky-table__td">{% if capture.plate %}<strong>{{ capture.plate }}</strong>{% else %}<span class="text-muted">{% trans "No plate read" %}</span>{% endif %}{% if capture.low_confidence %} <span class="text-amber-700" style="font-size: 0.75rem">{% trans "Low confidence" %}</span>{% endif %}</div>
+                    <div class="oh-sticky-table__td">{{ capture.camera_name|default:"—" }}</div>
+                    <div class="oh-sticky-table__td">{% include "platecam/_status.html" with state=capture.state %}</div>
+                    <div class="oh-sticky-table__td">{% if capture.vehicle %}{{ capture.vehicle.employee.get_full_name|default:capture.vehicle.plate }}{% elif capture.plate_key %}<span class="text-amber-700">{% trans "Unknown plate" %}</span>{% else %}—{% endif %}</div>
+                </div>
+                {% empty %}
+                <div class="oh-sticky-table__tr"><div class="oh-sticky-table__sd text-muted">{% trans "No plate captures match." %}</div></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% if page.has_other_pages %}
+    <nav class="mt-3 d-flex align-items-center" style="gap: 8px" aria-label="{% trans 'Pages' %}">
+        {% if page.has_previous %}<a class="{% btn 'default' 'sm' %}" href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}">{% trans "Previous" %}</a>{% endif %}
+        <span class="text-muted" style="font-size: 0.85rem">{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
+        {% if page.has_next %}<a class="{% btn 'default' 'sm' %}" href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}">{% trans "Next" %}</a>{% endif %}
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

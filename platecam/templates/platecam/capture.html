@@ -1,0 +1,128 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <a href="{% url 'platecam-captures' %}" class="d-inline-flex align-items-center mb-1" style="gap: 4px">
+                    <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{% trans "Captures" %}
+                </a>
+                <div class="oh-main__titlebar-title fw-bold mb-0 d-flex align-items-center flex-wrap" style="gap: 10px">
+                    {% if capture.plate %}{{ capture.plate }}{% else %}{% trans "No plate read" %}{% endif %}
+                    {% include "platecam/_status.html" with state=capture.state %}
+                    {% if capture.low_confidence %}<span class="text-amber-700" style="font-size: 0.8rem">{% trans "Low confidence" %}</span>{% endif %}
+                    {% if capture.several_plates %}<span class="text-amber-700" style="font-size: 0.8rem">{% trans "Several plates in the photo" %}</span>{% endif %}
+                </div>
+                <div class="text-muted" style="font-size: 0.85rem">{{ capture.event_at|date:"Y-m-d H:i:s" }} · {{ capture.camera_name|default:"—" }} · {{ capture.terminal_serial|default:"—" }}</div>
+                {% if capture.last_error %}<div class="text-red-700" style="font-size: 0.85rem">{{ capture.last_error }}</div>{% endif %}
+            </div>
+        </div>
+        {% if can_manage %}
+        <div class="oh-main__titlebar oh-main__titlebar--right d-flex flex-wrap" style="gap: 8px">
+            {% if capture.image %}
+            <form method="post" action="{% url 'platecam-capture-reread' capture.pk %}">{% csrf_token %}
+                <button type="submit" class="{% btn 'default' 'md' %}"><ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>{% trans "Read again" %}</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <div class="row" style="row-gap: 16px">
+        <div class="col-12 col-lg-7">
+            <div class="oh-card p-3 h-100">
+                <div class="fw-bold mb-2">{% trans "Photo" %}</div>
+                {% if capture.image %}
+                <a href="{{ capture.image.url }}" target="_blank" rel="noopener">
+                    <img src="{{ capture.image.url }}" alt="{% trans 'Camera snapshot' %}" style="max-width: 100%; border-radius: 6px">
+                </a>
+                {% else %}<p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "No photo was taken." %}</p>{% endif %}
+                {% if capture.crop %}
+                <div class="mt-2"><span class="text-muted" style="font-size: 0.8rem">{% trans "Plate crop" %}:</span><br><img src="{{ capture.crop.url }}" alt="{% trans 'Plate crop' %}" style="max-height: 80px; border-radius: 4px"></div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-12 col-lg-5">
+            <div class="oh-card p-3 h-100" style="font-size: 0.88rem">
+                <div class="fw-bold mb-2">{% trans "Details" %}</div>
+                <table style="width: 100%; border-collapse: collapse">
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Employee" %}</td><td>{% if capture.employee %}{{ capture.employee.get_full_name }}{% else %}—{% endif %}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Terminal" %}</td><td>{{ capture.terminal_serial|default:"—" }}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Event" %}</td><td>{{ capture.event_kind|default:"—" }}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Camera" %}</td><td>{{ capture.camera_name|default:"—" }}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Confidence" %}</td><td>{% if capture.confidence != None %}{{ capture.confidence|floatformat:2 }}{% else %}—{% endif %}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "OCR model" %}</td><td>{{ capture.ocr_model|default:"—" }}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Vehicle" %}</td><td>{% if capture.vehicle %}{{ capture.vehicle.plate }}{% if capture.vehicle.employee %} · {{ capture.vehicle.employee.get_full_name }}{% endif %}{% if capture.vehicle.note %} · {{ capture.vehicle.note }}{% endif %}{% elif capture.plate_key %}<span class="text-amber-700">{% trans "Unknown plate" %}</span>{% else %}—{% endif %}</td></tr>
+                    {% if capture.vehicle and not capture.vehicle.enabled %}<tr><td></td><td class="text-muted" style="font-size: 0.8rem">{% trans "This vehicle is disabled in the registry." %}</td></tr>{% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4" style="row-gap: 16px">
+        <div class="col-12 col-lg-6">
+            <div class="oh-card p-3 h-100">
+                <div class="fw-bold mb-2">{% trans "Readings" %}</div>
+                <table style="width: 100%; font-size: 0.85rem; border-collapse: collapse">
+                    <thead><tr class="text-muted" style="text-align: left">
+                        <th style="padding: 2px 8px 6px 0">{% trans "When" %}</th>
+                        <th style="padding: 2px 8px 6px 0">{% trans "Kind" %}</th>
+                        <th style="padding: 2px 8px 6px 0">{% trans "Plate" %}</th>
+                        <th style="padding: 2px 8px 6px 0">{% trans "Confidence" %}</th>
+                        <th style="padding: 2px 8px 6px 0">{% trans "Model" %}</th>
+                        <th style="padding: 2px 0 6px">{% trans "By" %}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for reading in readings %}
+                    <tr style="border-top: 1px solid; border-color: inherit" class="border-gray-200">
+                        <td style="padding: 4px 8px 4px 0">{{ reading.at|date:"Y-m-d H:i:s" }}</td>
+                        <td style="padding: 4px 8px 4px 0">{{ reading.get_kind_display }}</td>
+                        <td style="padding: 4px 8px 4px 0">{{ reading.plate|default:"—" }}</td>
+                        <td style="padding: 4px 8px 4px 0">{% if reading.confidence != None %}{{ reading.confidence|floatformat:2 }}{% else %}—{% endif %}</td>
+                        <td style="padding: 4px 8px 4px 0">{{ reading.model_version|default:"—" }}</td>
+                        <td style="padding: 4px 0">{{ reading.by_user|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-muted" style="padding: 6px 0">{% trans "No plate readings yet." %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if can_manage %}
+        <div class="col-12 col-lg-6">
+            <div class="oh-card p-3 h-100">
+                <div class="fw-bold mb-2">{% trans "Correct plate" %}</div>
+                <form method="post" action="{% url 'platecam-capture-correct' capture.pk %}">{% csrf_token %}
+                    <label class="oh-label" for="id_plate">{% trans "Plate" %}</label>
+                    {{ correction_form.plate }}
+                    <button type="submit" class="{% btn 'primary' 'md' %} mt-2">{% trans "Save correction" %}</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if can_manage and capture.plate_key and not capture.vehicle %}
+    <div class="oh-card p-3 mt-4">
+        <div class="fw-bold mb-2">{% trans "Add to vehicle registry" %}</div>
+        <form method="post" action="{% url 'platecam-capture-vehicle' capture.pk %}" class="d-flex flex-wrap align-items-end" style="gap: 12px">{% csrf_token %}
+            <input type="hidden" name="plate" value="{{ capture.plate }}">
+            <input type="hidden" name="company_id" value="{{ capture.company_id_id|default:'' }}">
+            <input type="hidden" name="enabled" value="on">
+            <div>
+                <label class="oh-label" for="id_employee">{% trans "Employee" %}</label>
+                {{ vehicle_form.employee }}
+            </div>
+            <div>
+                <label class="oh-label" for="id_note">{% trans "Note" %}</label>
+                {{ vehicle_form.note }}
+            </div>
+            <button type="submit" class="{% btn 'primary' 'md' %}">{% trans "Add vehicle" %}</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

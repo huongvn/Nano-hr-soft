@@ -36,7 +36,7 @@
                 <div class="oh-sticky-table__td">
                     <div class="oh-btn-group">
                         <a href="{% url 'access-level-edit' row.level.pk %}" class="oh-btn oh-btn--light-bkg" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}"><ion-icon name="create-outline"></ion-icon></a>
-                        <form method="post" action="{% url 'access-level-delete' row.level.pk %}" onsubmit="return confirm('{% trans "Delete this access level? Its employees go back to their other levels, or to unrestricted." %}')">
+                        <form method="post" action="{% url 'access-level-delete' row.level.pk %}" onsubmit="return confirm('{% trans "Delete this access level? Its employees go back to their other levels, or to unrestricted."|escapejs %}')">
                             {% csrf_token %}
                             <button type="submit" class="oh-btn oh-btn--danger-outline" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}"><ion-icon name="trash-outline"></ion-icon></button>
                         </form>

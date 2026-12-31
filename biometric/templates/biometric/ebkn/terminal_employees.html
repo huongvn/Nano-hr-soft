@@ -138,7 +138,7 @@
                                 </button>
                             </form>
                             <form method="post" action="{% url 'ebkn-unassign' device.id row.mapping.pk %}"
-                                onsubmit="return confirm('{% trans "Remove this employee from the terminal? Their face is deleted from the terminal too." %}')">
+                                onsubmit="return confirm('{% trans "Remove this employee from the terminal? Their face is deleted from the terminal too."|escapejs %}')">
                                 {% csrf_token %}
                                 <button type="submit" class="{% btn 'danger' 'icon' %}" title="{% trans 'Remove from terminal' %}" aria-label="{% trans 'Remove from terminal' %}">
                                     <ion-icon name="trash-outline"></ion-icon>

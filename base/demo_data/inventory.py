@@ -37,6 +37,7 @@ SIDEBAR_DEMO_MODELS: tuple[tuple[str, str], ...] = (
     ("report", "ReportTemplate"),
     ("biometric", "AccessSchedule"),
     ("biometric", "AccessLevel"),
+    ("platecam", "PlateCamera"),
     ("base", "ShiftRequest"),
     ("base", "WorkTypeRequest"),
     ("base", "Holidays"),

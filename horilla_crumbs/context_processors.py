@@ -141,6 +141,11 @@ BREADCRUMB_URL_NAMES = {
     # Canopi Gateways (specs/005-cgw-lift-gateway): /biometric/cgw/board/<pk>/.
     "cgw": _("Gateways"),
     "board": _("Lift"),
+    # Plate cameras (specs/006-plate-cameras): /platecam/<screen>/...
+    "platecam": _("Vehicles"),
+    "captures": _("Captures"),
+    "cameras": _("Cameras"),
+    "vehicles": _("Vehicle registry"),
 }
 
 # Pages whose crumb is named by the page, not by the URL word it ends in: the steps of a new

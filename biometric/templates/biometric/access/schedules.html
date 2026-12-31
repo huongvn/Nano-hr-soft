@@ -34,7 +34,7 @@
                 <div class="oh-sticky-table__td">
                     <div class="oh-btn-group">
                         <a href="{% url 'access-schedule-edit' row.schedule.pk %}" class="oh-btn oh-btn--light-bkg" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}"><ion-icon name="create-outline"></ion-icon></a>
-                        <form method="post" action="{% url 'access-schedule-delete' row.schedule.pk %}" onsubmit="return confirm('{% trans "Delete this schedule?" %}')">
+                        <form method="post" action="{% url 'access-schedule-delete' row.schedule.pk %}" onsubmit="return confirm('{% trans "Delete this schedule?"|escapejs %}')">
                             {% csrf_token %}
                             <button type="submit" class="oh-btn oh-btn--danger-outline" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}"><ion-icon name="trash-outline"></ion-icon></button>
                         </form>

@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     "horilla_automations",
     "horilla_api",
     "biometric",
+    "platecam",
     "helpdesk",
     "offboarding",
     "horilla_backup",
@@ -117,6 +118,7 @@ OPTIONAL_APPS = {
     "pms",
     "project",
     "recruitment",
+    "platecam",
 }
 # An app must go when one it is built on goes: its models or migrations
 # reference that app directly.
@@ -517,11 +519,32 @@ HORILLA_EBKN_MAX_MESSAGE_BYTES = env.int(
 # Seconds to wait for a terminal's reply to one request.
 HORILLA_EBKN_REQUEST_TIMEOUT = env.int("HORILLA_EBKN_REQUEST_TIMEOUT", default=10)
 
+# Plate cameras (platecam, specs/006-plate-cameras).
+# A FaceID event older than this (seconds) is skipped, never photographed late.
+HORILLA_PLATE_CAPTURE_WINDOW = env.int("HORILLA_PLATE_CAPTURE_WINDOW", default=120)
+# Seconds to wait for a camera snapshot or the ONVIF/RTSP call.
+HORILLA_PLATE_SNAPSHOT_TIMEOUT = env.float(
+    "HORILLA_PLATE_SNAPSHOT_TIMEOUT", default=5.0
+)
+# Seconds between two idle polls of the plate-camera worker.
+HORILLA_PLATE_WORKER_INTERVAL = env.float("HORILLA_PLATE_WORKER_INTERVAL", default=1.0)
+# Plate readings below this confidence are flagged and not matched to the registry.
+HORILLA_PLATE_OCR_MIN_CONFIDENCE = env.float(
+    "HORILLA_PLATE_OCR_MIN_CONFIDENCE", default=0.7
+)
+# Days a plate capture and its files are kept (default 90, like EBKN snapshots).
+HORILLA_PLATE_RETENTION_DAYS = env.int("HORILLA_PLATE_RETENTION_DAYS", default=90)
+# ONNX ALPR detector/OCR model (name or path inside the model volume) and version.
+HORILLA_PLATE_OCR_DETECTOR = env("HORILLA_PLATE_OCR_DETECTOR", default="")
+HORILLA_PLATE_OCR_MODEL = env("HORILLA_PLATE_OCR_MODEL", default="")
+HORILLA_PLATE_OCR_VERSION = env("HORILLA_PLATE_OCR_VERSION", default="")
+
 SIDEBARS = [
     "employee",
     "attendance",
     "biometric:devices_sidebar",  # Devices (specs/005-cgw-lift-gateway)
     "biometric",  # Access Control (specs/004-access-control)
+    "platecam",  # Vehicles (specs/006-plate-cameras)
     "leave",
     "payroll",
     "recruitment",
