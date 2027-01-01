@@ -10,8 +10,8 @@
                 </a>
                 <div class="oh-main__titlebar-title fw-bold mb-0 d-flex align-items-center flex-wrap" style="gap: 10px">
                     {% if capture.plate %}{{ capture.plate }}{% else %}{% trans "No plate read" %}{% endif %}
-                    {% include "platecam/_status.html" with state=capture.state %}{% if capture.is_delayed %} {% include "platecam/_status.html" with state="delayed" %}{% endif %}
-                    {% if capture.low_confidence %}<span class="text-amber-700" style="font-size: 0.8rem">{% trans "Low confidence" %}</span>{% endif %}
+                    {% if not capture.review %}{% include "platecam/_status.html" with state=capture.state %}{% endif %}{% if capture.is_delayed %} {% include "platecam/_status.html" with state="delayed" %}{% endif %}
+                    {% include "platecam/_review.html" %}
                     {% if capture.several_plates %}<span class="text-amber-700" style="font-size: 0.8rem">{% trans "Several plates in the photo" %}</span>{% endif %}
                 </div>
                 <div class="text-muted" style="font-size: 0.85rem">{{ capture.event_at|date:"Y-m-d H:i:s" }} · {{ capture.camera_name|default:"—" }} · {{ capture.terminal_serial|default:"—" }}</div>
@@ -30,6 +30,16 @@
         {% endif %}
     </section>
 
+    {% if capture.needs_checking %}
+    <div class="oh-card p-3 mb-3" style="font-size: 0.88rem">
+        <div class="fw-bold mb-1">{% trans "Why this plate needs checking" %}</div>
+        <ul class="mb-2" style="padding-left: 18px; list-style: disc">{% for reason in capture.reason_labels %}<li>{{ reason }}</li>{% endfor %}</ul>
+        {% if capture.suggested_plate %}<div class="mb-2">{% trans "Registered to this person:" %} <strong>{{ capture.suggested_plate }}</strong></div>{% endif %}
+        {% if can_manage %}{% include "platecam/_settle.html" with back="" %}
+        <div class="text-muted mt-2" style="font-size: 0.8rem">{% trans "Neither is right? Type the plate under Correct plate." %}</div>{% endif %}
+    </div>
+    {% endif %}
+
     <div class="row" style="row-gap: 16px">
         <div class="col-12 col-lg-7">
             <div class="oh-card p-3 h-100">
@@ -41,6 +51,13 @@
                 {% else %}<p class="text-muted mb-0" style="font-size: 0.85rem">{% trans "No photo was taken." %}</p>{% endif %}
                 {% if capture.crop %}
                 <div class="mt-2"><span class="text-muted" style="font-size: 0.8rem">{% trans "Plate crop" %}:</span><br><img src="{{ capture.crop.url }}" alt="{% trans 'Plate crop' %}" style="max-height: 80px; border-radius: 4px"></div>
+                {% endif %}
+                {% if more_photos %}
+                <div class="mt-3"><span class="text-muted" style="font-size: 0.8rem">{% trans "Other photos of this recognition, kept until the plate is settled:" %}</span>
+                    <div class="d-flex flex-wrap mt-1" style="gap: 8px">
+                    {% for photo in more_photos %}<a href="{{ photo.image.url }}" target="_blank" rel="noopener"><img src="{{ photo.image.url }}" alt="{% blocktrans with number=photo.number %}Photo {{ number }}{% endblocktrans %}" style="height: 90px; border-radius: 4px"></a>{% endfor %}
+                    </div>
+                </div>
                 {% endif %}
             </div>
         </div>
@@ -55,7 +72,7 @@
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Camera" %}</td><td>{{ capture.camera_name|default:"—" }}</td></tr>
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Confidence" %}</td><td>{% if capture.confidence != None %}{{ capture.confidence|floatformat:2 }}{% else %}—{% endif %}</td></tr>
                     <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "OCR model" %}</td><td>{{ capture.ocr_model|default:"—" }}</td></tr>
-                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Vehicle" %}</td><td>{% if capture.vehicle %}{{ capture.vehicle.plate }}{% if capture.vehicle.employee %} · {{ capture.vehicle.employee.get_full_name }}{% if not capture.vehicle.employee.is_active %} <span class="text-muted">({% trans "Inactive employee" %})</span>{% endif %}{% else %} · <span class="text-muted">{% trans "No owner" %}</span>{% endif %}{% if capture.vehicle.note %} · {{ capture.vehicle.note }}{% endif %}{% elif capture.low_confidence %}<span class="text-amber-700">{% trans "Low confidence — not matched" %}</span>{% elif capture.plate_key %}<span class="text-amber-700">{% trans "Unknown plate" %}</span>{% else %}—{% endif %}</td></tr>
+                    <tr><td class="text-muted" style="padding: 2px 12px 2px 0">{% trans "Vehicle" %}</td><td>{% if capture.vehicle %}{{ capture.vehicle.plate }}{% if capture.vehicle.employee %} · {{ capture.vehicle.employee.get_full_name }}{% if not capture.vehicle.employee.is_active %} <span class="text-muted">({% trans "Inactive employee" %})</span>{% endif %}{% else %} · <span class="text-muted">{% trans "No owner" %}</span>{% endif %}{% if capture.vehicle.note %} · {{ capture.vehicle.note }}{% endif %}{% elif capture.needs_checking %}<span class="text-amber-700">{% trans "Needs checking — not matched" %}</span>{% elif capture.plate_key %}<span class="text-amber-700">{% trans "Unknown plate" %}</span>{% else %}—{% endif %}</td></tr>
                     {% if capture.vehicle and not capture.vehicle.enabled %}<tr><td></td><td class="text-muted" style="font-size: 0.8rem">{% trans "This vehicle is disabled in the registry." %}</td></tr>{% endif %}
                     {% if capture.is_other_owner %}<tr><td></td><td class="text-red-700" style="font-size: 0.8rem"><strong>{% trans "Another person's vehicle" %}</strong><br>{% trans "The photo may show the next vehicle in the lane, or this one was borrowed." %}</td></tr>{% endif %}
                 </table>
@@ -71,6 +88,7 @@
                     <thead><tr class="text-muted" style="text-align: left">
                         <th style="padding: 2px 8px 6px 0">{% trans "When" %}</th>
                         <th style="padding: 2px 8px 6px 0">{% trans "Kind" %}</th>
+                        <th style="padding: 2px 8px 6px 0">{% trans "Photo" %}</th>
                         <th style="padding: 2px 8px 6px 0">{% trans "Plate" %}</th>
                         <th style="padding: 2px 8px 6px 0">{% trans "Confidence" %}</th>
                         <th style="padding: 2px 8px 6px 0">{% trans "Model" %}</th>
@@ -81,13 +99,14 @@
                     <tr style="border-top: 1px solid; border-color: inherit" class="border-gray-200">
                         <td style="padding: 4px 8px 4px 0">{{ reading.at|date:"Y-m-d H:i:s" }}</td>
                         <td style="padding: 4px 8px 4px 0">{{ reading.get_kind_display }}</td>
+                        <td style="padding: 4px 8px 4px 0">{{ reading.photo_number|default:"—" }}</td>
                         <td style="padding: 4px 8px 4px 0">{{ reading.plate|default:"—" }}</td>
                         <td style="padding: 4px 8px 4px 0">{% if reading.confidence != None %}{{ reading.confidence|floatformat:2 }}{% else %}—{% endif %}</td>
                         <td style="padding: 4px 8px 4px 0">{{ reading.model_version|default:"—" }}</td>
                         <td style="padding: 4px 0">{{ reading.by_user|default:"—" }}</td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="6" class="text-muted" style="padding: 6px 0">{% trans "No plate readings yet." %}</td></tr>
+                    <tr><td colspan="7" class="text-muted" style="padding: 6px 0">{% trans "No plate readings yet." %}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
@@ -108,7 +127,7 @@
         {% endif %}
     </div>
 
-    {% if can_manage and capture.plate_key and not capture.vehicle %}
+    {% if can_manage and capture.plate_key and not capture.vehicle and not capture.needs_checking %}
     <div class="oh-card p-3 mt-4">
         <div class="fw-bold mb-2">{% trans "Add to vehicle registry" %}</div>
         <form method="post" action="{% url 'platecam-capture-vehicle' capture.pk %}" class="d-flex flex-wrap align-items-end" style="gap: 12px">{% csrf_token %}

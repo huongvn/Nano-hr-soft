@@ -7,7 +7,6 @@ from django.test import TestCase
 from employee.models import EmployeeWorkInformation
 from horilla.testkit.factories import make_company, make_employee, make_user
 from platecam import worker
-from platecam.ocr import OcrReading
 
 from .fixtures import (
     jpeg_bytes,
@@ -16,6 +15,7 @@ from .fixtures import (
     make_pairing,
     make_role_user,
     make_terminal,
+    ocr_reading,
     temp_media,
 )
 
@@ -52,7 +52,7 @@ class MediaAccessTests(TestCase):
         make_log(self.terminal, employee=self.subject)
         with patch("platecam.worker.fetch_snapshot", return_value=jpeg_bytes()), patch(
             "platecam.worker.recognize_image",
-            return_value=OcrReading("30A-123.45", 0.9, box=(0, 0, 40, 20)),
+            return_value=ocr_reading("30A-123.45", 0.9, box=(0, 0, 40, 20)),
         ):
             worker.run_until_idle()
         from platecam.models import PlateCapture

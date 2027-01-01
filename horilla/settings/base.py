@@ -531,7 +531,7 @@ HORILLA_PLATE_SNAPSHOT_TIMEOUT = env.float(
 )
 # Seconds between two idle polls of the plate-camera worker.
 HORILLA_PLATE_WORKER_INTERVAL = env.float("HORILLA_PLATE_WORKER_INTERVAL", default=1.0)
-# Plate readings below this confidence are flagged and not matched to the registry.
+# Plate readings below this confidence need checking and are not matched to the registry.
 HORILLA_PLATE_OCR_MIN_CONFIDENCE = env.float(
     "HORILLA_PLATE_OCR_MIN_CONFIDENCE", default=0.7
 )
@@ -541,6 +541,8 @@ HORILLA_PLATE_RETENTION_DAYS = env.int("HORILLA_PLATE_RETENTION_DAYS", default=9
 HORILLA_PLATE_OCR_DETECTOR = env("HORILLA_PLATE_OCR_DETECTOR", default="")
 HORILLA_PLATE_OCR_MODEL = env("HORILLA_PLATE_OCR_MODEL", default="")
 HORILLA_PLATE_OCR_VERSION = env("HORILLA_PLATE_OCR_VERSION", default="")
+# The model that must read the same plate before it is accepted (008-plate-accuracy).
+HORILLA_PLATE_OCR_SECOND_MODEL = env("HORILLA_PLATE_OCR_SECOND_MODEL", default="")
 
 SIDEBARS = [
     "employee",

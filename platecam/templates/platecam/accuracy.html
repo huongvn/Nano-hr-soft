@@ -1,0 +1,57 @@
+{% extends 'index.html' %}
+{% load i18n device_ui %}
+{% block content %}
+<div class="oh-wrapper">
+    <section class="oh-main__topbar">
+        <div class="oh-main__titlebar oh-main__titlebar--left">
+            <div>
+                <div class="oh-main__titlebar-title fw-bold mb-0">{% trans "Plate accuracy" %}</div>
+                <div class="text-muted" style="font-size: 0.85rem">{% trans "How many plates the system accepted by itself, and how many of those were right." %}</div>
+            </div>
+        </div>
+    </section>
+
+    <form method="get" class="oh-card p-3 mb-3 d-flex flex-wrap align-items-end" style="gap: 12px" aria-label="{% trans 'Period' %}">
+        <div>
+            <label class="oh-label" for="aFrom">{% trans "From" %}</label>
+            <input type="date" class="oh-input" id="aFrom" name="date_from" value="{{ first }}">
+        </div>
+        <div>
+            <label class="oh-label" for="aTo">{% trans "To" %}</label>
+            <input type="date" class="oh-input" id="aTo" name="date_to" value="{{ last }}">
+        </div>
+        <button type="submit" class="{% btn 'primary' 'md' %}">{% trans "Show" %}</button>
+    </form>
+
+    <div class="row" style="row-gap: 16px">
+        <div class="col-12 col-lg-6">
+            <div class="oh-card p-3 h-100">
+                <div class="fw-bold mb-2">{% trans "Checked sample" %}</div>
+                {% if figures.checked %}
+                <div style="font-size: 2rem; line-height: 1.2"><strong>{{ figures.right_share|floatformat:1 }}%</strong> <span class="text-muted" style="font-size: 1rem">{% trans "right" %}</span></div>
+                <div style="font-size: 0.88rem">{% blocktrans with right=figures.sample_right checked=figures.checked %}{{ right }} of {{ checked }} checked plates were right.{% endblocktrans %}</div>
+                <div class="text-muted" style="font-size: 0.88rem">{% blocktrans with lowest=figures.lowest_share|floatformat:1 %}With this many checked, the true share may be as low as {{ lowest }}%.{% endblocktrans %}</div>
+                {% if figures.sample_unclear %}<div class="text-muted" style="font-size: 0.88rem">{% blocktrans with number=figures.sample_unclear %}{{ number }} could not be judged from the photo and are left out.{% endblocktrans %}</div>{% endif %}
+                {% else %}
+                <p class="mb-0" style="font-size: 0.88rem">{% trans "No accepted plate has been checked in this period yet, so its accuracy is not known." %}</p>
+                {% endif %}
+                <div class="text-muted mt-2" style="font-size: 0.8rem">{% blocktrans %}Check at least {{ goal }} plates, by day and by night, before relying on the figure.{% endblocktrans %}</div>
+                {% if can_manage %}<a href="{% url 'platecam-accuracy-sample' %}?date_from={{ first }}&amp;date_to={{ last }}" class="{% btn 'primary' 'md' %} mt-3">{% trans "Check a sample" %}</a>{% endif %}
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="oh-card p-3 h-100">
+                <div class="fw-bold mb-2">{% trans "All plates" %}</div>
+                <table style="width: 100%; font-size: 0.88rem; border-collapse: collapse">
+                    <tr><td style="padding: 4px 12px 4px 0">{% trans "Photos with a plate" %}</td><td style="text-align: right"><strong>{{ figures.plates }}</strong></td><td></td></tr>
+                    <tr><td style="padding: 4px 12px 4px 0">{% trans "Accepted by the system" %}</td><td style="text-align: right"><strong>{{ figures.accepted }}</strong></td><td class="text-muted" style="text-align: right">{% if figures.plates %}{{ figures.accepted_share|floatformat:1 }}%{% endif %}</td></tr>
+                    <tr><td style="padding: 4px 12px 4px 0">{% trans "Needed checking" %}</td><td style="text-align: right"><strong>{{ figures.to_check }}</strong></td><td class="text-muted" style="text-align: right">{% if figures.plates %}{{ figures.to_check_share|floatformat:1 }}%{% endif %}</td></tr>
+                    <tr><td class="text-muted" style="padding: 4px 12px 4px 16px">{% trans "of which still waiting" %}</td><td style="text-align: right">{{ figures.waiting }}</td><td></td></tr>
+                    <tr><td style="padding: 4px 12px 4px 0">{% trans "Accepted, then corrected by a person" %}</td><td style="text-align: right"><strong>{{ figures.corrected }}</strong></td><td></td></tr>
+                </table>
+                <div class="text-muted mt-2" style="font-size: 0.8rem">{% trans "People correct the plates they notice, so corrections alone do not show the accuracy. The checked sample does." %}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

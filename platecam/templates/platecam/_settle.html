@@ -1,0 +1,14 @@
+{% load i18n device_ui %}{% comment %}
+One press settles a plate that needs checking. capture; back: where to return to, or blank
+{% endcomment %}<div class="d-flex flex-wrap" style="gap: 6px">
+    {% if capture.suggested_plate %}
+    <form method="post" action="{% url 'platecam-capture-correct' capture.pk %}">{% csrf_token %}
+        <input type="hidden" name="plate" value="{{ capture.suggested_plate }}"><input type="hidden" name="next" value="{{ back }}">
+        <button type="submit" class="{% btn 'primary' 'sm' %}" title="{% trans 'The plate registered to this person' %}">{% blocktrans with plate=capture.suggested_plate %}Use {{ plate }}{% endblocktrans %}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'platecam-capture-correct' capture.pk %}">{% csrf_token %}
+        <input type="hidden" name="plate" value="{{ capture.plate }}"><input type="hidden" name="next" value="{{ back }}">
+        <button type="submit" class="{% btn 'default' 'sm' %}">{% blocktrans with plate=capture.plate %}Confirm {{ plate }}{% endblocktrans %}</button>
+    </form>
+</div>

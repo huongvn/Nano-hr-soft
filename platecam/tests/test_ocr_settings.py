@@ -8,13 +8,21 @@ from unittest.mock import patch
 from auditlog.models import LogEntry
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from horilla.testkit.factories import make_company
 from platecam import ocr, worker
-from platecam.models import PlateCapture, PlateOcrSettings
-from platecam.ocr import OcrReading, OcrUnavailable, recognize_image
+from platecam.models import PlateCapture, PlateOcrSettings, PlateReading
+from platecam.ocr import OcrUnavailable, recognize_image
 
-from .fixtures import MANAGE_PERM, VIEW_PERM, jpeg_bytes, make_role_user, temp_media
+from .fixtures import (
+    MANAGE_PERM,
+    VIEW_PERM,
+    jpeg_bytes,
+    make_role_user,
+    ocr_reading,
+    temp_media,
+)
 from .test_ocr import fake_fast_alpr, plate_result
 from .test_views import ViewBase
 
@@ -91,17 +99,17 @@ class CurrentConfigTests(TestCase):
 
 class WorkerThresholdTests(ViewBase):
     def test_saved_limit_flags_the_next_reading_only(self):
-        old = self.capture("1", state="saved", plate="30A1", low_confidence=False)
+        old = self.capture("1", state="saved", plate="30A1", review="accepted")
         save_settings(min_confidence=95)
         new = self.capture("2", state="ocr_queued", image="platecam/captures/x.jpg")
-        reading = OcrReading(text="30A-123.45", confidence=0.9, model_version="m")
+        reading = ocr_reading(model_version="m")
         with patch("platecam.worker.recognize_image", return_value=reading):
             worker.run_ocr_once()
         new.refresh_from_db()
         old.refresh_from_db()
         self.assertEqual(new.state, PlateCapture.SAVED)
-        self.assertTrue(new.low_confidence)
-        self.assertFalse(old.low_confidence)
+        self.assertEqual((new.review, new.review_reasons), ("check", ["low"]))
+        self.assertEqual(old.review, "accepted")
 
 
 @override_settings(**ENV)
@@ -126,6 +134,8 @@ class OcrSettingsScreenTests(TestCase):
         data = {
             "detector": "",
             "ocr_model": "",
+            "second_model": "",
+            "photos": 3,
             "detection_confidence": 40,
             "min_confidence": 60,
             "threads": 4,
@@ -150,7 +160,7 @@ class OcrSettingsScreenTests(TestCase):
         self.assertNotContains(response, "Horilla")
 
     def test_save_checks_the_model_and_records_history(self):
-        with patch("platecam.forms.check_config") as check:
+        with patch("platecam.forms.check_config", return_value="") as check:
             response = self.post(ocr_model="gate-ocr.onnx", min_confidence=80)
         self.assertRedirects(response, self.url)
         self.assertEqual(check.call_args.args[0].model, "gate-ocr.onnx")
@@ -175,12 +185,43 @@ class OcrSettingsScreenTests(TestCase):
             {"min_confidence": 101},
             {"detection_confidence": 0},
             {"threads": 0},
+            {"photos": 0},
+            {"photos": 6},
             {"ocr_model": "../../etc/passwd.onnx"},
             {"detector": "unknown-model"},
         ):
-            with self.subTest(changes), patch("platecam.forms.check_config"):
+            with self.subTest(changes), patch(
+                "platecam.forms.check_config", return_value=""
+            ):
                 self.assertEqual(self.post(**changes).status_code, 200)
         self.assertFalse(PlateOcrSettings.objects.exists())
+
+    def test_the_same_model_twice_is_refused(self):
+        with patch("platecam.forms.check_config", return_value=""):
+            for changes in (
+                {"second_model": "gate-ocr.onnx", "ocr_model": "gate-ocr.onnx"},
+                {"second_model": "cct-s-v2-global-model"}
+                | {"ocr_model": "cct-s-v2-global-model"},
+            ):
+                response = self.post(**changes)
+                self.assertContains(response, "Choose two different models")
+        self.assertFalse(PlateOcrSettings.objects.exists())
+
+    def test_a_second_model_that_does_not_load_is_refused(self):
+        with patch("platecam.forms.check_config", return_value="no such file"):
+            response = self.post(second_model="gate-ocr.onnx")
+        self.assertContains(response, "no such file")
+        self.assertFalse(PlateOcrSettings.objects.exists())
+
+    def test_page_warns_while_plates_are_read_in_one_way(self):
+        self.assertNotContains(self.client.get(self.url), "read by one model only")
+        capture = PlateCapture.objects.create(event_at=timezone.now())
+        PlateReading.objects.create(
+            capture=capture, kind="ocr", photo_number=1, raw={"missing": "file x gone"}
+        )
+        response = self.client.get(self.url)
+        self.assertContains(response, "read by one model only")
+        self.assertContains(response, "file x gone")
 
     def test_missing_saved_file_is_marked_and_page_opens(self):
         save_settings(ocr_model="gone.onnx")

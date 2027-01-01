@@ -16,6 +16,7 @@ from platecam.ocr import (
     build_config,
     check_config,
     default_names,
+    same_model,
     volume_files,
 )
 from platecam.plates import clean_plate, normalise_plate
@@ -132,6 +133,24 @@ class OcrSettingsForm(forms.ModelForm):
         widget=forms.Select(attrs={"class": "oh-select w-100"}),
         help_text=_lazy("Reads the characters of the plate that was found."),
     )
+    second_model = forms.ChoiceField(
+        required=False,
+        label=_lazy("Second reading model"),
+        widget=forms.Select(attrs={"class": "oh-select w-100"}),
+        help_text=_lazy(
+            "Reads the same plate again. A plate is accepted only when both models "
+            "read the same; all others need checking."
+        ),
+    )
+    photos = _number(
+        _lazy("Photos per recognition"),
+        1,
+        5,
+        _lazy(
+            "Taken 0.3 seconds apart. More photos help against glare, but the reading "
+            "takes longer."
+        ),
+    )
 
     # Explicit limits: HorillaModel.clean_fields() skips the model's validators.
     detection_confidence = _number(
@@ -145,8 +164,8 @@ class OcrSettingsForm(forms.ModelForm):
         1,
         100,
         _lazy(
-            "Readings below this are marked Low confidence and are not matched to a "
-            "vehicle. Photos already read do not change."
+            "Plates read with less need checking and are not matched to a vehicle. "
+            "Photos already read do not change."
         ),
     )
     threads = _number(
@@ -164,6 +183,8 @@ class OcrSettingsForm(forms.ModelForm):
         fields = [
             "detector",
             "ocr_model",
+            "second_model",
+            "photos",
             "detection_confidence",
             "min_confidence",
             "threads",
@@ -173,18 +194,33 @@ class OcrSettingsForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         names, files = default_names(), volume_files()
         for index, (name, library) in enumerate(
-            (("detector", LIBRARY_DETECTORS), ("ocr_model", LIBRARY_MODELS))
+            (
+                ("detector", LIBRARY_DETECTORS),
+                ("ocr_model", LIBRARY_MODELS),
+                ("second_model", LIBRARY_MODELS),
+            )
         ):
             self.fields[name].choices = _model_choices(
-                names[index], files[index], library, getattr(self.instance, name)
+                names[index],
+                files[min(index, 1)],  # both reading models are OCR files
+                library,
+                getattr(self.instance, name),
             )
 
     def clean(self):
         cleaned = super().clean()
         # The limits stay editable while an unchanged model cannot be loaded.
-        if not self.errors and {"detector", "ocr_model"} & set(self.changed_data):
+        models = {"detector", "ocr_model", "second_model"}
+        if not self.errors and models & set(self.changed_data):
+            config = build_config(PlateOcrSettings(**cleaned))
+            if same_model(config.model, config.second_model):
+                raise forms.ValidationError(
+                    _("Choose two different models: the same one agrees with itself.")
+                )
             try:
-                check_config(build_config(PlateOcrSettings(**cleaned)))
+                missing = check_config(config)
+                if missing:
+                    raise OcrUnavailable(missing)
             except OcrUnavailable as error:
                 raise forms.ValidationError(
                     _("Not saved: these models cannot be used. %(why)s")

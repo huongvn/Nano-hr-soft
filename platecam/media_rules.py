@@ -13,7 +13,7 @@ def capture_rule(user, path):
 
     capture = (
         PlateCapture.objects.entire()
-        .filter(Q(image=path) | Q(crop=path))
+        .filter(Q(image=path) | Q(crop=path) | Q(more_photos__image=path))
         .select_related("employee")
         .first()
     )

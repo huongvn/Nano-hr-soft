@@ -13,7 +13,6 @@ from horilla.testkit.factories import make_company, make_employee
 from platecam import worker
 from platecam.attendance_ext import captures_for, plate_captures_html
 from platecam.models import PlateCapture
-from platecam.ocr import OcrReading
 
 from .fixtures import (
     jpeg_bytes,
@@ -21,6 +20,7 @@ from .fixtures import (
     make_log,
     make_pairing,
     make_terminal,
+    ocr_reading,
     temp_media,
 )
 
@@ -38,7 +38,7 @@ class AttendanceExtTests(TestCase):
         make_log(self.terminal, when=now, employee=self.employee)
         with patch("platecam.worker.fetch_snapshot", return_value=jpeg_bytes()), patch(
             "platecam.worker.recognize_image",
-            return_value=OcrReading("30A-123.45", 0.92, box=(0, 0, 40, 20)),
+            return_value=ocr_reading("30A-123.45", 0.92, box=(0, 0, 40, 20)),
         ):
             worker.run_until_idle()
         self.capture = PlateCapture.objects.get()
@@ -70,6 +70,11 @@ class AttendanceExtTests(TestCase):
             ),
             "",
         )
+
+    def test_a_plate_that_needs_checking_says_so(self):
+        self.assertNotIn("Needs checking", plate_captures_html(self.activity))
+        PlateCapture.objects.filter(pk=self.capture.pk).update(review="check")
+        self.assertIn("Needs checking", plate_captures_html(self.activity))
 
     def test_method_is_injected_and_body_has_the_row(self):
         html = AttendanceActivity.plate_captures_html(self.activity)

@@ -44,11 +44,11 @@ class RegistryModelTests(TestCase):
         capture.company_id = self.company
         capture.plate = "30A-123.45"
         capture.plate_key = "30A12345"
-        capture.low_confidence = False
+        capture.review = ""
         self.assertEqual(match_vehicle(capture), vehicle)
-        capture.low_confidence = True
+        capture.review = "check"
         self.assertIsNone(match_vehicle(capture))
-        capture.low_confidence = False
+        capture.review = ""
         capture.plate_key = ""
         self.assertIsNone(match_vehicle(capture))
         capture.plate_key = "30A12345"
@@ -216,7 +216,7 @@ class RematchTests(TestCase):
 
     def test_new_vehicle_matches_old_captures(self):
         capture = self.capture()
-        low = self.capture(low_confidence=True)
+        low = self.capture(review="check")
         other = self.capture(company=make_company("Rematch Other Ltd"))
         vehicle = make_vehicle(self.company, "30a 12345")
         self.assertEqual(self.vehicle_of(capture), vehicle.pk)

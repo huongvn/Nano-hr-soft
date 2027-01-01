@@ -104,8 +104,19 @@ date and open a fresh Unreleased above it.
     settings, apply to all companies from the next photo without a restart, and are
     refused when the chosen model cannot be loaded. The default is now 4 CPU threads,
     which is about three times faster than the library's own choice on an 8-core CPU.
-  - **Vietnamese plates**: the default models read 96% of 299 held-out Vietnamese plate
-    photos exactly. Check them at the real gate before go-live. A fine-tuned model can be
+  - **Accepted or needs checking**: two different models read every plate. Only a plate
+    both read the same is accepted; every other one says **Needs checking** with the
+    reason and is not matched to a vehicle. On 299 held-out Vietnamese photos 96% were
+    accepted and 99.3% of those were right.
+  - **Several photos per recognition**: up to 5 (3 at first), 0.3 seconds apart, are
+    combined into one plate, and the one that shows it best is kept. If another vehicle
+    moves in, its plate is never accepted for the first person.
+  - **Registered plate**: a reading one character away from the person's own plate offers
+    that plate. One press in the captures list settles it; a filter shows how many wait.
+  - **Accuracy** page: accepted, needing checking and corrected plates in a period, and
+    how many were right in a random sample checked by a person.
+  - **Vietnamese plates**: check the accuracy at the real gate before go-live (how to
+    place the camera: `specs/008-plate-accuracy/quickstart.md`). A fine-tuned model can be
     mounted in the `platecam_models` volume with `HORILLA_PLATE_OCR_DETECTOR`,
     `HORILLA_PLATE_OCR_MODEL` and `HORILLA_PLATE_OCR_VERSION`.
   - **New dependencies**: `fast-alpr`, `fast-plate-ocr`, `open-image-models`,
@@ -115,14 +126,15 @@ date and open a fresh Unreleased above it.
     `HORILLA_PLATE_SNAPSHOT_TIMEOUT`, `HORILLA_PLATE_WORKER_INTERVAL`,
     `HORILLA_PLATE_OCR_MIN_CONFIDENCE`, `HORILLA_PLATE_RETENTION_DAYS`,
     `HORILLA_PLATE_OCR_DETECTOR`, `HORILLA_PLATE_OCR_MODEL`,
-    `HORILLA_PLATE_OCR_VERSION`.
+    `HORILLA_PLATE_OCR_VERSION`, `HORILLA_PLATE_OCR_SECOND_MODEL`.
   - **Upgrade**:
     1. Rebuild the image (new dependencies).
-    2. Run `migrate` (migrations `platecam 0001` to `0003`).
+    2. Run `migrate` (migrations `platecam 0001` to `0004`).
     3. Start the `platecam` service (`python manage.py platecam_worker`).
     4. Mount the OCR model artifacts in the `platecam_models` volume and set the
-       three `HORILLA_PLATE_OCR_*` settings. An OCR model `name.onnx` needs its
-       config beside it as `name.yaml`.
+       `HORILLA_PLATE_OCR_*` settings. An OCR model `name.onnx` needs its
+       config beside it as `name.yaml`. Without internet the second reading model
+       must be there too, or every plate needs checking.
 
 - **Canopi Gateway**: one connection carries FaceID attendance and lift floor
   control. Gateways and their devices are approved separately, can be blocked and

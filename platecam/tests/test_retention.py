@@ -15,7 +15,6 @@ from horilla.scheduling import get_registered_jobs
 from horilla.testkit.factories import make_company
 from platecam import worker
 from platecam.models import PlateCapture, PlateVehicle
-from platecam.ocr import OcrReading
 from platecam.scheduler import trim_plate_captures
 
 from .fixtures import (
@@ -25,6 +24,7 @@ from .fixtures import (
     make_pairing,
     make_terminal,
     make_vehicle,
+    ocr_reading,
     temp_media,
 )
 
@@ -42,7 +42,7 @@ class RetentionTests(TestCase):
         make_log(self.terminal, user_id=user_id)
         with patch("platecam.worker.fetch_snapshot", return_value=jpeg_bytes()), patch(
             "platecam.worker.recognize_image",
-            return_value=OcrReading("30A-123.45", 0.9, box=(0, 0, 30, 15)),
+            return_value=ocr_reading("30A-123.45", 0.9, box=(0, 0, 30, 15)),
         ):
             worker.run_until_idle()
         return PlateCapture.objects.order_by("pk").last()
