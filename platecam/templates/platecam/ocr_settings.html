@@ -14,12 +14,18 @@
         </div>
     </section>
 
+    {% if one_way %}
+    <div class="oh-card p-3 mb-3 text-amber-700" role="status" style="font-size: 0.88rem">
+        <strong>{% trans "The last plate was read by one model only, so every plate now needs checking." %}</strong>
+        <div>{{ one_way }}</div>
+    </div>
+    {% endif %}
     <form method="post" class="oh-card p-3 mb-4">
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="text-red-700 mb-2" style="font-size: 0.85rem">{{ form.non_field_errors }}</div>{% endif %}
         <div class="row" style="row-gap: 14px">
             {% for field in form %}
-            <div class="col-12 col-md-6">
+            <div class="col-12 col-md-6" style="position: relative">
                 <label class="form-label" for="{{ field.id_for_label }}" style="font-size: 0.85rem">{{ field.label }}</label>
                 {{ field }}
                 {% if field.help_text %}<div class="text-muted" style="font-size: 0.75rem">{{ field.help_text }}</div>{% endif %}

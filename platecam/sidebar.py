@@ -20,6 +20,12 @@ SUBMENUS = [
         "accessibility": "platecam.sidebar.menu_accessibility",
     },
     {
+        "menu": _("Accuracy"),
+        "redirect": reverse_lazy("platecam-accuracy"),
+        "match_prefixes": ["/platecam/accuracy/"],
+        "accessibility": "platecam.sidebar.menu_accessibility",
+    },
+    {
         "menu": _("Cameras"),
         "redirect": reverse_lazy("platecam-cameras"),
         "match_prefixes": ["/platecam/cameras/"],

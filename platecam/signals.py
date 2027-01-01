@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from biometric.models import BiometricEmployees, EbknLog
-from platecam.models import PlateCapture, PlateVehicle
+from platecam.models import PlateCapture, PlatePhoto, PlateVehicle
 from platecam.plates import rematch_vehicle
 from platecam.wake import notify
 
@@ -137,9 +137,10 @@ def _on_vehicle_saved(sender, instance, **kwargs):
 
 
 @receiver(post_delete, sender=PlateCapture)
+@receiver(post_delete, sender=PlatePhoto)
 def _delete_capture_files(sender, instance, **kwargs):
     for field_name in ("image", "crop"):
-        field = getattr(instance, field_name)
+        field = getattr(instance, field_name, None)
         if not field:
             continue
         try:
@@ -147,6 +148,4 @@ def _delete_capture_files(sender, instance, **kwargs):
         except OSError:
             logger.warning("Plate capture file %s was already gone", field.name)
         except Exception:
-            logger.exception(
-                "Deleting %s of capture %s failed", field_name, instance.pk
-            )
+            logger.exception("Deleting %s of %s failed", field_name, instance)

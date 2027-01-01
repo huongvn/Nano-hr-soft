@@ -16,6 +16,7 @@ from base.models import Company
 from employee.models import Employee
 from horilla.models import HorillaModel
 from platecam.addresses import mask_address
+from platecam.decide import REASONS
 from platecam.plates import EVENT_KINDS, clean_plate, normalise_plate
 
 DIRECTION_IN, DIRECTION_OUT = "in", "out"
@@ -194,6 +195,14 @@ class PlateOcrSettings(HorillaModel):
     ocr_model = models.CharField(
         max_length=200, blank=True, default="", verbose_name=_("Reading model")
     )
+    second_model = models.CharField(
+        max_length=200, blank=True, default="", verbose_name=_("Second reading model")
+    )
+    photos = models.PositiveSmallIntegerField(
+        default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name=_("Photos per recognition"),
+    )
     detection_confidence = models.PositiveSmallIntegerField(
         default=40,
         validators=[MinValueValidator(5), MaxValueValidator(95)],
@@ -241,6 +250,7 @@ class PlateCapture(models.Model):
 
     QUEUED, PULLING = "queued", "pulling"
     OCR_QUEUED, OCR_RUNNING = "ocr_queued", "ocr_running"
+    MORE = "more"  # read, but waiting for another photo to settle it
     SAVED, NO_PLATE = "saved", "no_plate"
     OCR_UNAVAILABLE, FAILED, SKIPPED = "ocr_unavailable", "failed", "skipped"
     STATES = [
@@ -248,11 +258,26 @@ class PlateCapture(models.Model):
         (PULLING, _("Taking photo")),
         (OCR_QUEUED, _("Waiting for plate read")),
         (OCR_RUNNING, _("Reading plate")),
+        (MORE, _("Reading plate")),
         (SAVED, _("Saved")),
         (NO_PLATE, _("No plate read")),
         (OCR_UNAVAILABLE, _("OCR unavailable")),
         (FAILED, _("Failed")),
         (SKIPPED, _("Skipped")),
+    ]
+
+    # Can the plate be relied on (specs/008-plate-accuracy)? Blank: no plate yet.
+    ACCEPTED, CHECK, SETTLED = "accepted", "check", "settled"
+    REVIEWS = [
+        (ACCEPTED, _("Accepted")),
+        (CHECK, _("Needs checking")),
+        (SETTLED, _("Checked by a person")),
+    ]
+    RIGHT, WRONG, UNCLEAR = "right", "wrong", "unclear"
+    SAMPLE_RESULTS = [
+        (RIGHT, _("Right")),
+        (WRONG, _("Wrong")),
+        (UNCLEAR, _("Cannot tell")),
     ]
 
     camera = models.ForeignKey(
@@ -304,7 +329,18 @@ class PlateCapture(models.Model):
     plate_key = models.CharField(max_length=64, blank=True, default="", db_index=True)
     confidence = models.FloatField(null=True, blank=True)
     ocr_model = models.CharField(max_length=100, blank=True, default="")
-    low_confidence = models.BooleanField(default=False)
+    review = models.CharField(max_length=8, choices=REVIEWS, blank=True, default="")
+    review_reasons = models.JSONField(default=list, blank=True)
+    # A plate registered to the employee, one character away.
+    suggested_plate = models.CharField(max_length=64, blank=True, default="")
+    # The system's own decision; stays when a person changes the plate.
+    auto_accepted = models.BooleanField(default=False)
+    sample_result = models.CharField(
+        max_length=8, choices=SAMPLE_RESULTS, blank=True, default=""
+    )
+    photo_number = models.PositiveSmallIntegerField(default=1)  # which one is image
+    photos_done = models.BooleanField(default=True)  # no more photos will come
+    reading_round = models.PositiveSmallIntegerField(default=1)
     several_plates = models.BooleanField(default=False)
     vehicle = models.ForeignKey(
         PlateVehicle,
@@ -342,11 +378,25 @@ class PlateCapture(models.Model):
         indexes = [
             models.Index(fields=["state", "event_at"], name="platecam_cap_state"),
             models.Index(fields=["company_id", "event_at"], name="platecam_cap_comp"),
+            models.Index(
+                fields=["event_at"],
+                condition=Q(review="check"),
+                name="platecam_cap_check",
+            ),
         ]
 
     @property
     def event_kind_label(self):
         return dict(EVENT_KINDS).get(self.event_kind, self.event_kind)
+
+    @property
+    def needs_checking(self):
+        return self.review == self.CHECK
+
+    @property
+    def reason_labels(self):
+        """Why the plate was not accepted, as shown to users."""
+        return [REASONS[code] for code in self.review_reasons if code in REASONS]
 
     @property
     def is_other_owner(self):
@@ -369,6 +419,28 @@ class PlateCapture(models.Model):
         return f"{self.camera_name or '?'} – {self.plate or self.state}"
 
 
+class PlatePhoto(models.Model):
+    """A photo of a capture besides its ``image``; kept until the plate is settled."""
+
+    capture = models.ForeignKey(
+        PlateCapture, on_delete=models.CASCADE, related_name="more_photos"
+    )
+    number = models.PositiveSmallIntegerField()
+    image = models.ImageField(upload_to="platecam/captures/%Y/%m/")
+    taken_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["capture", "number"], name="platecam_photo_number"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.capture_id} – {self.number}"
+
+
 class PlateReading(models.Model):
     """One OCR reading or manual correction of a capture (append-only history)."""
 
@@ -383,6 +455,9 @@ class PlateReading(models.Model):
     plate_key = models.CharField(max_length=64, blank=True, default="")
     confidence = models.FloatField(null=True, blank=True)
     model_version = models.CharField(max_length=100, blank=True, default="")
+    photo_number = models.PositiveSmallIntegerField(null=True, blank=True)
+    # "Read again" starts a new round; only its readings decide.
+    round = models.PositiveSmallIntegerField(default=1)
     raw = models.JSONField(default=dict, blank=True)
     by_user = models.ForeignKey(
         settings.AUTH_USER_MODEL,

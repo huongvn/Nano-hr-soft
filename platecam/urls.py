@@ -22,6 +22,11 @@ urlpatterns = [
         views.capture_add_vehicle,
         name="platecam-capture-vehicle",
     ),
+    path("accuracy/", views.accuracy, name="platecam-accuracy"),
+    path("accuracy/sample/", views.accuracy_sample, name="platecam-accuracy-sample"),
+    path(
+        "accuracy/sample/<int:pk>/", views.accuracy_mark, name="platecam-accuracy-mark"
+    ),
     path("cameras/", views.cameras, name="platecam-cameras"),
     path("cameras/add/", views.camera_add, name="platecam-camera-add"),
     path("cameras/ocr/", views.ocr_settings, name="platecam-ocr-settings"),

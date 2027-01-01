@@ -4,6 +4,7 @@ import io
 import shutil
 import tempfile
 from datetime import datetime, time
+from unittest.mock import patch
 
 from django.contrib.auth.models import Permission
 from django.test import override_settings
@@ -12,7 +13,9 @@ from PIL import Image
 
 from biometric.models import BiometricDevices, EbknLog, EbknTerminal
 from horilla.testkit.factories import make_company, make_employee, make_user
+from platecam import worker
 from platecam.models import CameraPairing, PlateCamera, PlateVehicle
+from platecam.ocr import OcrReading, WayReading
 
 VIEW_PERM = ("attendance", "view_attendance")
 MANAGE_PERM = ("biometric", "manage_access_control")
@@ -30,6 +33,12 @@ def temp_media(test):
     )
     override.enable()
     test.addCleanup(override.disable)
+    # Photos still to take belong to this test only, and nobody waits for them.
+    worker.more.clear()
+    test.addCleanup(worker.more.clear)
+    no_wait = patch.multiple(worker, MORE_EVERY=0.0, GIVE_WAY=0.0)
+    no_wait.start()
+    test.addCleanup(no_wait.stop)
     return root
 
 
@@ -125,6 +134,16 @@ def png_bytes(color=(10, 20, 30), size=(80, 60)):
     return buffer.getvalue()
 
 
+def ocr_reading(text="30A-123.45", confidence=0.9, second=None, **kwargs):
+    """What both models read in one photo; ``second`` when it reads another plate."""
+    version = kwargs.pop("model_version", "vn-1")
+    ways = [
+        WayReading(text, confidence, version),
+        WayReading(text if second is None else second, confidence, "vn-second"),
+    ]
+    return OcrReading(text, confidence, ways, model_version=version, **kwargs)
+
+
 def make_world(prefix="pc"):
     company = make_company(f"{prefix.upper()} Motors Ltd")
     terminal = make_terminal(f"{prefix}-FID-1", company=company)
@@ -146,6 +165,7 @@ __all__ = [
     "make_terminal",
     "make_vehicle",
     "make_world",
+    "ocr_reading",
     "png_bytes",
     "temp_media",
     "time",

@@ -9,11 +9,11 @@ from datetime import datetime, time, timedelta
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db import transaction
 from django.db.models import Count, F, Min, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -24,6 +24,7 @@ from horilla.decorators import (
     login_required,
     permission_required,
 )
+from platecam.decide import REASONS, judge_photo
 from platecam.forms import (
     CameraForm,
     CorrectionForm,
@@ -39,15 +40,17 @@ from platecam.models import (
     PlateReading,
     PlateVehicle,
 )
-from platecam.ocr import OcrUnavailable, model_version, recognize_image
+from platecam.ocr import OcrUnavailable, current_config, recognize_image
 from platecam.plates import clean_plate, event_direction, match_vehicle, normalise_plate
+from platecam.review import figures, settle
 from platecam.snapshots import SnapshotError, fetch_snapshot
 from platecam.wake import notify
 
 VIEW = "attendance.view_attendance"
 MANAGE = "biometric.manage_access_control"
 EVENTS_PER_PAGE = 20  # each one shows several photos
-MATCH_FILTERS = ["matched", "unknown", "other"]
+SAMPLE_GOAL = 1000  # accepted plates checked before go-live (008, SC-001)
+MATCH_FILTERS = ["matched", "unknown", "other", "check"]
 
 
 def _view_or_manage():
@@ -110,6 +113,7 @@ def captures(request):
         key: (request.GET.get(key) or "").strip()
         for key in ("employee", "plate", "camera", "match", "date_from", "date_to")
     }
+    to_check = query.filter(review=PlateCapture.CHECK).count()
     tz = timezone.get_current_timezone()
     date_from = _date_param(request, "date_from")
     date_to = _date_param(request, "date_to")
@@ -136,9 +140,11 @@ def captures(request):
             vehicle__employee__isnull=False, employee__isnull=False
         ).exclude(vehicle__employee=F("employee"))
     elif filters["match"] == "unknown":
-        query = query.filter(vehicle__isnull=True, low_confidence=False).exclude(
-            plate_key=""
+        query = query.filter(vehicle__isnull=True).exclude(
+            Q(plate_key="") | Q(review=PlateCapture.CHECK)
         )
+    elif filters["match"] == "check":
+        query = query.filter(review=PlateCapture.CHECK)
 
     page = Paginator(_one_per_event(query), EVENTS_PER_PAGE).get_page(
         request.GET.get("page")
@@ -158,6 +164,7 @@ def captures(request):
                 pk__in=PlateCapture.objects.exclude(employee=None).values("employee")
             ).order_by("employee_first_name", "employee_last_name"),
             "matches": MATCH_FILTERS,
+            "to_check": to_check,
             "can_see_faces": request.user.has_perm(VIEW),
             "can_manage": request.user.has_perm(MANAGE),
         },
@@ -180,6 +187,7 @@ def capture_detail(request, pk):
         {
             "capture": capture,
             "readings": capture.readings.select_related("by_user"),
+            "more_photos": capture.more_photos.all(),
             "correction_form": CorrectionForm(initial={"plate": capture.plate}),
             "vehicle_form": VehicleForm(
                 initial={
@@ -202,41 +210,18 @@ def capture_correct(request, pk):
     if not form.is_valid():
         messages.error(request, _("Enter the plate number."))
         return redirect("platecam-capture", pk=pk)
-    plate = form.cleaned_data["plate"]
-    key = normalise_plate(plate)
-    with transaction.atomic():
-        PlateReading.objects.create(
-            capture=capture,
-            kind=PlateReading.KIND_MANUAL,
-            plate=plate,
-            plate_key=key,
-            by_user=request.user,
-        )
-        capture.plate = plate
-        capture.plate_key = key
-        capture.low_confidence = False
-        capture.corrected_by = request.user
-        capture.corrected_at = timezone.now()
-        if capture.state in (
-            PlateCapture.SKIPPED,
-            PlateCapture.FAILED,
-            PlateCapture.OCR_UNAVAILABLE,
-            PlateCapture.NO_PLATE,
-        ):
-            capture.state = PlateCapture.SAVED
-        capture.vehicle = match_vehicle(capture)
-        capture.save(
-            update_fields=[
-                "plate",
-                "plate_key",
-                "low_confidence",
-                "corrected_by",
-                "corrected_at",
-                "state",
-                "vehicle",
-            ]
-        )
-    messages.success(request, _("Plate corrected."))
+    settle(capture, form.cleaned_data["plate"], request.user)
+    messages.success(request, _("Plate saved."))
+    return _next_page(request, pk)
+
+
+def _next_page(request, pk):
+    """Back to the list the plate was settled from, never to another site."""
+    target = request.POST.get("next") or ""
+    if url_has_allowed_host_and_scheme(
+        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(target)
     return redirect("platecam-capture", pk=pk)
 
 
@@ -250,6 +235,8 @@ def capture_reread(request, pk):
         return redirect("platecam-capture", pk=pk)
     PlateCapture.objects.filter(pk=pk).update(
         state=PlateCapture.OCR_QUEUED,
+        photos_done=True,
+        reading_round=F("reading_round") + 1,
         last_error="",
         claimed_at=timezone.now(),  # waiting since now, see is_delayed
     )
@@ -276,6 +263,86 @@ def capture_add_vehicle(request, pk):
     capture.save(update_fields=["vehicle"])
     messages.success(request, _("Added to the vehicle registry."))
     return redirect("platecam-capture", pk=pk)
+
+
+# -- accuracy ---------------------------------------------------------------------
+
+
+def _period(request):
+    """(captures, first day, last day) of the chosen period, 30 days at first."""
+    last = _date_param(request, "date_to") or timezone.localdate()
+    first = _date_param(request, "date_from") or last - timedelta(days=29)
+    tz = timezone.get_current_timezone()
+    found = PlateCapture.objects.filter(
+        event_at__gte=datetime.combine(first, time.min, tz),
+        event_at__lt=datetime.combine(last + timedelta(days=1), time.min, tz),
+    )
+    return found, first, last
+
+
+@login_required
+@_view_or_manage()
+def accuracy(request):
+    found, first, last = _period(request)
+    return render(
+        request,
+        "platecam/accuracy.html",
+        {
+            "figures": figures(found),
+            "first": first.isoformat(),
+            "last": last.isoformat(),
+            "goal": SAMPLE_GOAL,
+            "can_manage": request.user.has_perm(MANAGE),
+        },
+    )
+
+
+@login_required
+@permission_required(MANAGE)
+def accuracy_sample(request):
+    """A random accepted plate for a person to check; never one checked before."""
+    found, first, last = _period(request)
+    accepted = found.filter(auto_accepted=True).exclude(Q(image="") | Q(image=None))
+    capture = accepted.filter(sample_result="").order_by("?").first()
+    return render(
+        request,
+        "platecam/accuracy_sample.html",
+        {
+            "capture": capture,
+            "figures": figures(found),
+            "goal": SAMPLE_GOAL,
+            "period": urlencode(
+                {"date_from": first.isoformat(), "date_to": last.isoformat()}
+            ),
+        },
+    )
+
+
+@login_required
+@permission_required(MANAGE)
+@require_POST
+def accuracy_mark(request, pk):
+    capture = get_object_or_404(PlateCapture.objects.filter(auto_accepted=True), pk=pk)
+    query = {
+        name: request.GET[name]
+        for name in ("date_from", "date_to")
+        if _date_param(request, name)
+    }
+    again = redirect(f"{reverse('platecam-accuracy-sample')}?{urlencode(query)}")
+    result = request.POST.get("result")
+    read = capture.plate_raw
+    if result == PlateCapture.UNCLEAR:
+        PlateCapture.objects.filter(pk=capture.pk).update(sample_result=result)
+    elif result == PlateCapture.RIGHT:
+        settle(capture, read, request.user, sample=result)
+    elif result == PlateCapture.WRONG:
+        form = CorrectionForm(request.POST)
+        plate = form.cleaned_data["plate"] if form.is_valid() else ""
+        if not plate or normalise_plate(plate) == normalise_plate(read):
+            messages.error(request, _("Enter the plate as it is on the photo."))
+            return again
+        settle(capture, plate, request.user, sample=result)
+    return again
 
 
 # -- cameras ----------------------------------------------------------------------
@@ -325,7 +392,23 @@ def ocr_settings(request):
         form.save()
         messages.success(request, _("OCR settings saved. The next photo uses them."))
         return redirect("platecam-ocr-settings")
-    return render(request, "platecam/ocr_settings.html", {"form": form})
+    return render(
+        request,
+        "platecam/ocr_settings.html",
+        {"form": form, "one_way": _read_one_way()},
+    )
+
+
+def _read_one_way():
+    """Why the last plate was read by one model only (FR-004), or ""."""
+    last = (
+        PlateReading.objects.filter(
+            kind=PlateReading.KIND_OCR, photo_number__isnull=False
+        )
+        .order_by("-pk")
+        .first()
+    )
+    return last.raw.get("missing", "") if last else ""
 
 
 def _camera_context(request, camera, form=None, pairing_form=None):
@@ -418,6 +501,10 @@ def camera_test(request, pk):
                     "plate": plate,
                     "conf": float(reading.confidence or 0.0) * 100,
                 }
+                verdict = judge_photo(reading.ways, current_config().min_confidence)
+                if verdict and not verdict.sure:
+                    why = ", ".join(str(REASONS[code]) for code in verdict.reasons)
+                    message += " · " + _("Needs checking: %(why)s") % {"why": why}
             else:
                 message = _("Answered; no plate read.")
     PlateCamera.objects.filter(pk=pk).update(

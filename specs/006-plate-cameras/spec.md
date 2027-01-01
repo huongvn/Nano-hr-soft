@@ -417,7 +417,7 @@ new limit while the worker keeps running.
   with who and when; the registry match is recomputed; the original OCR reading is
   kept) and to run OCR again on the stored photo ("Read again"), keeping the old and
   new readings and the model version of each.
-- **FR-022**: Before go-live, the production OCR model MUST be fine-tuned for
+- **FR-022** (replaced by `008-plate-accuracy`): Before go-live, the production OCR model MUST be fine-tuned for
   Vietnamese license plates and validated on a held-out set of real Vietnamese plate
   images; the generic global model is used only for development/demo. The app MUST
   expose which model version read each capture, and model files MUST be supplied as
@@ -472,7 +472,7 @@ new limit while the worker keeps running.
 - **SC-003**: Attendance and recognition acknowledgement are never delayed or failed by
   a camera that is offline, slow or returning errors (0 lost recognitions in tests with
   an offline camera).
-- **SC-004**: Before go-live, the fine-tuned Vietnamese model reads at least 90% of a
+- **SC-004** (replaced by `008-plate-accuracy`, SC-001): Before go-live, the fine-tuned Vietnamese model reads at least 90% of a
   held-out set of real Vietnamese plate images exactly (normalised), and clear vehicle
   plates at the gate read correctly in live checks; a model version is recorded on
   every capture.

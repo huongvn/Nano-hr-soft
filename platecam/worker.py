@@ -4,12 +4,17 @@ OCR, through the durable queue in ``PlateCapture``. Runs in its own container
 (``manage.py platecam_worker``): several pull threads beside one OCR loop, so an
 offline camera or a slow reading never delays another camera's photo. ``run_once``
 does one job in the calling thread (``--once`` and tests).
+
+More photos of the same recognition (specs/008-plate-accuracy, R3 to R5) are taken by
+threads of their own from a list in memory, and read until the plate is settled.
 """
 
+import heapq
 import io
 import logging
 import threading
 import time
+from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.conf import settings
@@ -19,15 +24,17 @@ from django.db.models import Count
 from django.utils import timezone
 from PIL import Image
 
-from platecam import snapshots, streams, wake
+from platecam import decide, snapshots, streams, wake
 from platecam.ocr import (
+    OcrReading,
     OcrUnavailable,
+    WayReading,
     check_config,
     current_config,
-    model_version,
     recognize_image,
 )
 from platecam.plates import clean_plate, match_vehicle, normalise_plate
+from platecam.review import drop_more_photos, own_plates, suggest_plate
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +42,10 @@ MAX_PULL_ATTEMPTS = 2
 PULL_THREADS = 8
 # A camera that hangs may hold this many of them, never all.
 PULLS_PER_CAMERA = 2
+MORE_THREADS = 4
+MORE_EVERY = 0.3  # seconds between two photos of a recognition
+MORE_TIMEOUT = 2.0  # a slow camera must not hold up a plate already read
+GIVE_WAY = 0.05
 STREAM_CHECK_SECONDS = 5
 STALE_AFTER = timedelta(minutes=2)
 # Imported at module level so tests can patch these two seams.
@@ -102,7 +113,18 @@ def recover_stale(max_age=None):
     _claims().filter(state=model.OCR_RUNNING, claimed_at__lt=cutoff).update(
         state=model.OCR_QUEUED, claimed_at=None
     )
+    # The list of photos to take is lost when the worker stops: use those taken.
+    overdue = timezone.now() - timedelta(seconds=_maximum_delay() + 2 * MORE_TIMEOUT)
+    _claims().filter(state=model.MORE, pulled_at__lt=overdue).update(
+        state=model.OCR_QUEUED, photos_done=True
+    )
     return failed
+
+
+def _maximum_delay():
+    from platecam.signals import maximum_delay
+
+    return maximum_delay()
 
 
 def _busy_cameras():
@@ -122,10 +144,8 @@ def _busy_cameras():
 
 def _too_late(capture):
     """Seconds count from when the app got the event, whatever the terminal's clock."""
-    from platecam.signals import maximum_delay
-
     created = _claims().values_list("created_at", flat=True).get(pk=capture.pk)
-    return (timezone.now() - created).total_seconds() > maximum_delay()
+    return (timezone.now() - created).total_seconds() > _maximum_delay()
 
 
 def _process_pull(capture):
@@ -149,6 +169,7 @@ def _process_pull(capture):
         )
         return
     camera = capture.camera
+    started = time.monotonic()
     try:
         if camera is None:
             raise snapshots.SnapshotError("The camera was removed.")
@@ -177,139 +198,389 @@ def _process_pull(capture):
                 claimed_at=None,
             )
         return
-    capture.state = model.OCR_QUEUED
-    capture.pulled_at = timezone.now()
-    capture.claimed_at = None
-    capture.last_error = ""
-    capture.finished_at = None
-    capture.save(
-        update_fields=[
-            "image",
-            "state",
-            "pulled_at",
-            "claimed_at",
-            "last_error",
-            "finished_at",
-        ]
+    wanted = _photos_wanted()
+    saved = (
+        _claims()
+        .filter(pk=capture.pk, state=model.PULLING)
+        .update(
+            image=capture.image.name,
+            state=model.OCR_QUEUED,
+            pulled_at=timezone.now(),
+            photos_done=wanted < 2,
+            photo_number=1,
+            claimed_at=None,
+            last_error="",
+            finished_at=None,
+        )
+    )
+    if not saved:  # settled by a person or given up in the meantime
+        capture.image.delete(save=False)
+    elif wanted > 1:
+        more.add(_MorePhoto(started + MORE_EVERY, capture.pk, 2, wanted, data))
+
+
+def _photos_wanted():
+    from platecam.models import PlateOcrSettings
+
+    return PlateOcrSettings.load().photos
+
+
+# -- more photos of the same recognition --------------------------------------------
+
+
+@dataclass(order=True)
+class _MorePhoto:
+    due: float  # time.monotonic()
+    capture: int = field(compare=False)
+    number: int = field(compare=False)
+    wanted: int = field(compare=False)
+    previous: bytes = field(compare=False, repr=False)
+
+
+class _MoreList:
+    """The photos still to take, soonest first."""
+
+    def __init__(self):
+        self._jobs = []
+        self._changed = threading.Condition()
+
+    def add(self, job):
+        with self._changed:
+            heapq.heappush(self._jobs, job)
+            self._changed.notify()
+
+    def take(self, timeout):
+        """The next photo that is due, or None when none is due in time."""
+        until = time.monotonic() + timeout
+        with self._changed:
+            while True:
+                now = time.monotonic()
+                if self._jobs and self._jobs[0].due <= now:
+                    return heapq.heappop(self._jobs)
+                wake_at = min([until] + [job.due for job in self._jobs[:1]])
+                if now >= until:
+                    return None
+                self._changed.wait(wake_at - now)
+
+    def clear(self):
+        with self._changed:
+            self._jobs.clear()
+
+    def __len__(self):
+        return len(self._jobs)
+
+
+more = _MoreList()
+# Cameras an extra photo is being taken from: one at a time each.
+_more_cameras = set()
+_more_lock = threading.Lock()
+
+
+def _still_open(capture):
+    """The plate is not settled yet, so another photo can help."""
+    model = _models()
+    return not capture.photos_done and capture.state in (
+        model.OCR_QUEUED,
+        model.OCR_RUNNING,
+        model.MORE,
     )
 
 
-def _threshold():
-    return current_config().min_confidence
+def _add_photo(pk, number, data, last):
+    """Store an extra photo, or only that there are no more, and have it read."""
+    from platecam.models import PlatePhoto
+
+    model = _models()
+    photo = None
+    if data:
+        photo = PlatePhoto(capture_id=pk, number=number)
+        photo.image.save(f"{pk}-{number}.jpg", ContentFile(data), save=False)
+    with transaction.atomic():
+        capture = _claims().select_for_update(of=("self",)).filter(pk=pk).first()
+        wanted = capture is not None and _still_open(capture)
+        if wanted:
+            if photo:
+                photo.save(force_insert=True)
+            changes = {"photos_done": last}
+            if capture.state == model.MORE and (photo or last):
+                changes["state"] = model.OCR_QUEUED
+            _claims().filter(pk=pk).update(**changes)
+    if photo and not wanted:
+        photo.image.delete(save=False)
+    work.set()
+    return wanted
 
 
-def _save_crop(capture, box):
-    if not box or not capture.image:
+def _first_photo_waits(camera):
+    model = _models()
+    return (
+        _claims()
+        .filter(camera=camera, state__in=(model.QUEUED, model.PULLING))
+        .exists()
+    )
+
+
+def run_more_once(timeout=0.0):
+    """Take one extra photo that is due; False when none is within ``timeout``."""
+    job = more.take(timeout)
+    if job is None:
+        return False
+    capture = _claims().select_related("camera").filter(pk=job.capture).first()
+    if capture is None or not _still_open(capture):
+        return True
+    camera = capture.camera
+    if camera is None or not camera.enabled or _too_late(capture):
+        _add_photo(job.capture, job.number, None, last=True)
+        return True
+    with _more_lock:
+        busy = camera.pk in _more_cameras
+        if not busy:
+            _more_cameras.add(camera.pk)
+    if busy or _first_photo_waits(camera):
+        # The first photo of another recognition matters more (FR-006).
+        if not busy:
+            _release(camera)
+        job.due = time.monotonic() + GIVE_WAY
+        more.add(job)
+        return True
+    started = time.monotonic()
+    try:
+        data = fetch_snapshot(camera, timeout=MORE_TIMEOUT)
+    except Exception as error:
+        logger.info("No photo %s for capture %s: %s", job.number, job.capture, error)
+        _add_photo(job.capture, job.number, None, last=True)
+        return True
+    finally:
+        _release(camera)
+    last = job.number >= job.wanted
+    same = data == job.previous  # the camera has nothing newer
+    if _add_photo(job.capture, job.number, None if same else data, last) and not last:
+        job.number += 1
+        job.due = started + MORE_EVERY
+        job.previous = data
+        more.add(job)
+    return True
+
+
+def _release(camera):
+    with _more_lock:
+        _more_cameras.discard(camera.pk)
+
+
+# -- reading ------------------------------------------------------------------------
+
+
+def _save_crop(capture, image, box):
+    if not box:
         return
     try:
-        raw = capture.image.open("rb").read()
-        capture.image.open("rb").close()
-        with Image.open(io.BytesIO(raw)) as image:
-            crop = image.convert("RGB").crop(box)
-            buffer = io.BytesIO()
-            crop.save(buffer, "JPEG", quality=90)
+        with image.open("rb") as handle, Image.open(handle) as photo:
+            crop = photo.convert("RGB").crop(tuple(box))
+        buffer = io.BytesIO()
+        crop.save(buffer, "JPEG", quality=90)
+        old = capture.crop.name
         stamp = timezone.localtime(capture.event_at).strftime("%Y%m%d%H%M%S")
         capture.crop.save(
             f"{capture.pk or 'cap'}-{stamp}-plate.jpg",
             ContentFile(buffer.getvalue()),
             save=False,
         )
+        if old:
+            capture.crop.storage.delete(old)
     except Exception:
         logger.warning("Could not crop the plate of capture %s", capture.pk)
 
 
-def _finish_ocr(capture, reading):
-    model = _models()
+def _images(capture):
+    """{number: image} of every photo kept for a capture."""
+    images = {photo.number: photo.image for photo in capture.more_photos.all()}
+    if capture.image:
+        images[capture.photo_number] = capture.image
+    return dict(sorted(images.items()))
+
+
+def _readings(capture):
+    """{number: [readings]} of this round."""
     from platecam.models import PlateReading
 
-    clean = clean_plate(reading.text)
-    key = normalise_plate(clean)
-    low = bool(clean) and float(reading.confidence or 0.0) < _threshold()
-    state = model.SAVED if clean else model.NO_PLATE
-    _save_crop(capture, reading.box)
-    with transaction.atomic():
-        PlateReading.objects.create(
-            capture=capture,
-            kind=PlateReading.KIND_OCR,
-            plate=clean,
-            plate_key=key,
-            confidence=reading.confidence,
-            model_version=reading.model_version or model_version(),
-            raw=reading.raw or {},
+    found = {}
+    for reading in capture.readings.filter(
+        kind=PlateReading.KIND_OCR,
+        round=capture.reading_round,
+        photo_number__isnull=False,
+    ):
+        found.setdefault(reading.photo_number, []).append(reading)
+    return found
+
+
+def _read(image):
+    try:
+        source = image.path
+    except (NotImplementedError, ValueError):
+        source = None
+    if source:
+        return recognize_image(source)
+    with image.open("rb") as handle:
+        return recognize_image(handle.read())
+
+
+def _store(capture, number, reading):
+    """One row per way of reading, so that the decision can be explained later."""
+    from platecam.models import PlateReading
+
+    raw = {
+        **(reading.raw or {}),
+        "box": reading.box and list(reading.box),
+        "several": bool(reading.several),
+    }
+    if reading.missing:
+        raw["missing"] = reading.missing[:300]
+    rows = []
+    for way in reading.ways:
+        plate = clean_plate(way.text)
+        rows.append(
+            PlateReading(
+                capture=capture,
+                kind=PlateReading.KIND_OCR,
+                plate=plate,
+                plate_key=normalise_plate(plate),
+                confidence=way.confidence,
+                model_version=way.model_version[:100],
+                photo_number=number,
+                round=capture.reading_round,
+                raw=raw,
+            )
         )
-        capture.plate_raw = clean[:64]
-        capture.plate = clean[:64]
-        capture.plate_key = key[:64]
-        capture.confidence = reading.confidence
-        capture.ocr_model = (reading.model_version or model_version())[:100]
-        capture.low_confidence = low
-        capture.several_plates = bool(reading.several)
-        capture.state = state
+    return PlateReading.objects.bulk_create(rows)
+
+
+def _finish(capture, readings, limit):
+    """Decide on the plate and keep only what is still needed."""
+    model = _models()
+    decision = decide.combine(readings, limit)
+    with transaction.atomic():
+        capture = (
+            _claims().select_for_update(of=("self",)).filter(pk=capture.pk).first()
+        )
+        if capture is None or capture.state != model.OCR_RUNNING:
+            return  # settled by a person in the meantime
+        now = timezone.now()
+        photos = {photo.number: photo for photo in capture.more_photos.all()}
+        shown = decision.photo if decision else min(readings, default=1)
+        capture.several_plates = any(
+            row.raw.get("several") for row in readings.get(shown, [])
+        )
+        if shown in photos:
+            # The best photo and the present one change places.
+            photo = photos[shown]
+            capture.image.name, photo.image.name = photo.image.name, capture.image.name
+            capture.photo_number, photo.number = photo.number, capture.photo_number
+            photo.save(update_fields=["image", "number"])
+        best = decision.best if decision else None
+        capture.plate_raw = capture.plate = best.plate if best else ""
+        capture.plate_key = best.plate_key if best else ""
+        capture.confidence = best.confidence if best else None
+        rows = readings.get(shown, [])
+        capture.ocr_model = " + ".join(dict.fromkeys(r.model_version for r in rows))[
+            :100
+        ]
+        capture.review = capture.suggested_plate = ""
+        capture.review_reasons = []
+        if decision:
+            reasons = list(decision.reasons)
+            capture.suggested_plate = suggest_plate(capture)
+            if capture.suggested_plate:
+                reasons.append(decide.REGISTERED)
+            certain = decision.accepted and not capture.suggested_plate
+            capture.review = model.ACCEPTED if certain else model.CHECK
+            capture.review_reasons = reasons
+            box = next((row.raw.get("box") for row in rows if row.raw.get("box")), None)
+            _save_crop(capture, capture.image, box)
+        capture.auto_accepted = capture.review == model.ACCEPTED
+        capture.sample_result = ""
+        capture.state = model.SAVED if decision else model.NO_PLATE
+        capture.photos_done = True
         capture.last_error = ""
         capture.claimed_at = None
-        capture.finished_at = timezone.now()
-        capture.corrected_by = None
-        capture.corrected_at = None
+        capture.finished_at = now
+        capture.corrected_by = capture.corrected_at = None
         capture.vehicle = match_vehicle(capture)
-        capture.save(
-            update_fields=[
-                "crop",
-                "plate_raw",
-                "plate",
-                "plate_key",
-                "confidence",
-                "ocr_model",
-                "low_confidence",
-                "several_plates",
-                "state",
-                "last_error",
-                "claimed_at",
-                "finished_at",
-                "corrected_by",
-                "corrected_at",
-                "vehicle",
-            ]
-        )
+        capture.save()
+    if not capture.needs_checking:
+        drop_more_photos(capture)
+
+
+def _give_up(capture, state, message):
+    _claims().filter(pk=capture.pk, state=_models().OCR_RUNNING).update(
+        state=state,
+        last_error=message,
+        finished_at=timezone.now(),
+        photos_done=True,
+        claimed_at=None,
+    )
+
+
+def _wait_for_more(capture):
+    """
+    Leave the capture until its next photo; False when there is one to read already,
+    or when no more will come.
+    """
+    model = _models()
+    with transaction.atomic():
+        now = _claims().select_for_update(of=("self",)).filter(pk=capture.pk).first()
+        if now is None or now.state != model.OCR_RUNNING:
+            return True
+        if now.photos_done or set(_images(now)) - set(_readings(now)):
+            return False
+        _claims().filter(pk=now.pk).update(state=model.MORE, claimed_at=None)
+    return True
+
+
+def _is_settled(decision, reading, own):
+    """No other photo is needed (008, R4)."""
+    if decision is None:
+        # An empty lane: whatever comes next is not this person's vehicle.
+        return reading.raw.get("found") == 0
+    # The person's own registered plate vouches for the reading like a second photo.
+    return decision.final or (decision.accepted and decision.best.plate_key in own)
 
 
 def _process_ocr(capture):
+    """Read photo after photo until they settle the plate or none is left."""
     model = _models()
     if not capture.image:
-        _claims().filter(pk=capture.pk).update(
-            state=model.FAILED,
-            last_error="There is no photo to read.",
-            finished_at=timezone.now(),
-            claimed_at=None,
-        )
+        _give_up(capture, model.FAILED, "There is no photo to read.")
         return
-    try:
-        source = capture.image.path
-    except (NotImplementedError, ValueError):
-        source = None
-    try:
-        if source:
-            reading = recognize_image(source)
-        else:
-            with capture.image.open("rb") as handle:
-                reading = recognize_image(handle.read())
-    except OcrUnavailable as error:
-        _claims().filter(pk=capture.pk).update(
-            state=model.OCR_UNAVAILABLE,
-            last_error=str(error)[:500] or "OCR is not available.",
-            finished_at=timezone.now(),
-            claimed_at=None,
-        )
-        return
-    except Exception as error:
-        logger.exception("Plate camera OCR failed for capture %s", capture.pk)
-        _claims().filter(pk=capture.pk).update(
-            state=model.FAILED,
-            last_error=str(error)[:500] or "The plate could not be read.",
-            finished_at=timezone.now(),
-            claimed_at=None,
-        )
-        return
-    _finish_ocr(capture, reading)
+    limit = current_config().min_confidence
+    readings = _readings(capture)
+    own = own_plates(capture)
+    while True:
+        waiting = {n: i for n, i in _images(capture).items() if n not in readings}
+        if not waiting:
+            if _wait_for_more(capture):
+                return
+            if not set(_images(capture)) - set(readings):
+                break
+            continue
+        number, image = next(iter(waiting.items()))
+        try:
+            reading = _read(image)
+        except OcrUnavailable as error:
+            message = str(error)[:500] or "OCR is not available."
+            _give_up(capture, model.OCR_UNAVAILABLE, message)
+            return
+        except Exception as error:
+            if number == capture.photo_number:
+                logger.exception("Plate camera OCR failed for capture %s", capture.pk)
+                message = str(error)[:500] or "The plate could not be read."
+                _give_up(capture, model.FAILED, message)
+                return
+            logger.warning("Photo %s of capture %s is unreadable", number, capture.pk)
+            reading = OcrReading(ways=[WayReading(), WayReading()])
+        readings[number] = _store(capture, number, reading)
+        if _is_settled(decide.combine(readings, limit), reading, own):
+            break
+    _finish(capture, readings, limit)
 
 
 def run_pull_once():
@@ -345,9 +616,14 @@ def run_ocr_once():
 
 
 def run_once():
-    """Process one job: a snapshot pull if any is waiting, else an OCR job."""
+    """Process one job: a first photo if any is waiting, else OCR, else another photo."""
     recover_stale()
-    return run_pull_once() or run_ocr_once()
+    # Waits for the next photo of a recognition when nothing else is left to do.
+    return run_pull_once() or run_ocr_once() or run_more_once(_until_next())
+
+
+def _until_next():
+    return MORE_EVERY if len(more) else 0.0
 
 
 def run_until_idle(limit=None):
@@ -413,11 +689,26 @@ def _maintain(stop_event):
         connections.close_all()
 
 
+def _more_loop(stop_event, interval):
+    try:
+        while not stop_event.is_set():
+            try:
+                run_more_once(interval)
+            except Exception:
+                logger.exception("Taking another plate photo failed")
+                connections.close_all()
+                stop_event.wait(interval)
+    finally:
+        connections.close_all()
+
+
 def _load_model():
     """The first photo must not wait for the model."""
     started = time.monotonic()
     try:
-        check_config(current_config())
+        missing = check_config(current_config())
+        if missing:
+            logger.warning("Plates are read in one way only: %s", missing)
         logger.info("Plate models loaded in %.1f s", time.monotonic() - started)
     except Exception as error:
         logger.warning("Plate models are not loaded yet: %s", error)
@@ -434,6 +725,13 @@ def run_forever(stop_event=None, interval=None):
             target=_loop,
             args=(run_pull_once, stop_event, interval),
             name=f"platecam-pull-{number + 1}",
+            daemon=True,
+        ).start()
+    for number in range(MORE_THREADS):
+        threading.Thread(
+            target=_more_loop,
+            args=(stop_event, interval),
+            name=f"platecam-more-{number + 1}",
             daemon=True,
         ).start()
     for target, args in (

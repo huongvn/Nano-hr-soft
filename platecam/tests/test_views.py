@@ -18,7 +18,7 @@ from platecam.models import (
     PlateReading,
     PlateVehicle,
 )
-from platecam.ocr import OcrReading, OcrUnavailable
+from platecam.ocr import OcrUnavailable
 from platecam.snapshots import SnapshotError
 
 from .fixtures import (
@@ -29,6 +29,7 @@ from .fixtures import (
     make_role_user,
     make_terminal,
     make_vehicle,
+    ocr_reading,
     temp_media,
 )
 
@@ -227,7 +228,11 @@ class CaptureScreenTests(ViewBase):
 
     def test_correct_plate_records_reading_and_rematches(self):
         capture = self.capture(
-            state="saved", plate="30A 123", plate_key="30A123", low_confidence=True
+            state="saved",
+            plate="30A 123",
+            plate_key="30A123",
+            review="check",
+            review_reasons=["low"],
         )
         vehicle = make_vehicle(self.company, "30A-123.45", self.employee)
         self.client.force_login(self.manager)
@@ -240,7 +245,7 @@ class CaptureScreenTests(ViewBase):
             (
                 capture.plate,
                 capture.plate_key,
-                capture.low_confidence,
+                capture.needs_checking,
                 capture.vehicle_id,
             ),
             ("30A-123.45", "30A12345", False, vehicle.pk),
@@ -277,7 +282,7 @@ class CaptureScreenTests(ViewBase):
         capture = self.capture()
         with patch("platecam.worker.fetch_snapshot", return_value=jpeg_bytes()), patch(
             "platecam.worker.recognize_image",
-            return_value=OcrReading("30A-123.45", 0.9, model_version="vn-1"),
+            return_value=ocr_reading("30A-123.45", 0.9, model_version="vn-1"),
         ):
             worker.run_until_idle()
         capture.refresh_from_db()
@@ -291,14 +296,21 @@ class CaptureScreenTests(ViewBase):
         self.assertEqual(capture.state, "ocr_queued")
         with patch(
             "platecam.worker.recognize_image",
-            return_value=OcrReading("30A-123.46", 0.95, model_version="vn-2"),
+            return_value=ocr_reading("30A-123.46", 0.95, model_version="vn-2"),
         ):
             worker.run_until_idle()
         capture.refresh_from_db()
-        self.assertEqual((capture.plate, capture.ocr_model), ("30A-123.46", "vn-2"))
+        self.assertEqual(
+            (capture.plate, capture.ocr_model), ("30A-123.46", "vn-2 + vn-second")
+        )
         self.assertEqual(
             list(capture.readings.values_list("kind", "plate", "model_version")),
-            [("ocr", "30A-123.45", "vn-1"), ("ocr", "30A-123.46", "vn-2")],
+            [
+                ("ocr", "30A-123.45", "vn-1"),
+                ("ocr", "30A-123.45", "vn-second"),
+                ("ocr", "30A-123.46", "vn-2"),
+                ("ocr", "30A-123.46", "vn-second"),
+            ],
         )
 
     def test_reread_without_photo_shows_an_error(self):
@@ -400,7 +412,7 @@ class CameraScreenTests(ViewBase):
         url = reverse("platecam-camera-test", args=[self.camera.pk])
         with patch("platecam.views.fetch_snapshot", return_value=jpeg_bytes()), patch(
             "platecam.views.recognize_image",
-            return_value=OcrReading("30A-123.45", 0.92, model_version="vn-1"),
+            return_value=ocr_reading("30A-123.45", 0.92, model_version="vn-1"),
         ):
             response = self.client.post(url, follow=True)
         self.assertContains(response, "30A-123.45")
@@ -572,10 +584,14 @@ class ReadableStateTests(ViewBase):
 
     def test_low_confidence_is_not_called_unknown(self):
         capture = self.capture(
-            state="saved", plate="30A-1", plate_key="30A1", low_confidence=True
+            state="saved",
+            plate="30A-1",
+            plate_key="30A1",
+            review="check",
+            review_reasons=["low"],
         )
         response = self.detail(capture)
-        self.assertContains(response, "Low confidence — not matched")
+        self.assertContains(response, "Needs checking — not matched")
         self.assertNotContains(response, "Unknown plate")
         response = self.client.get(reverse("platecam-captures"), {"match": "unknown"})
         self.assertNotContains(response, "30A-1<")

@@ -32,7 +32,7 @@ CAPTURE_EVENT_KINDS = [
 
 
 # PlateCapture states before a photo is taken and read.
-WAITING_STATES = {"queued", "pulling", "ocr_queued", "ocr_running"}
+WAITING_STATES = {"queued", "pulling", "ocr_queued", "ocr_running", "more"}
 
 
 def clean_plate(text):
@@ -88,34 +88,46 @@ def in_window(pairing, moment=None):
 def event_direction(captures, employee_id):
     """
     Which way a recognition went, from all its captures (FR-025): "in", "out",
-    "check" (both ways show a vehicle and nothing tells them apart), "unknown", or
-    "reading" while a photo is still being taken or read.
+    "check" (nothing certain tells the ways apart), "unknown", or "reading" while a
+    photo is still being taken or read. "in_check" and "out_check" rest on a plate
+    only suggested from the register (008, FR-003).
     """
     declared = [capture for capture in captures if capture.direction]
     if any(capture.state in WAITING_STATES for capture in declared):
         return "reading"
     read = [capture for capture in declared if capture.plate_key]
+    if not read:
+        return "unknown"
+    # The employee's own vehicle counts, whatever stands in the other lane.
+    own = {
+        capture.direction
+        for capture in read
+        if employee_id and capture.vehicle
+        if capture.vehicle.employee_id == employee_id
+    }
     ways = {capture.direction for capture in read}
-    if len(ways) > 1:
-        # A second vehicle stands in the other lane: the employee's own one counts.
-        ways = {
-            capture.direction
-            for capture in read
-            if employee_id and capture.vehicle
-            if capture.vehicle.employee_id == employee_id
-        }
+    if len(own) == 1:
+        return own.pop()
+    if not any(capture.needs_checking for capture in read):
         return ways.pop() if len(ways) == 1 else "check"
-    return ways.pop() if ways else "unknown"
+    suggested = {
+        capture.direction
+        for capture in read
+        if capture.needs_checking and capture.suggested_plate
+    }
+    if not own and len(suggested) == 1:
+        return f"{suggested.pop()}_check"
+    return "check"
 
 
 def match_vehicle(capture, vehicles=None):
     """
-    The registry vehicle for a capture, or None. A low-confidence reading is
-    not treated as a certain match (FR-005); empty plates never match.
+    The registry vehicle for a capture, or None. A plate that needs checking is
+    not a certain match (008, FR-003); empty plates never match.
     """
     from .models import PlateVehicle
 
-    if capture.low_confidence or not capture.plate_key:
+    if capture.needs_checking or not capture.plate_key:
         return None
     queryset = vehicles if vehicles is not None else PlateVehicle.objects.entire()
     return (
@@ -146,5 +158,4 @@ def rematch_vehicle(vehicle):
             vehicle__isnull=True,
             company_id=vehicle.company_id_id,
             plate_key=vehicle.plate_key,
-            low_confidence=False,
-        ).update(vehicle=vehicle)
+        ).exclude(review=PlateCapture.CHECK).update(vehicle=vehicle)

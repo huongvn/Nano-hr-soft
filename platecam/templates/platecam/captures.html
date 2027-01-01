@@ -48,12 +48,14 @@
             <label class="oh-label" for="cMatch">{% trans "Registry" %}</label>
             <select class="oh-select" id="cMatch" name="match">
                 <option value="">{% trans "All" %}</option>
+                <option value="check" {% if filters.match == "check" %}selected{% endif %}>{% blocktrans with number=to_check %}Needs checking ({{ number }}){% endblocktrans %}</option>
                 <option value="matched" {% if filters.match == "matched" %}selected{% endif %}>{% trans "Matched" %}</option>
                 <option value="unknown" {% if filters.match == "unknown" %}selected{% endif %}>{% trans "Unknown plate" %}</option>
                 <option value="other" {% if filters.match == "other" %}selected{% endif %}>{% trans "Another person's vehicle" %}</option>
             </select>
         </div>
         <button type="submit" class="{% btn 'primary' 'md' %}">{% trans "Filter" %}</button>
+        {% if to_check and filters.match != "check" %}<a href="?match=check" class="{% btn 'default' 'md' %}"><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{% blocktrans with number=to_check %}Needs checking ({{ number }}){% endblocktrans %}</a>{% endif %}
     </form>
 
     {% if page.object_list %}
@@ -89,8 +91,8 @@
                 <div class="text-muted">{{ capture.camera_name|default:"—" }}</div>
                 <a href="{% url 'platecam-capture' capture.pk %}">{% if capture.plate %}<strong style="font-size: 0.9rem">{{ capture.plate }}</strong>{% else %}{% include "platecam/_status.html" with state=capture.state %}{% endif %}</a>
                 {% if capture.is_delayed %}{% include "platecam/_status.html" with state="delayed" %}{% endif %}
-                {% if capture.low_confidence %}<span class="text-amber-700">{% trans "Low confidence" %}</span>{% endif %}
-                {% if capture.is_other_owner %}<div class="text-red-700" title="{% trans "Another person's vehicle" %}">{% trans "Belongs to" %} {{ capture.vehicle.employee.get_full_name }}</div>{% elif capture.vehicle %}<div class="text-green-700">{{ capture.vehicle.employee.get_full_name|default:capture.vehicle.plate }}</div>{% elif capture.low_confidence %}<div class="text-muted">{% trans "Not matched" %}</div>{% elif capture.plate_key %}<div class="text-amber-700">{% trans "Unknown plate" %}</div>{% elif not capture.image and capture.last_error %}<div class="text-muted">{{ capture.last_error }}</div>{% endif %}
+                {% if capture.needs_checking %}<span class="text-amber-700" title="{{ capture.reason_labels|join:', ' }}">{% trans "Needs checking" %}</span>{% endif %}
+                {% if capture.is_other_owner %}<div class="text-red-700" title="{% trans "Another person's vehicle" %}">{% trans "Belongs to" %} {{ capture.vehicle.employee.get_full_name }}</div>{% elif capture.vehicle %}<div class="text-green-700">{{ capture.vehicle.employee.get_full_name|default:capture.vehicle.plate }}</div>{% elif capture.needs_checking %}<div class="text-muted">{{ capture.reason_labels|join:", " }}</div>{% if can_manage %}<div class="mt-1">{% include "platecam/_settle.html" with back=request.get_full_path %}</div>{% endif %}{% elif capture.plate_key %}<div class="text-amber-700">{% trans "Unknown plate" %}</div>{% elif not capture.image and capture.last_error %}<div class="text-muted">{{ capture.last_error }}</div>{% endif %}
             </div>
         </div>
         {% endfor %}

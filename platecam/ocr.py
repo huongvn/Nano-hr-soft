@@ -10,18 +10,21 @@ function.
 import io
 import logging
 import os
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from django.conf import settings
 
-from platecam.plates import clean_plate
+from platecam.plates import clean_plate, normalise_plate
 
 logger = logging.getLogger(__name__)
 
 # The best generic pair on Vietnamese plates (live-check.md, T035).
 DEFAULT_DETECTOR = "yolo-v9-t-512-license-plate-end2end"
 DEFAULT_MODEL = "cct-s-v2-global-model"
+# Reads the same crop again; both must agree (specs/008-plate-accuracy, R2).
+DEFAULT_SECOND_MODEL = "cct-xs-v2-global-model"
 
 PLATE_LABELS = ["License Plate"]
 # The platecam_models volume: fine-tuned files, never in the source tree (FR-022).
@@ -36,6 +39,9 @@ LIBRARY_DETECTORS = [
 ]
 LIBRARY_MODELS = ["cct-xs-v2-global-model", "cct-s-v2-global-model"]
 
+# Before a model that could not be loaded is tried again.
+RETRY_SECONDS = 300
+
 # Holds the one engine in use, by its configuration.
 _ALPR_CACHE = {}
 
@@ -45,9 +51,26 @@ class OcrUnavailable(Exception):
 
 
 @dataclass
-class OcrReading:
+class WayReading:
+    """What one of the two models read."""
+
     text: str = ""
     confidence: float = 0.0
+    model_version: str = ""
+
+    @property
+    def plate_key(self):
+        return normalise_plate(self.text)
+
+
+@dataclass
+class OcrReading:
+    """The surest reading of a photo; ``ways`` has one entry per model that ran."""
+
+    text: str = ""
+    confidence: float = 0.0
+    ways: list = field(default_factory=list)
+    missing: str = ""  # why one of the two models did not run
     box: tuple = None  # (x1, y1, x2, y2) in image pixels
     several: bool = False
     model_version: str = ""
@@ -62,24 +85,39 @@ class OcrConfig:
     detection_confidence: float
     min_confidence: float
     threads: int
+    second_model: str = ""
 
     @property
     def engine_key(self):
         """What the loaded engine depends on; the rest applies to its results."""
-        return (self.detector, self.model, self.detection_confidence, self.threads)
+        return (
+            self.detector,
+            self.model,
+            self.second_model,
+            self.detection_confidence,
+            self.threads,
+        )
 
 
 def default_names():
-    """The (detector, model) used when nothing is chosen on the settings screen."""
+    """(detector, model, second model) when nothing is chosen on the settings screen."""
     return (
         getattr(settings, "HORILLA_PLATE_OCR_DETECTOR", "") or DEFAULT_DETECTOR,
         getattr(settings, "HORILLA_PLATE_OCR_MODEL", "") or DEFAULT_MODEL,
+        getattr(settings, "HORILLA_PLATE_OCR_SECOND_MODEL", "") or DEFAULT_SECOND_MODEL,
     )
+
+
+def same_model(one, two):
+    """A library name and its file in the model volume are the same model."""
+    return Path(one).name.lower().removesuffix(".onnx") == Path(
+        two
+    ).name.lower().removesuffix(".onnx")
 
 
 def build_config(row):
     """The configuration of a ``PlateOcrSettings`` row, saved or not."""
-    default_detector, default_model = default_names()
+    default_detector, default_model, default_second = default_names()
     model = row.ocr_model or default_model
     version = model
     if model == default_model:
@@ -92,6 +130,7 @@ def build_config(row):
         min_confidence=row.min_confidence / 100,
         # More threads than CPUs only makes them wait for each other.
         threads=max(1, min(row.threads, os.cpu_count() or 1)),
+        second_model=row.second_model or default_second,
     )
 
 
@@ -100,10 +139,6 @@ def current_config():
     from platecam.models import PlateOcrSettings
 
     return build_config(PlateOcrSettings.load())
-
-
-def model_version():
-    return current_config().version
 
 
 def volume_files():
@@ -131,13 +166,23 @@ def _session_options(threads):
     return options
 
 
-def _model_options(config):
+def _ocr_files(model):
+    """(ONNX file, config file) of an OCR model from the volume."""
+    path = _model_file(model)
+    config = path.with_suffix(".yaml")
+    if not config.is_file():
+        raise OcrUnavailable(
+            f"The model config {config.name} was not found beside {path.name}."
+        )
+    return str(path), str(config)
+
+
+def _model_options(config, session, model):
     """
     ``ALPR`` arguments for library model names or fine-tuned ONNX files. An OCR file
     needs its fast-plate-ocr config beside it: ``name.onnx`` + ``name.yaml``.
     """
-    detector, model = config.detector, config.model
-    session = _session_options(config.threads)
+    detector = config.detector
     options = {
         "detector_conf_thresh": config.detection_confidence,
         "detector_sess_options": session,
@@ -156,49 +201,140 @@ def _model_options(config):
     else:
         options["detector_model"] = detector
     if model.lower().endswith(".onnx"):
-        path = _model_file(model)
-        config = path.with_suffix(".yaml")
-        if not config.is_file():
-            raise OcrUnavailable(
-                f"The model config {config.name} was not found beside {path.name}."
-            )
         options["ocr_model"] = None
-        options["ocr_model_path"] = str(path)
-        options["ocr_config_path"] = str(config)
+        options["ocr_model_path"], options["ocr_config_path"] = _ocr_files(model)
     else:
         options["ocr_model"] = model
     return options
 
 
-def _alpr(config):
-    instance = _ALPR_CACHE.get(config.engine_key)
-    if instance is not None:
-        return instance
+class _BothReaders:
+    """Stands in for the OCR of ``ALPR``: both models read the crop it passes."""
+
+    def __init__(self, first, second):
+        self.readers = (first, second)
+        self.missing = ""
+
+    def predict(self, crop):
+        found, errors = [], []
+        for reader in self.readers:
+            try:
+                found.append(reader.predict(crop))
+            except Exception as error:
+                found.append(None)
+                errors.append(error)
+        if len(errors) == len(self.readers):
+            raise errors[0]
+        self.missing = str(errors[0]) if errors else ""
+        return found
+
+
+@dataclass
+class _Engine:
+    alpr: object
+    versions: tuple  # of the readers, in the order they answer
+    missing: str = ""  # why only one of the two models was loaded
+    loaded: float = field(default_factory=time.monotonic)
+
+    @property
+    def is_worth_a_retry(self):
+        """The missing model may have been put in place since."""
+        return bool(self.missing) and time.monotonic() - self.loaded > RETRY_SECONDS
+
+    def predict(self, array):
+        """[(detection, [WayReading])] and why one model did not read, if so."""
+        plates = []
+        for result in self.alpr.predict(array) or []:
+            answers = result.ocr if isinstance(result.ocr, list) else [result.ocr]
+            plates.append(
+                (
+                    result,
+                    [
+                        WayReading(
+                            clean_plate(answer.text),
+                            _confidence(answer.confidence),
+                            version,
+                        )
+                        for answer, version in zip(answers, self.versions)
+                        if answer is not None
+                    ],
+                )
+            )
+        failed = getattr(getattr(self.alpr, "ocr", None), "missing", "")
+        return plates, self.missing or failed
+
+
+def _second_reader(model, session):
+    from fast_alpr.default_ocr import DefaultOCR
+
+    if model.lower().endswith(".onnx"):
+        path, config = _ocr_files(model)
+        return DefaultOCR(model_path=path, config_path=config, sess_options=session)
+    return DefaultOCR(hub_ocr_model=model, sess_options=session)
+
+
+def _why(error):
+    if isinstance(error, OcrUnavailable):
+        return str(error)
+    return f"The OCR model is not available: {error}"
+
+
+def _load(config):
+    """Both readers, or the one that works; ``OcrUnavailable`` when none does."""
     try:
         from fast_alpr import ALPR
     except ImportError as error:
         raise OcrUnavailable("The OCR engine is not installed.") from error
+    session = _session_options(config.threads)
+    second = config.second_model
+    if same_model(config.model, second):
+        second = ""
     try:
-        instance = ALPR(**_model_options(config))
-    except OcrUnavailable:
-        raise
+        alpr = ALPR(**_model_options(config, session, config.model))
     except Exception as error:
-        raise OcrUnavailable(f"The OCR model is not available: {error}") from error
-    _ALPR_CACHE.clear()
-    _ALPR_CACHE[config.engine_key] = instance
-    return instance
+        if second:
+            try:
+                alpr = ALPR(**_model_options(config, session, second))
+                return _Engine(alpr, (second,), _why(error))
+            except Exception:
+                logger.info("The second plate model cannot be used either")
+        raise OcrUnavailable(_why(error)) from error
+    if not second:
+        return _Engine(
+            alpr, (config.version,), "Both readings are set to the same model."
+        )
+    try:
+        reader = _second_reader(second, session)
+    except Exception as error:
+        logger.warning("Plates are read in one way only: %s", _why(error))
+        return _Engine(alpr, (config.version,), _why(error))
+    alpr.ocr = _BothReaders(alpr.ocr, reader)
+    return _Engine(alpr, (config.version, second))
+
+
+def _engine(config):
+    engine = _ALPR_CACHE.get(config.engine_key)
+    if engine is None or engine.is_worth_a_retry:
+        engine = _load(config)
+        _ALPR_CACHE.clear()
+        _ALPR_CACHE[config.engine_key] = engine
+    return engine
 
 
 def check_config(config):
-    """Load the models of ``config`` and run them once; ``OcrUnavailable`` if not."""
+    """
+    Load the models of ``config`` and run them once; ``OcrUnavailable`` if the plate
+    cannot be read at all. Returns why it is read in one way only, or "".
+    """
     import numpy as np
 
-    alpr = _alpr(config)
+    engine = _engine(config)
     try:
-        alpr.predict(np.zeros((320, 320, 3), dtype="uint8"))
+        engine.predict(np.zeros((320, 320, 3), dtype="uint8"))
     except Exception as error:
         _ALPR_CACHE.pop(config.engine_key, None)
         raise OcrUnavailable(f"The OCR engine failed: {error}") from error
+    return engine.missing
 
 
 def _as_bgr(raw):
@@ -247,29 +383,34 @@ def recognize_image(source):
     except Exception as error:
         raise ValueError(f"The photo could not be read: {error}") from error
     config = current_config()
-    alpr = _alpr(config)
+    engine = _engine(config)
     height, width = array.shape[:2]
     try:
-        results = alpr.predict(array) or []
+        plates, missing = engine.predict(array)
     except Exception as error:
         raise OcrUnavailable(f"The OCR engine failed: {error}") from error
     candidates = []
-    for result in results:
-        text = clean_plate(result.ocr.text) if result.ocr else ""
-        if not text:
-            continue
-        candidates.append(
-            (_confidence(result.ocr.confidence), text, _box_of(result, width, height))
-        )
-    raw_summary = {"candidates": len(candidates)}
+    for result, ways in plates:
+        read = [way for way in ways if way.text]
+        if read:
+            best = max(read, key=lambda way: way.confidence)
+            candidates.append((best, ways, _box_of(result, width, height)))
+    raw_summary = {"candidates": len(candidates), "found": len(plates)}
     if not candidates:
-        return OcrReading(model_version=config.version, raw=raw_summary)
-    confidence, text, box = max(candidates, key=lambda item: item[0])
+        return OcrReading(
+            ways=[WayReading(model_version=version) for version in engine.versions],
+            missing=missing,
+            model_version=config.version,
+            raw=raw_summary,
+        )
+    best, ways, box = max(candidates, key=lambda item: item[0].confidence)
     return OcrReading(
-        text=text,
-        confidence=confidence,
+        text=best.text,
+        confidence=best.confidence,
+        ways=ways,
+        missing=missing,
         box=box,
         several=len(candidates) > 1,
-        model_version=config.version,
+        model_version=best.model_version,
         raw=raw_summary,
     )

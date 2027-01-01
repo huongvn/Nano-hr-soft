@@ -11,7 +11,7 @@ from django.utils import timezone
 from horilla.testkit.factories import make_company
 from platecam import worker
 from platecam.models import PlateCapture, PlateReading, PlateVehicle
-from platecam.ocr import OcrReading, OcrUnavailable
+from platecam.ocr import OcrUnavailable
 from platecam.snapshots import SnapshotError
 
 from .fixtures import (
@@ -21,6 +21,7 @@ from .fixtures import (
     make_pairing,
     make_terminal,
     make_vehicle,
+    ocr_reading,
     temp_media,
 )
 
@@ -53,7 +54,7 @@ class WorkerBase(TestCase):
         defaults.update(kwargs)
         return patch(
             "platecam.worker.recognize_image",
-            return_value=OcrReading(**defaults),
+            return_value=ocr_reading(**defaults),
         )
 
 
@@ -136,7 +137,7 @@ class OcrTests(WorkerBase):
         vehicle = make_vehicle(self.company, "30A-123.45")
         capture = self.make_capture()
         with self.snapshot_ok(), self.ocr_ok():
-            self.assertEqual(worker.run_until_idle(), 2)
+            worker.run_until_idle()
         capture.refresh_from_db()
         self.assertEqual(
             (
@@ -145,14 +146,21 @@ class OcrTests(WorkerBase):
                 capture.plate_key,
                 capture.ocr_model,
                 capture.vehicle_id,
-                capture.low_confidence,
+                capture.review,
             ),
-            ("saved", "30A-123.45", "30A12345", "vn-2026.1", vehicle.pk, False),
+            (
+                "saved",
+                "30A-123.45",
+                "30A12345",
+                "vn-2026.1 + vn-second",
+                vehicle.pk,
+                "accepted",
+            ),
         )
         self.assertAlmostEqual(capture.confidence, 0.93)
         self.assertTrue(capture.crop.name.startswith("platecam/crops/"))
         self.assertTrue(os.path.exists(capture.crop.path))
-        reading = PlateReading.objects.get()
+        reading = PlateReading.objects.earliest("pk")
         self.assertEqual(
             (reading.kind, reading.plate, reading.model_version),
             ("ocr", "30A-123.45", "vn-2026.1"),
@@ -165,7 +173,7 @@ class OcrTests(WorkerBase):
             worker.run_until_idle()
         capture.refresh_from_db()
         self.assertEqual(capture.state, "saved")
-        self.assertTrue(capture.low_confidence)
+        self.assertEqual((capture.review, capture.review_reasons), ("check", ["low"]))
         self.assertIsNone(capture.vehicle_id)
 
     def test_several_plates_flag(self):
@@ -242,7 +250,7 @@ class LateQueueTests(WorkerBase):
             event_at=timezone.now() - timedelta(minutes=10)
         )
         with self.ocr_ok():
-            worker.run_once()
+            worker.run_until_idle()
         capture.refresh_from_db()
         self.assertEqual(capture.state, "saved")
 

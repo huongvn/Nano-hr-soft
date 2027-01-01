@@ -42,13 +42,15 @@ def plate_captures_html(activity):
         'margin-right:8px"><a href="{0}" target="_blank" rel="noopener">'
         '<img src="{0}" alt="{1}" title="{1}" '
         'style="height:96px;width:128px;object-fit:cover;border-radius:4px"></a>'
-        '<a href="{2}" style="font-size:0.75rem">{3}</a></span>',
+        '<a href="{2}" style="font-size:0.75rem">{3}</a>'
+        '<span class="text-amber-700" style="font-size:0.75rem">{4}</span></span>',
         (
             (
                 capture.image.url,
                 capture.event_at.strftime("%Y-%m-%d %H:%M:%S"),
                 reverse("platecam-capture", args=[capture.pk]),
                 capture.plate or _("No plate read"),
+                _("Needs checking") if capture.needs_checking else "",
             )
             for capture in captures
         ),

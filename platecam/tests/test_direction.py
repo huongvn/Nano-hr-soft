@@ -14,10 +14,15 @@ from .test_views import ViewBase
 ME, OTHER = 7, 8
 
 
-def seen(direction, plate="", owner=None, state="saved"):
+def seen(direction, plate="", owner=None, state="saved", check=False, suggested=""):
     vehicle = SimpleNamespace(employee_id=owner) if owner else None
     return SimpleNamespace(
-        direction=direction, plate_key=plate, vehicle=vehicle, state=state
+        direction=direction,
+        plate_key=plate,
+        vehicle=vehicle,
+        state=state,
+        needs_checking=check,
+        suggested_plate=suggested,
     )
 
 
@@ -49,6 +54,19 @@ class EventDirectionTests(SimpleTestCase):
         self.check("reading", seen("in", "30A1"), seen("out", state="ocr_queued"))
         # A camera without a declared way cannot change the answer.
         self.check("in", seen("in", "30A1"), seen("", state="queued"))
+
+    def test_a_plate_that_needs_checking_is_not_relied_on(self):
+        """008, FR-003."""
+        unsure = seen("in", "30A1", check=True)
+        self.check("check", unsure, seen("out", state="no_plate"))
+        self.check("check", unsure, seen("out", "51C2"))
+        self.check("out", unsure, seen("out", "30A9", ME))
+        suggested = seen("in", "30A1", check=True, suggested="30A7")
+        self.check("in_check", suggested, seen("out", state="no_plate"))
+        self.check("in_check", suggested, seen("out", "51C2", OTHER))
+        self.check(
+            "check", suggested, seen("out", "30A2", check=True, suggested="30A7")
+        )
 
     def test_two_cameras_on_the_same_way(self):
         self.check("in", seen("in", "30A1"), seen("in", "30A1"))

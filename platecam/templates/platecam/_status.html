@@ -1,6 +1,6 @@
 {% load i18n %}{% comment %}
 Status pill for the plate-camera module (Canopi theme tokens, text + icon).
-state: queued | pulling | ocr_queued | ocr_running | saved | no_plate |
+state: queued | pulling | ocr_queued | ocr_running | more | saved | no_plate |
        ocr_unavailable | failed | skipped | enabled | disabled | matched | unknown |
        delayed
 {% endcomment %}{% spaceless %}
@@ -12,7 +12,7 @@ state: queued | pulling | ocr_queued | ocr_running | saved | no_plate |
 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>{% trans "Taking photo" %}</span>
 {% elif state == "ocr_queued" %}
 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{% trans "Waiting for plate read" %}</span>
-{% elif state == "ocr_running" %}
+{% elif state == "ocr_running" or state == "more" %}
 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon>{% trans "Reading plate" %}</span>
 {% elif state == "no_plate" %}
 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600"><ion-icon name="remove-circle-outline" aria-hidden="true"></ion-icon>{% trans "No plate read" %}</span>

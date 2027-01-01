@@ -24,7 +24,9 @@ class MenuConfigTests(SimpleTestCase):
     def test_sidebar_definition(self):
         self.assertEqual(str(sidebar.MENU), "Vehicles")
         submenus = [str(item["menu"]) for item in sidebar.SUBMENUS]
-        self.assertEqual(submenus, ["Captures", "Cameras", "Vehicle registry"])
+        self.assertEqual(
+            submenus, ["Captures", "Accuracy", "Cameras", "Vehicle registry"]
+        )
 
 
 class SidebarRenderTests(TestCase):

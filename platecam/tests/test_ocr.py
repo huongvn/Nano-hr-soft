@@ -172,9 +172,94 @@ class CustomModelTests(TestCase):
     @override_settings(
         HORILLA_PLATE_OCR_DETECTOR="", HORILLA_PLATE_OCR_MODEL="vn-ocr.onnx"
     )
-    def test_missing_file_or_config_is_unavailable(self):
-        with self.assertRaisesMessage(OcrUnavailable, "vn-ocr.onnx was not found"):
-            self.read()
+    def test_missing_file_or_config_leaves_one_way_of_reading(self):
+        reading, options = self.read()
+        self.assertIn("vn-ocr.onnx was not found", reading.missing)
+        self.assertEqual(options["ocr_model"], ocr.DEFAULT_SECOND_MODEL)
+        self.assertEqual(
+            [way.model_version for way in reading.ways], [ocr.DEFAULT_SECOND_MODEL]
+        )
         (self.folder / "vn-ocr.onnx").write_bytes(b"x")
-        with self.assertRaisesMessage(OcrUnavailable, "vn-ocr.yaml"):
-            self.read()
+        ocr._ALPR_CACHE.clear()
+        self.assertIn("vn-ocr.yaml", self.read()[0].missing)
+
+
+@override_settings(
+    HORILLA_PLATE_OCR_DETECTOR="",
+    HORILLA_PLATE_OCR_MODEL="",
+    HORILLA_PLATE_OCR_VERSION="",
+    HORILLA_PLATE_OCR_SECOND_MODEL="",
+)
+class SecondModelTests(TestCase):
+    """Both models read the crop the detector cut out (008, FR-001, FR-004)."""
+
+    def setUp(self):
+        ocr._ALPR_CACHE.clear()
+        self.addCleanup(ocr._ALPR_CACHE.clear)
+
+    def engine(self, first, second):
+        """fast_alpr whose ALPR passes one crop to its ``ocr``, like the real one."""
+        crops = []
+
+        def reader(answer):
+            def predict(crop):
+                crops.append(crop)
+                if isinstance(answer, Exception):
+                    raise answer
+                return SimpleNamespace(text=answer, confidence=[0.9, 0.8])
+
+            return SimpleNamespace(predict=predict)
+
+        class FakeALPR:
+            def __init__(self, **options):
+                self.ocr = reader(first)
+
+            def predict(self, image):
+                box = plate_result("", 0).detection
+                return [SimpleNamespace(detection=box, ocr=self.ocr.predict("crop"))]
+
+        def load(**options):
+            if second is None:
+                raise RuntimeError("no internet")
+            return reader(second)
+
+        modules = {
+            "fast_alpr": SimpleNamespace(ALPR=FakeALPR),
+            "fast_alpr.default_ocr": SimpleNamespace(DefaultOCR=load),
+        }
+        with patch.dict(sys.modules, modules):
+            return recognize_image(jpeg_bytes()), crops
+
+    def test_both_read_the_same_crop(self):
+        reading, crops = self.engine("30A12345", "30A12346")
+        self.assertEqual(crops, ["crop", "crop"])
+        self.assertEqual(
+            [(way.text, way.model_version) for way in reading.ways],
+            [("30A12345", ocr.DEFAULT_MODEL), ("30A12346", ocr.DEFAULT_SECOND_MODEL)],
+        )
+        self.assertEqual(reading.missing, "")
+
+    def test_one_that_cannot_be_loaded_or_fails_leaves_the_other(self):
+        for first, second, text, why in (
+            ("30A12345", None, "30A12345", "no internet"),
+            ("30A12345", RuntimeError("crash"), "30A12345", "crash"),
+            (RuntimeError("crash"), "30A12345", "30A12345", "crash"),
+        ):
+            with self.subTest(first=first, second=second):
+                ocr._ALPR_CACHE.clear()
+                reading, _crops = self.engine(first, second)
+                self.assertEqual((reading.text, len(reading.ways)), (text, 1))
+                self.assertIn(why, reading.missing)
+
+    def test_a_missing_model_is_tried_again_later(self):
+        self.engine("30A12345", None)
+        self.assertEqual(len(self.engine("30A12345", "30A12345")[0].ways), 1)
+        with patch.object(ocr, "RETRY_SECONDS", -1):
+            reading, _crops = self.engine("30A12345", "30A12345")
+        self.assertEqual(len(reading.ways), 2)
+
+    @override_settings(HORILLA_PLATE_OCR_SECOND_MODEL="cct-s-v2-global-model.onnx")
+    def test_the_same_model_twice_counts_once(self):
+        reading, _crops = self.engine("30A12345", "30A12345")
+        self.assertEqual(len(reading.ways), 1)
+        self.assertIn("same model", reading.missing)
